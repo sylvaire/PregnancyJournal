@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
 /** All database/file transitions use the same journalWrite gate as business edits. */
 class ObjectProtection(private val db: JournalDatabase,private val store: EncryptedFileStore) {
     private val dao=db.journalDao()
+    private val preconception=db.preconceptionDao()
     private val consumers=mutableSetOf<Job>()
     private var stopped=false
     companion object {
@@ -110,7 +111,12 @@ class ObjectProtection(private val db: JournalDatabase,private val store: Encryp
                     attachments=dao.allAttachments(),deletionBatches=dao.allDeletionBatches(),medications=dao.allMedications(),
                     plans=dao.allMedicationPlans(),occurrences=dao.allOccurrences(),intakes=dao.allIntakes(),
                     definitions=dao.allMetricDefinitions(),measurements=dao.allMeasurements(),values=dao.allMeasurementValues(),entries=dao.allJournalEntries(),
-                    customReminders=dao.allCustomReminders())
+                    customReminders=dao.allCustomReminders(),
+                    preconceptionProfiles=preconception.allProfiles(),preconceptionStageHistory=preconception.allStages(),
+                    periods=preconception.allPeriods(),observations=preconception.allObservations(),
+                    lhTests=preconception.allLhTests(),temperatures=preconception.allTemperatures(),
+                    temperaturePrimaries=preconception.allPrimaries(),intimates=preconception.allIntimates(),
+                    pregnancyTests=preconception.allPregnancyTests(),preconceptionAttachmentLinks=preconception.allAttachmentLinks())
                 SnapshotRelations.validate(snapshot)
                 val objects=snapshot.attachments.flatMap {listOfNotNull(it.objectId ?: it.id,it.thumbnailId)}.distinct()
                 check(objects.all {store.path(it).isFile}) {"备份原件不完整，请先检查资料"}

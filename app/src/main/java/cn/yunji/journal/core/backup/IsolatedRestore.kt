@@ -22,8 +22,22 @@ object IsolatedRestore {
         val db=try {JournalDatabase.open(context,file,key)}finally {key.fill(0)}
         try {
             val dao=db.journalDao()
+            val preconception=db.preconceptionDao()
             db.journalWrite {
+                // Shared rows are owned by a care root, so every preconception archive needs its root row first.
+                snapshot.preconceptionProfiles.forEach {profile->
+                    if(dao.careProfile(profile.id)==null)dao.insertCareProfile(CareProfileEntity(profile.id,"PRECONCEPTION"))
+                }
                 snapshot.pregnancies.forEach {dao.putPregnancy(it)}
+                snapshot.preconceptionProfiles.forEach {preconception.putProfile(it)}
+                snapshot.preconceptionStageHistory.forEach {preconception.insertStage(it)}
+                snapshot.periods.forEach {preconception.putPeriod(it)}
+                snapshot.observations.forEach {preconception.putObservation(it)}
+                snapshot.lhTests.forEach {preconception.putLhTest(it)}
+                snapshot.temperatures.forEach {preconception.putTemperature(it)}
+                snapshot.temperaturePrimaries.forEach {preconception.putPrimary(it)}
+                snapshot.intimates.forEach {preconception.putIntimate(it)}
+                snapshot.pregnancyTests.forEach {preconception.putPregnancyTest(it)}
                 snapshot.dateRevisions.forEach {dao.putDateRevision(it)}
                 snapshot.visits.forEach {dao.putVisit(it)}
                 snapshot.customReminders.forEach {dao.putCustomReminder(it)}
@@ -39,8 +53,10 @@ object IsolatedRestore {
                 snapshot.attachments.forEach {a->
                     dao.putAttachment(a)
                     dao.putImportJob(ImportJobEntity(a.id,a.visitId,"",a.name,a.createdAt,
-                        state=if(a.deletedAt==null)"READY" else "DELETED",phase="DONE",medicationId=a.medicationId))
+                        state=if(a.deletedAt==null)"READY" else "DELETED",phase="DONE",medicationId=a.medicationId,
+                        preconceptionKind=a.preconceptionKind,preconceptionRecordId=a.preconceptionRecordId))
                 }
+                snapshot.preconceptionAttachmentLinks.forEach {preconception.putAttachmentLink(it)}
                 // Internal change history is a fresh baseline; business version/date histories above are retained.
                 if(snapshot.capturedSequence>0)dao.recordChange(ChangeEntity(sequence=snapshot.capturedSequence,
                     entityType="vault",entityId=snapshot.vaultId,revision=1,operation="RESTORE_BASELINE",createdAt=snapshot.createdAt))

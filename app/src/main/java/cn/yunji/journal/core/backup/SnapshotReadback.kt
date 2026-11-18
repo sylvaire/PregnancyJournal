@@ -17,6 +17,18 @@ object SnapshotReadback {
         require(dao.allMeasurements().toSet()==snapshot.measurements.toSet())
         require(dao.allMeasurementValues().toSet()==snapshot.values.toSet())
         require(dao.allJournalEntries().toSet()==snapshot.entries.toSet())
+        // Preconception archives and their records; empty for older snapshots.
+        val preconception=db.preconceptionDao()
+        require(preconception.allProfiles().toSet()==snapshot.preconceptionProfiles.toSet())
+        require(preconception.allStages().toSet()==snapshot.preconceptionStageHistory.toSet())
+        require(preconception.allPeriods().toSet()==snapshot.periods.toSet())
+        require(preconception.allObservations().toSet()==snapshot.observations.toSet())
+        require(preconception.allLhTests().toSet()==snapshot.lhTests.toSet())
+        require(preconception.allTemperatures().toSet()==snapshot.temperatures.toSet())
+        require(preconception.allPrimaries().toSet()==snapshot.temperaturePrimaries.toSet())
+        require(preconception.allIntimates().toSet()==snapshot.intimates.toSet())
+        require(preconception.allPregnancyTests().toSet()==snapshot.pregnancyTests.toSet())
+        require(preconception.allAttachmentLinks().toSet()==snapshot.preconceptionAttachmentLinks.toSet())
         require(dao.currentSequence()==snapshot.capturedSequence)
     }
 }

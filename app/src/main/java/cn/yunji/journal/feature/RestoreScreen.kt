@@ -114,7 +114,8 @@ val LocalRestoreLaunch=androidx.compose.runtime.staticCompositionLocalOf<(() -> 
                 JournalCard {
                     listOf("孕期档案" to preview.pregnancies,"产检记录" to preview.visits,"资料原件" to preview.documents,
                         "用药方案" to preview.medicationPlans,"服药记录" to preview.intakes,"健康记录" to preview.measurements,
-                        "日常备注" to preview.journalEntries,"自定义提醒" to preview.customReminders).forEach {(label,count)->
+                        "日常备注" to preview.journalEntries,"自定义提醒" to preview.customReminders,
+                        "备孕档案" to preview.preconceptionProfiles,"备孕记录" to preview.preconceptionRecords).forEach {(label,count)->
                         JournalKeyValue(label, count.toString())
                     }
                 }

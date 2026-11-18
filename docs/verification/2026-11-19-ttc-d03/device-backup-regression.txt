@@ -1,0 +1,20 @@
+
+cn.yunji.journal.IsolatedRestoreTest:.
+cn.yunji.journal.LocalRestoreAccessTest:.........
+cn.yunji.journal.MainRestoreCommitTest:
+cn.yunji.journal.MainRestoreCommitTest:
+cn.yunji.journal.RestoreGenerationDatabaseTest:
+cn.yunji.journal.RestoreGenerationDatabaseTest:
+cn.yunji.journal.LargeBackupArchiveTest:...
+cn.yunji.journal.BackupProcessBoundaryTest:
+cn.yunji.journal.BackupProcessBoundaryTest:
+cn.yunji.journal.SafetyCopyStoreDeviceTest:.
+cn.yunji.journal.SafetyCopyExporterTest:.
+cn.yunji.journal.RestoreDeviceSettingsTest:...
+cn.yunji.journal.PreconceptionBackupTest:...
+
+Time: 61.874
+
+OK (25 tests)
+
+

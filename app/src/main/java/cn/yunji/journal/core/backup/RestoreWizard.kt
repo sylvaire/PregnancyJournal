@@ -18,6 +18,9 @@ data class RestorePreview(
     val sourceWriterId: String,
     val capturedSequence: Long,
     val customReminders: Int = 0,
+    // Preconception archives and their actual records; zero for older backups without those tables.
+    val preconceptionProfiles: Int = 0,
+    val preconceptionRecords: Int = 0,
 ) {
     override fun toString() = "RestorePreview(generation=$generationId, counts=redacted)"
 }
@@ -119,6 +122,8 @@ class RestoreWizard(
                 measurements = snapshot.measurements.count { it.pregnancyId !in purgedPregnancies && !purgedRoot("MEASUREMENT", it.id) },
                 journalEntries = snapshot.entries.count { it.pregnancyId !in purgedPregnancies && !purgedRoot("JOURNAL", it.id) },
                 customReminders = snapshot.customReminders.count { it.pregnancyId !in purgedPregnancies },
+                preconceptionProfiles = snapshot.preconceptionProfiles.count { it.deletionBatchId !in purgedBatchIds },
+                preconceptionRecords = (snapshot.periods.size+snapshot.observations.size+snapshot.lhTests.size+snapshot.temperatures.size+snapshot.intimates.size+snapshot.pregnancyTests.size),
                 sourceWriterId = snapshot.writerId,
                 capturedSequence = snapshot.capturedSequence,
             )

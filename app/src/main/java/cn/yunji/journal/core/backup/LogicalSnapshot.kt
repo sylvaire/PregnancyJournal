@@ -14,7 +14,18 @@ data class LogicalSnapshot(val formatVersion: Int=1,val schemaVersion: Int=SCHEM
     val intakes: List<MedicationIntakeEntity> = emptyList(),val definitions: List<MetricDefinitionEntity> = emptyList(),
     val measurements: List<MeasurementEntity> = emptyList(),val values: List<MeasurementValueEntity> = emptyList(),
     val entries: List<JournalEntryEntity> = emptyList(),
-    val customReminders: List<CustomReminderEntity> = emptyList()) {
+    val customReminders: List<CustomReminderEntity> = emptyList(),
+    // Preconception archives and their own records; older snapshots simply omit these (defaults apply).
+    val preconceptionProfiles: List<PreconceptionProfileEntity> = emptyList(),
+    val preconceptionStageHistory: List<PreconceptionStageHistoryEntity> = emptyList(),
+    val periods: List<MenstrualPeriodEntity> = emptyList(),
+    val observations: List<DailyObservationEntity> = emptyList(),
+    val lhTests: List<LhTestEntity> = emptyList(),
+    val temperatures: List<BasalTemperatureEntity> = emptyList(),
+    val temperaturePrimaries: List<TemperaturePrimaryEntity> = emptyList(),
+    val intimates: List<IntimateRecordEntity> = emptyList(),
+    val pregnancyTests: List<PregnancyTestEntity> = emptyList(),
+    val preconceptionAttachmentLinks: List<PreconceptionAttachmentLink> = emptyList()) {
     override fun toString()="LogicalSnapshot(<redacted>)"
 
     companion object {
