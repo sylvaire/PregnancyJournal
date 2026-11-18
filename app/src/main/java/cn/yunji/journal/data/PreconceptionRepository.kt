@@ -203,4 +203,54 @@ class PreconceptionRepository(private val db: JournalDatabase,private val clock:
                 reference,note,s.createdAt,s.updatedAt,s.revision))
         }
     }
+
+    /**
+     * Soft delete for one owned record. The record keeps its identity, revision history and original values,
+     * so an accidental delete never rewrites the user's dates or values; only its seating in lists changes.
+     */
+    suspend fun deleteRecord(kind: String,id: String,expectedRevision: Long,requestId: String=java.util.UUID.randomUUID().toString()): String {
+        identifier(id);identifier(requestId)
+        require(kind in Rules.recordKinds) {"记录类型无效"}
+        return db.journalWrite {
+            dao.request(requestId)?.let {
+                require(it.recordId==id && it.kind=="DELETE_$kind") {"这次删除请求已改变，请重新打开"}
+                return@journalWrite id
+            }
+            val now=clock.millis()
+            val owner=recordOwner(kind,id)
+            val currentRevision=requireNotNull(recordRevision(kind,id)) {"记录不存在"}
+            require(currentRevision==expectedRevision && expectedRevision<Long.MAX_VALUE) {"记录已修改，请重新打开后再删除"}
+            when(kind) {
+                "PERIOD"->{val record=requireNotNull(dao.period(id));dao.putPeriod(record.copy(deletedAt=now,revision=record.revision+1))}
+                // Clearing activeDate releases the (owner,date) uniqueness so the day can be recorded again.
+                "OBSERVATION"->{val record=requireNotNull(dao.observation(id));dao.putObservation(record.copy(activeDate=null,deletedAt=now,revision=record.revision+1))}
+                "LH"->{val record=requireNotNull(dao.lhTest(id));dao.putLhTest(record.copy(deletedAt=now,revision=record.revision+1))}
+                "TEMPERATURE"->{val record=requireNotNull(dao.temperature(id));dao.clearPrimaryForRecord(id)
+                    dao.putTemperature(record.copy(deletedAt=now,revision=record.revision+1))}
+                "INTIMATE"->{val record=requireNotNull(dao.intimate(id));dao.putIntimate(record.copy(deletedAt=now,revision=record.revision+1))}
+                else->{val record=requireNotNull(dao.pregnancyTest(id));dao.putPregnancyTest(record.copy(deletedAt=now,revision=record.revision+1))}
+            }
+            journal.recordChange(ChangeEntity(entityType="ttc$kind",entityId=id,revision=expectedRevision+1,operation="DELETE",createdAt=now))
+            dao.insertRequest(PreconceptionRequestEntity(requestId,owner,"DELETE_$kind",id,hash("DELETE|$kind|$id|$expectedRevision"),now))
+            id
+        }
+    }
+
+    private suspend fun recordOwner(kind: String,id: String): String = when(kind) {
+        "PERIOD"->requireNotNull(dao.period(id)).ownerId
+        "OBSERVATION"->requireNotNull(dao.observation(id)).ownerId
+        "LH"->requireNotNull(dao.lhTest(id)).ownerId
+        "TEMPERATURE"->requireNotNull(dao.temperature(id)).ownerId
+        "INTIMATE"->requireNotNull(dao.intimate(id)).ownerId
+        else->requireNotNull(dao.pregnancyTest(id)).ownerId
+    }
+
+    private suspend fun recordRevision(kind: String,id: String): Long? = when(kind) {
+        "PERIOD"->dao.period(id)?.revision
+        "OBSERVATION"->dao.observation(id)?.revision
+        "LH"->dao.lhTest(id)?.revision
+        "TEMPERATURE"->dao.temperature(id)?.revision
+        "INTIMATE"->dao.intimate(id)?.revision
+        else->dao.pregnancyTest(id)?.revision
+    }
 }

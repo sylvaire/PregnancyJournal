@@ -6,6 +6,8 @@ import java.time.*
 /** Recording rules only. No fertility prediction, medical result inference or normal-range classification. */
 object PreconceptionRules {
     val stages=setOf("ONGOING","PAUSED","ENDED","CONVERTED")
+    /** Record kinds share one contract so list, detail, delete and (later) attachment code cannot drift apart. */
+    val recordKinds=setOf("PERIOD","OBSERVATION","LH","TEMPERATURE","INTIMATE","PREGNANCY_TEST")
     val lhResults=setOf("NEGATIVE","WEAK_POSITIVE","POSITIVE","STRONG_POSITIVE","UNCERTAIN")
     val stripResults=setOf("NEGATIVE","POSITIVE","UNCERTAIN")
     val flows=setOf("LIGHT","MEDIUM","HEAVY")

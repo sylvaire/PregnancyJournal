@@ -110,6 +110,7 @@ sealed interface JournalEvent {
     data object Saved : JournalEvent
     data class Error(val message: String) : JournalEvent
     data class Notice(val message: String) : JournalEvent
+    data class Deleted(val message: String) : JournalEvent
     data class DocumentRemoved(val id: String?, val message: String) : JournalEvent
     data class RootRemoved(val batch: String, val kind: String, val rootId: String) : JournalEvent
 }
@@ -451,6 +452,11 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         applyPreconceptionSelection(id);editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }
+    fun deletePreconceptionRecord(kind: String,id: String,revision: Long)=action {
+        preconception.deleteRecord(kind,id,revision)
+        editing=null;_formReady.value=false
+        channel.send(JournalEvent.Deleted("记录已删除，原始数值未被改写"))
+    }
     fun changePreconceptionStatus(id: String,revision: Long,status: String,date: String,requestId: String)=action {
         preconception.changeStatus(id,revision,status,date,requestId)
         channel.send(JournalEvent.Saved)
@@ -506,14 +512,17 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
                 val stored=id?.let {requireNotNull(preconception.periodRecord(it)) {"月经记录不存在"}}
                 require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
                 require(stored?.deletedAt==null) {"月经记录已删除"}
-                val form=stored?.let {PeriodForm(it.id,it.revision,ownerId=it.ownerId,open=it.endDate==null,
+                val draft=repository.draft("preconceptionPeriod",id ?: "new:${owner.id}")?.let {
+                    runCatching {Json.decodeFromString<PeriodForm>(it)}.getOrNull()}
+                    ?.takeIf {it.id==id && it.ownerId==owner.id}
+                val form=draft ?: stored?.let {PeriodForm(it.id,it.revision,ownerId=it.ownerId,open=it.endDate==null,
                     startDate=it.startDate,endDate=it.endDate.orEmpty(),note=it.note)} ?: PeriodForm(ownerId=owner.id)
                 if(editorGeneration==generation){_periodForm.value=form;_formReady.value=true}
             }catch(e:kotlinx.coroutines.CancellationException){throw e}
             catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取月经记录，原资料已保留"))}
         }.also {loadingForm=it}
     }
-    fun updatePeriod(form: PeriodForm) {if(_periodForm.value!=form)_periodForm.value=form}
+    fun updatePeriod(form: PeriodForm) {if(_periodForm.value!=form){_periodForm.value=form;draftRevision++;scheduleDraft()}}
     fun savePeriod()=action {
         require(hasPeriodEditor(_periodForm.value.id)) {"请等待记录读取完成"}
         val form=_periodForm.value
@@ -521,6 +530,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
         preconception.savePeriod(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
             cn.yunji.journal.data.PeriodData(form.startDate,end,form.note))
+        repository.clearDraft("preconceptionPeriod",form.id ?: "new:${form.ownerId}")
         editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }
@@ -539,7 +549,11 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
                 val stored=id?.let {requireNotNull(preconception.observationRecord(it)) {"日常观察不存在"}}
                 require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
                 require(stored?.deletedAt==null) {"日常观察已删除"}
-                val form=stored?.let {ObservationForm(it.id,it.revision,ownerId=it.ownerId,
+                val draftKey=id ?: "new:${owner.id}:${date?.takeIf {it.isNotBlank()} ?: LocalDate.now()}"
+                val draft=repository.draft("preconceptionObservation",draftKey)?.let {
+                    runCatching {Json.decodeFromString<ObservationForm>(it)}.getOrNull()}
+                    ?.takeIf {it.id==id && it.ownerId==owner.id}
+                val form=draft ?: stored?.let {ObservationForm(it.id,it.revision,ownerId=it.ownerId,
                     date=it.activeDate ?: it.localDate,flow=it.flow,pain=it.pain,spotting=it.spotting,note=it.note)}
                     ?: ObservationForm(ownerId=owner.id,date=date?.takeIf {it.isNotBlank()} ?: LocalDate.now().toString())
                 if(editorGeneration==generation){_observationForm.value=form;_formReady.value=true}
@@ -547,13 +561,14 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
             catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取日常观察，原资料已保留"))}
         }.also {loadingForm=it}
     }
-    fun updateObservation(form: ObservationForm) {if(_observationForm.value!=form)_observationForm.value=form}
+    fun updateObservation(form: ObservationForm) {if(_observationForm.value!=form){_observationForm.value=form;draftRevision++;scheduleDraft()}}
     fun saveObservation()=action {
         require(hasObservationEditor(_observationForm.value.id)) {"请等待记录读取完成"}
         val form=_observationForm.value
         if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
         preconception.saveObservation(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
             cn.yunji.journal.data.ObservationData(form.date,form.flow,form.pain,form.spotting,form.note))
+        repository.clearDraft("preconceptionObservation",form.id ?: "new:${form.ownerId}:${form.date}")
         editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }
@@ -572,6 +587,9 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
                 val stored=id?.let {requireNotNull(preconception.lhTestRecord(it)) {"排卵试纸记录不存在"}}
                 require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
                 require(stored?.deletedAt==null) {"排卵试纸记录已删除"}
+                val draft=repository.draft("preconceptionLh",id ?: "new:${owner.id}")?.let {
+                    runCatching {Json.decodeFromString<LhTestForm>(it)}.getOrNull()}
+                    ?.takeIf {it.id==id && it.ownerId==owner.id}
                 val form=stored?.let {LhTestForm(it.id,it.revision,ownerId=it.ownerId,date=it.localDate,
                     time=it.localTime,zoneId=it.zoneId,result=it.result,note=it.note)} ?: LhTestForm(ownerId=owner.id)
                 if(editorGeneration==generation){_lhTestForm.value=form;_formReady.value=true}
@@ -579,7 +597,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
             catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取排卵试纸记录，原资料已保留"))}
         }.also {loadingForm=it}
     }
-    fun updateLhTest(form: LhTestForm) {if(_lhTestForm.value!=form)_lhTestForm.value=form}
+    fun updateLhTest(form: LhTestForm) {if(_lhTestForm.value!=form){_lhTestForm.value=form;draftRevision++;scheduleDraft()}}
     fun saveLhTest()=action {
         require(hasLhTestEditor(_lhTestForm.value.id)) {"请等待记录读取完成"}
         val form=_lhTestForm.value
@@ -587,6 +605,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
         preconception.saveLhTest(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
             cn.yunji.journal.data.LhTestData(form.date,form.time,form.zoneId,result=form.result,note=form.note))
+        repository.clearDraft("preconceptionLh",form.id ?: "new:${form.ownerId}")
         editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }
@@ -606,6 +625,9 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
                 require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
                 require(stored?.deletedAt==null) {"基础体温记录已删除"}
                 val factors=stored?.factors?.let {text->if(text.isBlank())emptySet() else text.split(',').toSet()}
+                val draft=repository.draft("preconceptionTemperature",id ?: "new:${owner.id}")?.let {
+                    runCatching {Json.decodeFromString<TemperatureForm>(it)}.getOrNull()}
+                    ?.takeIf {it.id==id && it.ownerId==owner.id}
                 val form=stored?.let {TemperatureForm(it.id,it.revision,ownerId=it.ownerId,date=it.localDate,
                     time=it.localTime,zoneId=it.zoneId,value=it.decimalValue,factors=factors,
                     otherFactor=it.otherFactor,note=it.note)} ?: TemperatureForm(ownerId=owner.id)
@@ -614,7 +636,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
             catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取基础体温记录，原资料已保留"))}
         }.also {loadingForm=it}
     }
-    fun updateTemperature(form: TemperatureForm) {if(_temperatureForm.value!=form)_temperatureForm.value=form}
+    fun updateTemperature(form: TemperatureForm) {if(_temperatureForm.value!=form){_temperatureForm.value=form;draftRevision++;scheduleDraft()}}
     fun saveTemperature()=action {
         require(hasTemperatureEditor(_temperatureForm.value.id)) {"请等待记录读取完成"}
         val form=_temperatureForm.value
@@ -622,6 +644,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         preconception.saveTemperature(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
             cn.yunji.journal.data.TemperatureData(date=form.date,time=form.time,zoneId=form.zoneId,
                 value=form.value,factors=form.factors,otherFactor=form.otherFactor,makePrimary=form.makePrimary,note=form.note))
+        repository.clearDraft("preconceptionTemperature",form.id ?: "new:${form.ownerId}")
         editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }
@@ -640,6 +663,9 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
                 val stored=id?.let {requireNotNull(preconception.intimateRecord(it)) {"同房记录不存在"}}
                 require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
                 require(stored?.deletedAt==null) {"同房记录已删除"}
+                val draft=repository.draft("preconceptionIntimate",id ?: "new:${owner.id}")?.let {
+                    runCatching {Json.decodeFromString<IntimateForm>(it)}.getOrNull()}
+                    ?.takeIf {it.id==id && it.ownerId==owner.id}
                 val form=stored?.let {IntimateForm(it.id,it.revision,ownerId=it.ownerId,date=it.localDate,
                     time=it.localTime.orEmpty(),zoneId=it.zoneId ?: java.time.ZoneId.systemDefault().id,note=it.note)}
                     ?: IntimateForm(ownerId=owner.id)
@@ -648,7 +674,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
             catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取同房记录，原资料已保留"))}
         }.also {loadingForm=it}
     }
-    fun updateIntimate(form: IntimateForm) {if(_intimateForm.value!=form)_intimateForm.value=form}
+    fun updateIntimate(form: IntimateForm) {if(_intimateForm.value!=form){_intimateForm.value=form;draftRevision++;scheduleDraft()}}
     fun saveIntimate()=action {
         require(hasIntimateEditor(_intimateForm.value.id)) {"请等待记录读取完成"}
         val form=_intimateForm.value
@@ -656,6 +682,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         preconception.saveIntimate(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
             cn.yunji.journal.data.IntimateData(date=form.date,time=form.time.trim().ifBlank {null},
                 zoneId=form.time.trim().ifBlank {null}?.let {form.zoneId},note=form.note))
+        repository.clearDraft("preconceptionIntimate",form.id ?: "new:${form.ownerId}")
         editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }
@@ -674,6 +701,9 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
                 val stored=id?.let {requireNotNull(preconception.pregnancyTestRecord(it)) {"验孕记录不存在"}}
                 require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
                 require(stored?.deletedAt==null) {"验孕记录已删除"}
+                val draft=repository.draft("preconceptionPregnancyTest",id ?: "new:${owner.id}")?.let {
+                    runCatching {Json.decodeFromString<PregnancyTestForm>(it)}.getOrNull()}
+                    ?.takeIf {it.id==id && it.ownerId==owner.id}
                 val form=stored?.let {PregnancyTestForm(it.id,it.revision,ownerId=it.ownerId,method=it.method,
                     date=it.localDate,time=it.localTime,zoneId=it.zoneId,result=it.result,
                     metric=it.metric.orEmpty(),comparator=it.comparator ?: "EQ",value=it.decimalValue.orEmpty(),
@@ -684,7 +714,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
             catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取验孕记录，原资料已保留"))}
         }.also {loadingForm=it}
     }
-    fun updatePregnancyTest(form: PregnancyTestForm) {if(_pregnancyTestForm.value!=form)_pregnancyTestForm.value=form}
+    fun updatePregnancyTest(form: PregnancyTestForm) {if(_pregnancyTestForm.value!=form){_pregnancyTestForm.value=form;draftRevision++;scheduleDraft()}}
     fun savePregnancyTest()=action {
         require(hasPregnancyTestEditor(_pregnancyTestForm.value.id)) {"请等待记录读取完成"}
         val form=_pregnancyTestForm.value
@@ -698,6 +728,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
                 comparator=if(blood)form.comparator else null,value=if(blood)form.value else null,
                 unit=if(blood)form.unit else null,referenceRange=if(blood)form.referenceRange.ifBlank {null} else null,
                 note=form.note))
+        repository.clearDraft("preconceptionPregnancyTest",form.id ?: "new:${form.ownerId}")
         editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }
@@ -790,6 +821,12 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
             "measurement" -> _measurementForm.value.draftKey to Json.encodeToString(_measurementForm.value)
             "journalEntry" -> _journalEntryForm.value.draftKey to Json.encodeToString(_journalEntryForm.value)
             "drug" -> _drugForm.value.draftKey to Json.encodeToString(_drugForm.value)
+            "preconceptionPeriod" -> (_periodForm.value.id ?: "new:${_periodForm.value.ownerId}") to Json.encodeToString(_periodForm.value)
+            "preconceptionObservation" -> (_observationForm.value.id ?: "new:${_observationForm.value.ownerId}") to Json.encodeToString(_observationForm.value)
+            "preconceptionLh" -> (_lhTestForm.value.id ?: "new:${_lhTestForm.value.ownerId}") to Json.encodeToString(_lhTestForm.value)
+            "preconceptionTemperature" -> (_temperatureForm.value.id ?: "new:${_temperatureForm.value.ownerId}") to Json.encodeToString(_temperatureForm.value)
+            "preconceptionIntimate" -> (_intimateForm.value.id ?: "new:${_intimateForm.value.ownerId}") to Json.encodeToString(_intimateForm.value)
+            "preconceptionPregnancyTest" -> (_pregnancyTestForm.value.id ?: "new:${_pregnancyTestForm.value.ownerId}") to Json.encodeToString(_pregnancyTestForm.value)
             "visit", "actualVisit" -> (_visitForm.value.id ?: "new:${_visitForm.value.pregnancyId}") to Json.encodeToString(_visitForm.value)
             else -> return null
         }

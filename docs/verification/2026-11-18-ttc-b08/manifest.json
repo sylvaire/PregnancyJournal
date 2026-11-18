@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-11-18T23:03:00.6817356+08:00",
+  "files": [
+    {
+      "path": "device-result.txt",
+      "bytes": 92,
+      "sha256": "54320ca4705a02c57968e2b6ea2336af494664e66b041ba5975ecf992cb0ea0e"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "dd414307e5dff6acb5632f423cab032d24bd923eb46f929dd90537077fbb352e"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-all-preconception.txt",
+      "bytes": 359,
+      "sha256": "b6aa4b08e85634acd8e82f1e34d1df3bd5cd643ae4d074a90cb45d9efc58224f"
+    },
+    {
+      "path": "screens/01-draft-restored.png",
+      "bytes": 131249,
+      "sha256": "2c6abc094d420879fb158aa7dbc33fd4dc6dae97d713453171e43d8746b2dd8c"
+    },
+    {
+      "path": "screens/03-records-after-delete.png",
+      "bytes": 220265,
+      "sha256": "c1c75b6ec92ab4373f38163281b6b6e41a78804f08a9324e1aba45b8516514e5"
+    },
+    {
+      "path": "screens/04-stale-delete-rejected.png",
+      "bytes": 177011,
+      "sha256": "c72cfdd4ef0a98792320390eb8c7ffacdf17e1266ecde4115245b68e52bfc87c"
+    }
+  ]
+}

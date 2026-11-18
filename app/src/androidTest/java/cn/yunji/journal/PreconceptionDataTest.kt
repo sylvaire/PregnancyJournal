@@ -90,6 +90,30 @@ class PreconceptionDataTest {
         assertEquals(2,dao.allPeriods().size)
         assertEquals("2026-10-05",dao.period(first)?.endDate)
     }
+    @Test fun deletesAreRequestIdempotentAndRejectStaleRevisions()=fixture {db,repo->
+        val owner=repo.createProfile("合成备孕","2026-11-01");val dao=db.preconceptionDao()
+        val id=repo.savePeriod(PreconceptionSave(owner),PeriodData("2026-11-01","2026-11-05","保留原文"))
+        val request="delete-period-once"
+        assertEquals(id,repo.deleteRecord("PERIOD",id,1,request))
+        val deleted=requireNotNull(dao.period(id))
+        assertNotNull(deleted.deletedAt);assertEquals(2L,deleted.revision)
+        assertEquals("2026-11-01",deleted.startDate);assertEquals("保留原文",deleted.note)
+        val sequence=db.journalDao().currentSequence()
+        // Replaying the same request must not delete twice or bump the revision again.
+        assertEquals(id,repo.deleteRecord("PERIOD",id,1,request))
+        assertEquals(sequence,db.journalDao().currentSequence());assertEquals(2L,dao.period(id)?.revision)
+        fails {repo.deleteRecord("PERIOD",id,1,"delete-period-again")}
+        assertEquals(2L,dao.period(id)?.revision)
+        val changes=db.journalDao().currentSequence();assertEquals(true,changes>0)
+    }
+    @Test fun deletingATemperatureClearsOnlyItsOwnPrimarySlot()=fixture {db,repo->
+        val owner=repo.createProfile("合成备孕","2026-11-01");val dao=db.preconceptionDao()
+        val primary=repo.saveTemperature(PreconceptionSave(owner),TemperatureData("2026-11-17","07:00","UTC",value="36.50",makePrimary=true))
+        repo.deleteRecord("TEMPERATURE",primary,1)
+        assertNull(dao.primary(owner,"2026-11-17"))
+        assertEquals("36.50",dao.temperature(primary)?.decimalValue)
+        assertNotNull(dao.temperature(primary)?.deletedAt)
+    }
     @Test fun primaryTemperatureIsExplicitAndConstrainedToItsOwnerAndDay()=fixture {db,repo->
         val a=repo.createProfile("合成A","2026-11-01");val b=repo.createProfile("合成B","2026-11-01");val dao=db.preconceptionDao()
         val first=repo.saveTemperature(PreconceptionSave(a),TemperatureData("2026-11-17","07:00","UTC",value="36.50"))
