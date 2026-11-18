@@ -128,7 +128,7 @@ class IntakeRepository(private val db: JournalDatabase, private val clock: Clock
         entity.id
     }
 
-    private suspend fun requireParent(id: String) { require(dao.pregnancy(id)?.let { it.deletedAt == null } == true) { "请先恢复所属孕期" } }
+    private suspend fun requireParent(id: String) = db.requireActiveCareRoot(id)
     private suspend fun change(type: String, id: String, revision: Long, operation: String) {
         dao.recordChange(ChangeEntity(entityType = type, entityId = id, revision = revision, operation = operation, createdAt = clock.millis()))
     }

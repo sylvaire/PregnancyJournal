@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.flowOf
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MedicationListScreen(pregnancyId: String?, model: JournalViewModel, add: () -> Unit, edit: (String) -> Unit, history: (String) -> Unit,catalog: ()->Unit) {
-    if (pregnancyId == null) { Inset { Text("请先创建或恢复孕期档案，再记录用药方案。") }; return }
+    if (pregnancyId == null) { Inset { Text("请先创建或恢复档案，再记录用药方案。") }; return }
     val plans by remember(pregnancyId, model) { model.medications.plans(pregnancyId) }.collectAsStateWithLifecycle(emptyList())
     val drugs by remember(pregnancyId, model) { model.medications.medications(pregnancyId) }.collectAsStateWithLifecycle(emptyList())
     val busy by model.busy.collectAsStateWithLifecycle()

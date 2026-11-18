@@ -37,6 +37,15 @@ abstract class JournalDatabase : RoomDatabase() {
     }
 }
 
+/**
+ * Shared records may belong to either archive kind; both detail rows are checked so a deleted archive
+ * cannot keep receiving writes just because its stable care-profile root row still exists.
+ */
+internal suspend fun JournalDatabase.requireActiveCareRoot(id: String) {
+    val pregnancyActive=journalDao().pregnancy(id)?.let {it.deletedAt==null}==true
+    val preconceptionActive=preconceptionDao().profile(id)?.let {it.deletedAt==null}==true
+    require(pregnancyActive || preconceptionActive) {"请先创建或恢复所属档案"}
+}
 /** Keep transaction entry ordered across foreground edits and background cleanup on all drivers. */
 internal suspend fun <T> JournalDatabase.journalWrite(block: suspend () -> T): T =
     mutationMutex.withLock {

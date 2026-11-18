@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-11-19T00:59:13.9317636+08:00",
+  "files": [
+    {
+      "path": "device-medication-data.txt",
+      "bytes": 87,
+      "sha256": "b4602ad8a29b8e0f536dd690b90c6c1a38778be7491d3422eda7bce2ffb437bd"
+    },
+    {
+      "path": "device-medication-regression.txt",
+      "bytes": 325,
+      "sha256": "10eb4cb55a0a87371347a560536e570afe292452318e26890520a30233778753"
+    },
+    {
+      "path": "device-medication-ui.txt",
+      "bytes": 89,
+      "sha256": "6b171d12600bdfc82693b367cd21f866eb2ce7b13ef09c5ff8fd4fcd7ee03ee8"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "c9f4415f157d3b72e2f0047fa6eeae2df8cd61733104009f74f59ab1cedc68bf"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 757,
+      "sha256": "163514dc9b34ffa8098c8b27bea7735876be4341873d3ff7cc10253472d49192"
+    },
+    {
+      "path": "screens/01-medication-list.png",
+      "bytes": 187489,
+      "sha256": "215d2722d61dc07ef446d8f4fafe2c58aced4b219cf8af47591c7b739b480ca8"
+    },
+    {
+      "path": "screens/02-intake-history.png",
+      "bytes": 155932,
+      "sha256": "fd58aead16881590a19198ebe612a845c242a7db72256ced552d2da814f82ce8"
+    }
+  ]
+}

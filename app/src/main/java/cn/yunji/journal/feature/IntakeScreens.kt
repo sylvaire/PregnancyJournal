@@ -105,7 +105,7 @@ internal fun HomeIntakeSummaryCard(loading: Boolean, failed: Boolean, total: Int
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPlans: () -> Unit, open: (String?, String?, String, String) -> Unit) {
-    if (pregnancyId == null) { Inset { Text("请先创建或恢复孕期档案。") }; return }
+    if (pregnancyId == null) { Inset { Text("请先创建或恢复档案。") }; return }
     val versions by remember(pregnancyId, model) { model.intakes.versions(pregnancyId) }.collectAsStateWithLifecycle(emptyList())
     val drugs by remember(pregnancyId, model) { model.medications.medications(pregnancyId) }.collectAsStateWithLifecycle(emptyList())
     var date by rememberSaveable(pregnancyId) { mutableStateOf(LocalDate.now().toString()) }

@@ -499,7 +499,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                   entry<RecoveryRoute> {JournalPage(title="本地加密备份",back={pop()}) {RecoveryScreen(model.recovery)}}
                   entry<ExportRoute> {JournalPage(title="导出资料",back={pop()}) {ExportScreen(model.export)}}
                 entry<DrugCatalogRoute> {JournalPage(title="管理药品",back={pop()}) {
-                    DrugCatalogScreen(state.active?.id,model,{id->state.active?.let {push(DrugEditorRoute(it.id,id))}},{push(DrugPhotosRoute(it))})
+                    DrugCatalogScreen(state.activeOwnerId,model,{id->state.activeOwnerId?.let {push(DrugEditorRoute(it,id))}},{push(DrugPhotosRoute(it))})
                 }}
                 entry<DrugEditorRoute> {route ->
                     LaunchedEffect(route){if(!model.hasDrugEditor(route.pregnancyId,route.id))model.editDrug(route.pregnancyId,route.id)}
@@ -509,8 +509,8 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 entry<DrugPhotosRoute> {route ->JournalPage(title="药品包装照片",back={pop()}){DocumentScreen(route.id,model,medication=true)}}
                 entry<MedicationsRoute> {
                     JournalPage(title = "用药方案", back = { pop() }) {
-                        MedicationListScreen(state.active?.id, model, { state.active?.let { push(MedicationEditorRoute(it.id)) } },
-                            { state.active?.let { p -> push(MedicationEditorRoute(p.id, it)) } }, { push(MedicationHistoryRoute(it)) },{push(DrugCatalogRoute)})
+                        MedicationListScreen(state.activeOwnerId, model, { state.activeOwnerId?.let { push(MedicationEditorRoute(it)) } },
+                            { state.activeOwnerId?.let { p -> push(MedicationEditorRoute(p, it)) } }, { push(MedicationHistoryRoute(it)) },{push(DrugCatalogRoute)})
                     }
                 }
                 entry<MedicationEditorRoute> { key ->
@@ -524,7 +524,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 entry<MedicationHistoryRoute> { key -> JournalPage(title = "用药历史版本", back = { pop() }) { MedicationHistoryScreen(key.id, model,key.versionId) } }
                 entry<IntakesRoute> {
                     JournalPage(title = "服药记录", back = { pop() }) {
-                        IntakeScreen(state.active?.id, model, openPlans = { push(MedicationsRoute) }) { point, record, status, date -> state.active?.let { push(IntakeEditorRoute(it.id, point, record, status, date)) } }
+                        IntakeScreen(state.activeOwnerId, model, openPlans = { push(MedicationsRoute) }) { point, record, status, date -> state.activeOwnerId?.let { push(IntakeEditorRoute(it, point, record, status, date)) } }
                     }
                 }
                 entry<MeasurementsRoute> {

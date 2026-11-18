@@ -1,0 +1,13 @@
+
+cn.yunji.journal.MedicationRepositoryTest:......
+cn.yunji.journal.IntakeRepositoryTest:.......
+cn.yunji.journal.IntakeCardLayoutTest:.
+cn.yunji.journal.HomeIntakeSummaryCardTest:..
+cn.yunji.journal.PreconceptionMedicationTest:...
+cn.yunji.journal.PreconceptionMedicationUiTest:..
+
+Time: 33.203
+
+OK (21 tests)
+
+

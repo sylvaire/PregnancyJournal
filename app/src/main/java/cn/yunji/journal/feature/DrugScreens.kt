@@ -23,7 +23,7 @@ import cn.yunji.journal.data.DrugRules
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 internal fun DrugCatalogScreen(pregnancyId: String?,model: JournalViewModel,edit: (String?)->Unit,photos: (String)->Unit) {
-    if(pregnancyId==null){Inset {Text("请先创建或恢复孕期档案。")};return}
+    if(pregnancyId==null){Inset {Text("请先创建或恢复档案。")};return}
     val drugs by remember(pregnancyId,model){model.medications.medications(pregnancyId)}.collectAsStateWithLifecycle(emptyList())
     val busy by model.busy.collectAsStateWithLifecycle()
     var deleting by remember {mutableStateOf<String?>(null)}

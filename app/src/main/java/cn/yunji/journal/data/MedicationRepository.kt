@@ -51,7 +51,7 @@ class MedicationRepository(private val db: JournalDatabase, private val clock: C
     fun history(logicalId: String) = dao.medicationHistory(logicalId)
     fun observeDrug(id: String)=dao.observeMedication(id)
     suspend fun drugForm(pregnancyId: String,id: String?): DrugForm {
-        require(dao.pregnancy(pregnancyId)?.let {it.deletedAt==null}==true)
+        db.requireActiveCareRoot(pregnancyId)
         val old=id?.let {requireNotNull(dao.medication(it))}
         require(old==null || old.pregnancyId==pregnancyId && old.deletedAt==null)
         return DrugForm(requestId=old?.id ?: UUID.randomUUID().toString(),id=id,pregnancyId=pregnancyId,expectedRevision=old?.revision,
@@ -61,7 +61,7 @@ class MedicationRepository(private val db: JournalDatabase, private val clock: C
         val f = DrugRules.normalize(input)
         return db.journalWrite {
             UUID.fromString(f.requestId)
-            require(dao.pregnancy(f.pregnancyId)?.let {it.deletedAt==null}==true) {"请先恢复所属孕期"}
+        db.requireActiveCareRoot(f.pregnancyId)
             val old=f.id?.let {requireNotNull(dao.medication(it))}
             if(old==null)dao.medication(f.requestId)?.let {row ->
                 require(row.pregnancyId==f.pregnancyId && row.deletedAt==null)
@@ -74,7 +74,7 @@ class MedicationRepository(private val db: JournalDatabase, private val clock: C
         }
     }
     suspend fun form(pregnancyId: String, id: String?): MedicationForm {
-        require(dao.pregnancy(pregnancyId)?.let { it.deletedAt == null } == true) { "孕期不存在或已删除" }
+        db.requireActiveCareRoot(pregnancyId)
         if (id == null) return MedicationForm(pregnancyId = pregnancyId)
         val plan = requireNotNull(dao.medicationPlan(id)); require(plan.pregnancyId == pregnancyId && plan.deletedAt == null)
         val drug = requireNotNull(dao.medication(plan.medicationId))
@@ -84,7 +84,7 @@ class MedicationRepository(private val db: JournalDatabase, private val clock: C
     suspend fun save(input: MedicationForm): String {
         val form = MedicationRules.normalize(input)
         return db.journalWrite {
-            require(dao.pregnancy(form.pregnancyId)?.let { it.deletedAt == null } == true) { "请先恢复所属孕期" }
+        db.requireActiveCareRoot(form.pregnancyId)
             val previous = form.id?.let { requireNotNull(dao.medicationPlan(it)) }
             require(previous == null || (previous.pregnancyId == form.pregnancyId && previous.deletedAt == null && previous.status != "ENDED" && dao.latestMedicationPlan(previous.logicalPlanId)?.id == previous.id)) { "方案已有更新或已结束，请返回重新打开" }
             val drug = if (form.medicationId != null) requireNotNull(dao.medication(form.medicationId)) else {
@@ -107,7 +107,8 @@ class MedicationRepository(private val db: JournalDatabase, private val clock: C
     }
     suspend fun changeStatus(id: String, status: String): Unit = db.journalWrite {
         val old = requireNotNull(dao.medicationPlan(id))
-        require(dao.pregnancy(old.pregnancyId)?.let { it.deletedAt == null } == true && old.deletedAt == null)
+        db.requireActiveCareRoot(old.pregnancyId)
+        require(old.deletedAt == null)
         require(dao.latestMedicationPlan(old.logicalPlanId)?.id == id) { "方案已有更新，请重新打开" }
         require(old.status != "ENDED" && status in setOf("ACTIVE", "PAUSED", "ENDED") && old.status != status) { "此状态不能变更" }
         val updated = old.copy(id = UUID.randomUUID().toString(), version = old.version + 1, status = status, effectiveAt = maxOf(clock.millis(), old.effectiveAt + 1), revision = 1)
