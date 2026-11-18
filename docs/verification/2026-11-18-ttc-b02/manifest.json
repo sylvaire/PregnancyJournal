@@ -1,0 +1,115 @@
+{
+  "generatedAt": "2026-11-18T21:49:48.9546198+08:00",
+  "files": [
+    {
+      "path": "build-first.log",
+      "bytes": 6508,
+      "sha256": "7c09448c1de90ea90853fb25713a60411cdf14f1134004da4538c5c55db1c06a"
+    },
+    {
+      "path": "build-tests-final.log",
+      "bytes": 5650,
+      "sha256": "f894f565ddb4e6e7c39f6e53af14a456959dc08c14b4f5d341efb29a05449522"
+    },
+    {
+      "path": "device-light-200.txt",
+      "bytes": 90,
+      "sha256": "2db9552e3060eabb577d763866a9f0f19f3bfad44408bddfafe15d7cbe8dd97c"
+    },
+    {
+      "path": "device-result.txt",
+      "bytes": 90,
+      "sha256": "35845ed6e32f7256271397f8abb64166eb366538be48cd3753416d463cd54d18"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 269,
+      "sha256": "ebd9957f5c3231969090c0e41d46c48d983ab28d3bb3155a22f20cb52358bf58"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "screens/01-create.png",
+      "bytes": 94302,
+      "sha256": "0c3e909945bdaf02e6dfd55f9882470262a5ca81ba502156f1c8cde84792f0ea"
+    },
+    {
+      "path": "screens/02-home.png",
+      "bytes": 94585,
+      "sha256": "d5aaa272b3ad43b4d53ea006737422df414f4198f58cd71d0755030989d92f84"
+    },
+    {
+      "path": "screens/03-settings.png",
+      "bytes": 107830,
+      "sha256": "728e47d19606a7ac936cc5748541e26f169b334a89ee895a991272b6db50269a"
+    },
+    {
+      "path": "screens/04-profiles.png",
+      "bytes": 161367,
+      "sha256": "0f8af3f0a0a9f29313612f258574a076b6cd88fdb7814b70ef3ef7defc95aecc"
+    },
+    {
+      "path": "screens/05-draft-conflict.png",
+      "bytes": 116550,
+      "sha256": "1f5feb71c32babe206337579cc0781e1239c52c5a205b0a1a7170d2fca70c792"
+    },
+    {
+      "path": "screens/stage-ENDED.png",
+      "bytes": 99988,
+      "sha256": "80741700cf703e089e49007a04fbba93408b195f110985cade5cb3662988e57f"
+    },
+    {
+      "path": "screens/stage-ONGOING.png",
+      "bytes": 101009,
+      "sha256": "71c0eee4661d0578c820726478f9892223c6ce9ea73dd726a29e65e446738409"
+    },
+    {
+      "path": "screens/stage-PAUSED.png",
+      "bytes": 92857,
+      "sha256": "74f230166c927cd7683566bdbdb209e52253f4ac3ebd427f76ca32770d531e98"
+    },
+    {
+      "path": "screens-light-200/01-create.png",
+      "bytes": 127326,
+      "sha256": "73e123a9cfbcaf1989915b4d27e6d39146619b1f5826ee5e3a6b1c1f2b082ea4"
+    },
+    {
+      "path": "screens-light-200/02-home.png",
+      "bytes": 136335,
+      "sha256": "aed908da4540acde476b3a03b342298359e89bd4489d3f3e13ed9c6098f13403"
+    },
+    {
+      "path": "screens-light-200/03-settings.png",
+      "bytes": 147294,
+      "sha256": "d7c40b46cd9b5d8480ba9ae7aa9e861916577441393cb7c7fdc4e5c356aa8569"
+    },
+    {
+      "path": "screens-light-200/04-profiles.png",
+      "bytes": 216143,
+      "sha256": "6ea22fa2385618fb5c13dfeb64af5afad5e7bfec999a603a794b3732238567c2"
+    },
+    {
+      "path": "screens-light-200/05-draft-conflict.png",
+      "bytes": 131824,
+      "sha256": "91d241a7d77e54af93b714acdbbf5c3955945274c36bd557c093883c39340202"
+    },
+    {
+      "path": "screens-light-200/stage-ENDED.png",
+      "bytes": 140057,
+      "sha256": "d31a0e70d0c5e35624b31f8b94303a2cb5e63eececc9754e624ee061cfe25c9c"
+    },
+    {
+      "path": "screens-light-200/stage-ONGOING.png",
+      "bytes": 146443,
+      "sha256": "4a1c1c5a875575883fcf92c2b9de3429e4a56a064a54d4a6ff23c46c54624625"
+    },
+    {
+      "path": "screens-light-200/stage-PAUSED.png",
+      "bytes": 129910,
+      "sha256": "4ff4f909919bce7be0ab1b883f321b1de71f0baa9914d3c154adddcfcf1f9111"
+    }
+  ]
+}

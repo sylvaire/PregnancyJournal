@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 /** A user-authored reminder, anchored to a local date and time. */
 @Serializable
 @Entity(tableName = "custom_reminders", indices = [Index(value = ["pregnancyId", "startDate"])], foreignKeys = [
-    ForeignKey(entity = PregnancyEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
+    ForeignKey(entity = CareProfileEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
 ])
 data class CustomReminderEntity(
     @PrimaryKey val id: String,

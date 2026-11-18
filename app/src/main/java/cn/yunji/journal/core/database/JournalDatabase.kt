@@ -14,17 +14,22 @@ import java.io.File
 
 @Database(entities = [PregnancyEntity::class, PregnancyDateRevisionEntity::class, VisitEntity::class,
     ChangeEntity::class, DraftEntity::class, ImportJobEntity::class, AttachmentEntity::class, DeletionBatchEntity::class, MedicationEntity::class, MedicationPlanEntity::class, MedicationOccurrenceEntity::class, MedicationIntakeEntity::class,
-    MetricDefinitionEntity::class, MeasurementEntity::class, MeasurementValueEntity::class, JournalEntryEntity::class, CustomReminderEntity::class, BackupObjectPin::class, RetiredObject::class],
-    version = 15, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10,spec = MedicationIdentityMigration::class), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15)], exportSchema = true)
+    MetricDefinitionEntity::class, MeasurementEntity::class, MeasurementValueEntity::class, JournalEntryEntity::class, CustomReminderEntity::class, BackupObjectPin::class, RetiredObject::class, CareProfileEntity::class, PreconceptionProfileEntity::class,
+    PreconceptionStageHistoryEntity::class, MenstrualPeriodEntity::class, DailyObservationEntity::class,
+    LhTestEntity::class, BasalTemperatureEntity::class, TemperaturePrimaryEntity::class, IntimateRecordEntity::class,
+    PregnancyTestEntity::class, PreconceptionAttachmentLink::class, PhaseLinkEntity::class, PreconceptionRequestEntity::class],
+    version = 16, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10,spec = MedicationIdentityMigration::class), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15)], exportSchema = true)
 abstract class JournalDatabase : RoomDatabase() {
     internal val mutationMutex = Mutex()
     internal var restoreSeal: String? = null
     abstract fun journalDao(): JournalDao
+    abstract fun preconceptionDao(): PreconceptionDao
 
     companion object {
         fun open(context: Context, file: File, key: ByteArray): JournalDatabase {
             System.loadLibrary("sqlcipher")
             return Room.databaseBuilder<JournalDatabase>(context, file.absolutePath)
+                .addMigrations(PreconceptionMigration)
                 .setDriver(SQLCipherDriver(key.copyOf(), null, null))
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()

@@ -1,0 +1,12 @@
+{
+  "suites": 62,
+  "failures": 0,
+  "generatedAt": "2026-11-18T21:47:58.0662561+08:00",
+  "preconceptionSuites": [
+    "cn.yunji.journal.CareSelectionTest",
+    "cn.yunji.journal.PreconceptionRulesTest"
+  ],
+  "tests": 385,
+  "skipped": 0,
+  "errors": 0
+}

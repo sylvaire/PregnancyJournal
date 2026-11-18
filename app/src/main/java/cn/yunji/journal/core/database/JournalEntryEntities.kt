@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 @Entity(tableName = "journal_entries", indices = [Index(value = ["pregnancyId", "entryDate"])], foreignKeys = [
-    ForeignKey(entity = PregnancyEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
+    ForeignKey(entity = CareProfileEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
 ])
 data class JournalEntryEntity(@PrimaryKey val id: String, val pregnancyId: String, val entryDate: String,
     val entryTime: String?, val zoneId: String, val offsetSeconds: Int?, val symptom: String, val mood: String, val text: String,

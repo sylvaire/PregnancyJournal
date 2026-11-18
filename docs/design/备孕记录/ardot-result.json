@@ -1,0 +1,1729 @@
+{
+  "pageId": "108:1",
+  "fileId": "737849992357132",
+  "revision": "TTC-v2-2026-11-17",
+  "screens": [
+    {
+      "id": "T01",
+      "nodeId": "110:1",
+      "title": "我的档案",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T02",
+      "nodeId": "110:22",
+      "title": "创建备孕档案",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T03",
+      "nodeId": "110:42",
+      "title": "今天",
+      "width": 412,
+      "height": 984,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T04",
+      "nodeId": "110:92",
+      "title": "档案设置",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T05",
+      "nodeId": "110:123",
+      "title": "暂停备孕",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T06",
+      "nodeId": "110:141",
+      "title": "结束本次备孕",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T07",
+      "nodeId": "110:159",
+      "title": "今天",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T08",
+      "nodeId": "110:188",
+      "title": "备孕历史",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T09",
+      "nodeId": "110:205",
+      "title": "备孕记录",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T10",
+      "nodeId": "110:251",
+      "title": "记录什么",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T11",
+      "nodeId": "110:283",
+      "title": "记录月经",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T12",
+      "nodeId": "110:307",
+      "title": "记录排卵试纸",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T13",
+      "nodeId": "110:337",
+      "title": "记录基础体温",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T14",
+      "nodeId": "110:365",
+      "title": "日常观察",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T15",
+      "nodeId": "110:404",
+      "title": "记录同房",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T16",
+      "nodeId": "110:428",
+      "title": "记录验孕",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T17",
+      "nodeId": "110:460",
+      "title": "隐私记录详情",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T18",
+      "nodeId": "110:478",
+      "title": "记录详情",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T19",
+      "nodeId": "110:504",
+      "title": "周期日历",
+      "width": 412,
+      "height": 1034,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T20",
+      "nodeId": "110:586",
+      "title": "就诊",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T21",
+      "nodeId": "110:613",
+      "title": "服用记录",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T22",
+      "nodeId": "110:640",
+      "title": "提醒设置",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T23",
+      "nodeId": "110:663",
+      "title": "导出备孕记录",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T24",
+      "nodeId": "110:689",
+      "title": "转入孕期",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T25",
+      "nodeId": "110:708",
+      "title": "创建关联孕期",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T26",
+      "nodeId": "110:735",
+      "title": "确认转入孕期",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T27",
+      "nodeId": "110:758",
+      "title": "已转入孕期",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T28",
+      "nodeId": "110:775",
+      "title": "撤销孕期关联",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T29",
+      "nodeId": "110:804",
+      "title": "恢复备孕",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T30",
+      "nodeId": "110:825",
+      "title": "基础体温历史",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T31",
+      "nodeId": "110:864",
+      "title": "记录血液检测",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T32",
+      "nodeId": "110:891",
+      "title": "关联资料",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T33",
+      "nodeId": "110:910",
+      "title": "删除这条记录？",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T34",
+      "nodeId": "110:925",
+      "title": "记录就诊",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T35",
+      "nodeId": "110:949",
+      "title": "用药方案",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T36",
+      "nodeId": "110:968",
+      "title": "导出完成",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T37",
+      "nodeId": "110:981",
+      "title": "选择已有孕期",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T38",
+      "nodeId": "110:999",
+      "title": "孕期档案",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T39",
+      "nodeId": "110:1021",
+      "title": "开始记录备孕",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T40",
+      "nodeId": "110:1045",
+      "title": "日期需要调整",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T41",
+      "nodeId": "110:1064",
+      "title": "暂未保存",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T42",
+      "nodeId": "110:1079",
+      "title": "正在转入孕期",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T43",
+      "nodeId": "110:1090",
+      "title": "暂未完成转入",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T44",
+      "nodeId": "110:1105",
+      "title": "备份与导出",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T45",
+      "nodeId": "110:1126",
+      "title": "记录用药方案",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T46",
+      "nodeId": "110:1154",
+      "title": "编辑备孕档案",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T47",
+      "nodeId": "110:1174",
+      "title": "经期日期重叠",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T48",
+      "nodeId": "110:1195",
+      "title": "选择原始资料",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T49",
+      "nodeId": "110:1213",
+      "title": "筛选记录",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "T50",
+      "nodeId": "110:1239",
+      "title": "全部备孕记录",
+      "width": 412,
+      "height": 915,
+      "dark": false,
+      "large": false
+    },
+    {
+      "id": "V01",
+      "nodeId": "110:1252",
+      "title": "今天",
+      "width": 412,
+      "height": 984,
+      "dark": true,
+      "large": false
+    },
+    {
+      "id": "V02",
+      "nodeId": "110:1302",
+      "title": "记录排卵试纸",
+      "width": 412,
+      "height": 915,
+      "dark": true,
+      "large": false
+    },
+    {
+      "id": "V03",
+      "nodeId": "110:1332",
+      "title": "记录基础体温",
+      "width": 412,
+      "height": 1038,
+      "dark": false,
+      "large": true
+    },
+    {
+      "id": "V04",
+      "nodeId": "110:1360",
+      "title": "确认转入孕期",
+      "width": 760,
+      "height": 990,
+      "dark": true,
+      "large": true
+    },
+    {
+      "id": "V05",
+      "nodeId": "110:1383",
+      "title": "备孕记录",
+      "width": 412,
+      "height": 1298,
+      "dark": false,
+      "large": true
+    },
+    {
+      "id": "V06",
+      "nodeId": "110:1429",
+      "title": "周期日历",
+      "width": 760,
+      "height": 1034,
+      "dark": true,
+      "large": false
+    }
+  ],
+  "prototype": [
+    {
+      "fromNode": "110:7",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:16",
+      "toScreen": "T02",
+      "toNode": "110:22",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:37",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:39",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:47",
+      "toScreen": "T19",
+      "toNode": "110:504",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:49",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:54",
+      "toScreen": "T21",
+      "toNode": "110:613",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:60",
+      "toScreen": "T11",
+      "toNode": "110:283",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:62",
+      "toScreen": "T12",
+      "toNode": "110:307",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:64",
+      "toScreen": "T13",
+      "toNode": "110:337",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:66",
+      "toScreen": "T15",
+      "toNode": "110:404",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:68",
+      "toScreen": "T16",
+      "toNode": "110:428",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:70",
+      "toScreen": "T14",
+      "toNode": "110:365",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:72",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:77",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:83",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:85",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:87",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:89",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:102",
+      "toScreen": "T46",
+      "toNode": "110:1154",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:104",
+      "toScreen": "T05",
+      "toNode": "110:123",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:106",
+      "toScreen": "T06",
+      "toNode": "110:141",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:108",
+      "toScreen": "T24",
+      "toNode": "110:689",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:110",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:114",
+      "toScreen": "T22",
+      "toNode": "110:640",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:118",
+      "toScreen": "T44",
+      "toNode": "110:1105",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:136",
+      "toScreen": "T07",
+      "toNode": "110:159",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:138",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:154",
+      "toScreen": "T08",
+      "toNode": "110:188",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:156",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:169",
+      "toScreen": "T29",
+      "toNode": "110:804",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:171",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:173",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:179",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:181",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:183",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:185",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:198",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:200",
+      "toScreen": "T29",
+      "toNode": "110:804",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:202",
+      "toScreen": "T02",
+      "toNode": "110:22",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:224",
+      "toScreen": "T30",
+      "toNode": "110:825",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:229",
+      "toScreen": "T18",
+      "toNode": "110:478",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:234",
+      "toScreen": "T17",
+      "toNode": "110:460",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:239",
+      "toScreen": "T10",
+      "toNode": "110:251",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:242",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:244",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:246",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:248",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:257",
+      "toScreen": "T11",
+      "toNode": "110:283",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:261",
+      "toScreen": "T12",
+      "toNode": "110:307",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:265",
+      "toScreen": "T13",
+      "toNode": "110:337",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:269",
+      "toScreen": "T14",
+      "toNode": "110:365",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:273",
+      "toScreen": "T15",
+      "toNode": "110:404",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:278",
+      "toScreen": "T16",
+      "toNode": "110:428",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:302",
+      "toScreen": "T19",
+      "toNode": "110:504",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:304",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:334",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:362",
+      "toScreen": "T30",
+      "toNode": "110:825",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:401",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:423",
+      "toScreen": "T17",
+      "toNode": "110:460",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:425",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:455",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:457",
+      "toScreen": "T31",
+      "toNode": "110:864",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:473",
+      "toScreen": "T15",
+      "toNode": "110:404",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:475",
+      "toScreen": "T33",
+      "toNode": "110:910",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:488",
+      "toScreen": "T32",
+      "toNode": "110:891",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:499",
+      "toScreen": "T12",
+      "toNode": "110:307",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:501",
+      "toScreen": "T33",
+      "toNode": "110:910",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:560",
+      "toScreen": "T30",
+      "toNode": "110:825",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:564",
+      "toScreen": "T18",
+      "toNode": "110:478",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:569",
+      "toScreen": "T17",
+      "toNode": "110:460",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:574",
+      "toScreen": "T10",
+      "toNode": "110:251",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:577",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:579",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:581",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:583",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:596",
+      "toScreen": "T32",
+      "toNode": "110:891",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:601",
+      "toScreen": "T34",
+      "toNode": "110:925",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:604",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:606",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:608",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:610",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:635",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:637",
+      "toScreen": "T35",
+      "toNode": "110:949",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:660",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:684",
+      "toScreen": "T36",
+      "toNode": "110:968",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:686",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:695",
+      "toScreen": "T25",
+      "toNode": "110:708",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:700",
+      "toScreen": "T37",
+      "toNode": "110:981",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:705",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:732",
+      "toScreen": "T26",
+      "toNode": "110:735",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:753",
+      "toScreen": "T27",
+      "toNode": "110:758",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:755",
+      "toScreen": "T25",
+      "toNode": "110:708",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:768",
+      "toScreen": "T38",
+      "toNode": "110:999",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:770",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:772",
+      "toScreen": "T28",
+      "toNode": "110:775",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:799",
+      "toScreen": "T07",
+      "toNode": "110:159",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:801",
+      "toScreen": "T27",
+      "toNode": "110:758",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:820",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:822",
+      "toScreen": "T07",
+      "toNode": "110:159",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:861",
+      "toScreen": "T13",
+      "toNode": "110:337",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:888",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:905",
+      "toScreen": "T48",
+      "toNode": "110:1195",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:907",
+      "toScreen": "T18",
+      "toNode": "110:478",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:920",
+      "toScreen": "T18",
+      "toNode": "110:478",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:922",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:946",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:963",
+      "toScreen": "T45",
+      "toNode": "110:1126",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:965",
+      "toScreen": "T21",
+      "toNode": "110:613",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:978",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:987",
+      "toScreen": "T26",
+      "toNode": "110:735",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:996",
+      "toScreen": "T24",
+      "toNode": "110:689",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1009",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1018",
+      "toScreen": "T28",
+      "toNode": "110:775",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1031",
+      "toScreen": "T11",
+      "toNode": "110:283",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1033",
+      "toScreen": "T10",
+      "toNode": "110:251",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1036",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1038",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1040",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1042",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1061",
+      "toScreen": "T11",
+      "toNode": "110:283",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1074",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1076",
+      "toScreen": "T12",
+      "toNode": "110:307",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1100",
+      "toScreen": "T26",
+      "toNode": "110:735",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1102",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1119",
+      "toScreen": "T23",
+      "toNode": "110:663",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1151",
+      "toScreen": "T35",
+      "toNode": "110:949",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1169",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1171",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1190",
+      "toScreen": "T11",
+      "toNode": "110:283",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1192",
+      "toScreen": "T11",
+      "toNode": "110:283",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1208",
+      "toScreen": "T32",
+      "toNode": "110:891",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1210",
+      "toScreen": "T32",
+      "toNode": "110:891",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1234",
+      "toScreen": "T16",
+      "toNode": "110:428",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1236",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1249",
+      "toScreen": "T10",
+      "toNode": "110:251",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1257",
+      "toScreen": "T19",
+      "toNode": "110:504",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1259",
+      "toScreen": "T04",
+      "toNode": "110:92",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1264",
+      "toScreen": "T21",
+      "toNode": "110:613",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1270",
+      "toScreen": "T11",
+      "toNode": "110:283",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1272",
+      "toScreen": "T12",
+      "toNode": "110:307",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1274",
+      "toScreen": "T13",
+      "toNode": "110:337",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1276",
+      "toScreen": "T15",
+      "toNode": "110:404",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1278",
+      "toScreen": "T16",
+      "toNode": "110:428",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1280",
+      "toScreen": "T14",
+      "toNode": "110:365",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1282",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1287",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1293",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1295",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1297",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1299",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1329",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1357",
+      "toScreen": "T30",
+      "toNode": "110:825",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1378",
+      "toScreen": "T27",
+      "toNode": "110:758",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1380",
+      "toScreen": "T25",
+      "toNode": "110:708",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1402",
+      "toScreen": "T30",
+      "toNode": "110:825",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1407",
+      "toScreen": "T18",
+      "toNode": "110:478",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1412",
+      "toScreen": "T17",
+      "toNode": "110:460",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1417",
+      "toScreen": "T10",
+      "toNode": "110:251",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1420",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1422",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1424",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1426",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1485",
+      "toScreen": "T30",
+      "toNode": "110:825",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1489",
+      "toScreen": "T18",
+      "toNode": "110:478",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1494",
+      "toScreen": "T17",
+      "toNode": "110:460",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1499",
+      "toScreen": "T10",
+      "toNode": "110:251",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1502",
+      "toScreen": "T03",
+      "toNode": "110:42",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1504",
+      "toScreen": "T20",
+      "toNode": "110:586",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1506",
+      "toScreen": "T09",
+      "toNode": "110:205",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    },
+    {
+      "fromNode": "110:1508",
+      "toScreen": "T01",
+      "toNode": "110:1",
+      "nativePrototype": false,
+      "mappingSavedInLayerName": true
+    }
+  ],
+  "nodeCount": 1510,
+  "updatedDate": "2026-11-18",
+  "flowNodeId": "110:1511",
+  "viewports": [
+    {
+      "id": "V04-VIEWPORT",
+      "nodeId": "110:1545",
+      "source": "V04",
+      "width": 760,
+      "height": 412
+    },
+    {
+      "id": "V06-VIEWPORT",
+      "nodeId": "110:1569",
+      "source": "V06",
+      "width": 760,
+      "height": 412
+    }
+  ]
+}

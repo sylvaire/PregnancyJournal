@@ -38,6 +38,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class TimelineRoute(val type: String = "") : NavKey
 @Serializable data class TimelineSourceRoute(val pregnancyId: String,val type: String,val id: String) : NavKey
 @Serializable data class JournalEntryEditorRoute(val pregnancyId: String,val id: String? = null) : NavKey
+@Serializable data object CareProfilesRoute : NavKey
+@Serializable data class PreconceptionProfileEditorRoute(val id: String?=null): NavKey
+@Serializable data class PreconceptionProfileSettingsRoute(val id: String): NavKey
+@Serializable data class PreconceptionStageRoute(val id: String,val target: String): NavKey
 @Serializable data object PregnancyManagerRoute : NavKey
 @Serializable data object TrashRoute : NavKey
 @Serializable data object MedicationsRoute : NavKey
@@ -94,6 +98,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     is MeasurementEditorRoute -> { model.editMeasurement(key.pregnancyId,key.id).join(); model.hasMeasurementEditor(key.pregnancyId,key.id) }
                     is IntakeEditorRoute -> { model.editIntake(key.pregnancyId, key.occurrenceId, key.recordId, key.status, key.date).join(); model.hasIntakeEditor(key.pregnancyId, key.occurrenceId, key.recordId) }
                     is MedicationEditorRoute -> { model.editMedication(key.id, key.pregnancyId).join(); model.hasMedicationEditor(key.id, key.pregnancyId) }
+                    is PreconceptionProfileEditorRoute -> {model.editPreconceptionProfile(key.id).join();model.hasPreconceptionProfileEditor(key.id)}
                     is PregnancyEditorRoute -> { model.editPregnancy(key.id).join(); model.hasPregnancyEditor(key.id) }
                     is VisitEditorRoute -> { model.editVisit(key.id, key.pregnancyId).join(); model.hasVisitEditor(key.id, key.pregnancyId) }
                     is VisitRecordRoute -> { model.editVisit(key.id, key.pregnancyId, actual = true).join(); model.hasVisitEditor(key.id, key.pregnancyId, actual = true) }
@@ -167,9 +172,17 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
             },
             entryProvider = entryProvider {
                 entry<TodayRoute>(metadata = mapOf("root" to true)) {
-                    tabsState.SaveableStateProvider("today") {
-                        JournalPage(root = TodayRoute, hasProfile = state.active != null, switchTab = ::switchTab) {
-                            if (state.active == null) WelcomeScreen { push(PregnancyEditorRoute()) }
+                    tabsState.SaveableStateProvider("today:"+state.activeOwnerId) {
+                        JournalPage(root = TodayRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
+                            if(state.activePreconception!=null)PreconceptionOverviewScreen(state.activePreconception!!,
+                                {push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))},{push(CareProfilesRoute)})
+                            else if(!state.activePreconceptionId.isNullOrBlank()) {
+                                if(busy)JournalLoading() else Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                                    JournalError("当前档案暂不可用，请选择其他档案")
+                                    JournalButton("我的档案",onClick={push(CareProfilesRoute)})
+                                }
+                            }
+                            else if (state.active == null) WelcomeScreen(onCreate={push(PregnancyEditorRoute())},onPreconception={push(PreconceptionProfileEditorRoute())})
                             else HomeScreen(state, { push(PregnancyManagerRoute) }, { push(VisitEditorRoute(state.active!!.id)) }, { push(VisitDetailRoute(it)) }, model,
                                 onIntakes={push(IntakesRoute)},onVisits={switchTab(VisitsRoute)},onDocuments={push(TimelineRoute("DOCUMENT"))},
                                 onMeasurements={push(MeasurementsRoute)},onJournal={push(JournalEntryEditorRoute(state.active!!.id))},
@@ -179,19 +192,20 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     }
                 }
                 entry<VisitsRoute>(metadata = mapOf("root" to true)) {
-                    tabsState.SaveableStateProvider("visits") {
-                        JournalPage(root = VisitsRoute, hasProfile = state.active != null, switchTab = ::switchTab) {
-                            VisitsScreen(state, { state.active?.let { push(VisitEditorRoute(it.id)) } }, { push(VisitDetailRoute(it)) })
+                    tabsState.SaveableStateProvider("visits:"+state.activeOwnerId) {
+                        JournalPage(root = VisitsRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
+                            if(state.activePreconception!=null)PreconceptionVisitsOverview(state.activePreconception!!,state.visits)
+                            else VisitsScreen(state, { state.active?.let { push(VisitEditorRoute(it.id)) } }, { push(VisitDetailRoute(it)) })
                         }
                     }
                 }
                 entry<ProfilesRoute>(metadata = mapOf("root" to true)) {
                     tabsState.SaveableStateProvider("profiles") {
-                        JournalPage(root = ProfilesRoute, hasProfile = state.active != null, switchTab = ::switchTab) {
+                        JournalPage(root = ProfilesRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("profiles-root-list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                PageHeader("我的", "孕期档案与本机资料")
+                                PageHeader("我的", "备孕、孕期档案与本机资料")
                                 Inset { JournalSectionTitle("档案与记录") }
-                                Inset { RecordRow("管理孕期", "切换、编辑与归档", "d9f3c.svg") { push(PregnancyManagerRoute) } }
+                                Inset { RecordRow("我的档案", "备孕、孕期与当前选择", "d9f3c.svg") { push(CareProfilesRoute) } }
                                 Inset { RecordRow("用药方案", "药品、方案与历史版本", "ic-pill.svg") { push(MedicationsRoute) } }
                                 Inset { RecordRow("服药记录", "按日计划、确认与补记", "ic-notebook.svg") { push(IntakesRoute) } }
                                 Inset { RecordRow("健康指标", "测量记录与分组趋势", "ic-activity.svg") { push(MeasurementsRoute) } }
@@ -209,9 +223,11 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     }
                 }
                 entry<RecordsRoute>(metadata=mapOf("root" to true)) {
-                    tabsState.SaveableStateProvider("records") {
-                        JournalPage(root=RecordsRoute,hasProfile=state.active!=null,switchTab=::switchTab) {
-                            RecordsHub(state.active?.title,state.active!=null,{push(TimelineRoute())},{push(TimelineRoute("JOURNAL"))},
+                    tabsState.SaveableStateProvider("records:"+state.activeOwnerId) {
+                        JournalPage(root=RecordsRoute,hasProfile=state.activeOwnerId!=null,switchTab=::switchTab,preconception=state.activePreconception!=null) {
+                            if(state.activePreconception!=null)PreconceptionRecordsOverview(state.activePreconception!!) {
+                                push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))
+                            } else RecordsHub(state.active?.title,state.active!=null,{push(TimelineRoute())},{push(TimelineRoute("JOURNAL"))},
                                 {push(MedicationsRoute)},{push(IntakesRoute)},{push(MeasurementsRoute)},{push(TimelineRoute("DOCUMENT"))},
                                 {state.active?.let { push(JournalEntryEditorRoute(it.id)) }})
                         }
@@ -261,6 +277,34 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     val ready by model.formReady.collectAsStateWithLifecycle()
                     JournalPage(title=if(route.id==null)"写日常记录" else "修改日常记录",back={pop()}) {
                         if(ready) JournalEntryEditorScreen(form,model,busy) else JournalLoading(text = "正在准备…")
+                    }
+                }
+                entry<CareProfilesRoute> {
+                    JournalPage(title="我的档案",back={pop()}) {
+                        CareProfilesScreen(state,busy,{push(PreconceptionProfileEditorRoute())},{push(PregnancyEditorRoute())},
+                            {push(PreconceptionProfileSettingsRoute(it))},model::selectPreconception,model::select,{push(PregnancyManagerRoute)})
+                    }
+                }
+                entry<PreconceptionProfileEditorRoute> {route->
+                    LaunchedEffect(route) {if(!model.hasPreconceptionProfileEditor(route.id))model.editPreconceptionProfile(route.id)}
+                    val form by model.preconceptionProfileForm.collectAsStateWithLifecycle()
+                    val ready by model.formReady.collectAsStateWithLifecycle()
+                    JournalPage(title=if(route.id==null)"创建备孕档案" else "编辑备孕档案",back={pop()}) {
+                        if(ready && model.hasPreconceptionProfileEditor(route.id))PreconceptionProfileEditorScreen(form,busy,
+                            model::updatePreconceptionProfile,model::savePreconceptionProfile,{pop()},model::reloadPreconceptionProfile)
+                        else JournalLoading(text="正在准备…")
+                    }
+                }
+                entry<PreconceptionProfileSettingsRoute> {route->
+                    JournalPage(title="档案设置",back={pop()}) {
+                        PreconceptionProfileSettingsScreen(state.preconceptions.firstOrNull {it.id==route.id},busy,
+                            {push(PreconceptionProfileEditorRoute(it))},{id,target->push(PreconceptionStageRoute(id,target))},{push(CareProfilesRoute)})
+                    }
+                }
+                entry<PreconceptionStageRoute> {route->
+                    JournalPage(title=when(route.target){"PAUSED"->"暂停备孕";"ENDED"->"结束本次备孕";else->"恢复备孕"},back={pop()}) {
+                        PreconceptionStageScreen(state.preconceptions.firstOrNull {it.id==route.id},route.target,busy,
+                            {revision,date,request->model.changePreconceptionStatus(route.id,revision,route.target,date,request)},{pop()})
                     }
                 }
                 entry<PregnancyManagerRoute> {
@@ -388,12 +432,12 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
 /** Each scene owns its insets and bars, so the parent never resizes halfway through a pop. */
 @Composable
 internal fun JournalPage(title: String? = null, root: NavKey? = null, hasProfile: Boolean = false,
-    back: (() -> Unit)? = null, subtitle: String? = null, switchTab: (NavKey) -> Unit = {}, content: @Composable () -> Unit) {
+    back: (() -> Unit)? = null, subtitle: String? = null, switchTab: (NavKey) -> Unit = {}, preconception: Boolean=false, content: @Composable () -> Unit) {
     Scaffold(modifier = Modifier.testTag(title ?: root.toString()), containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = { if (title != null) JournalPageHeader(title = title, subtitle = subtitle ?: if (back != null) "返回上一级" else null, onBack = back) },
         bottomBar = { if (root != null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-            listOf(Triple(TodayRoute, "今天", "acf3f.svg"), Triple(VisitsRoute, "产检", "da483.svg"),Triple(RecordsRoute,"记录","cdc29.svg"), Triple(ProfilesRoute, "我的", "d9f3c.svg")).forEach { (key, label, icon) ->
+            listOf(Triple(TodayRoute, "今天", "acf3f.svg"), Triple(VisitsRoute, if(preconception)"就诊" else "产检", "da483.svg"),Triple(RecordsRoute,"记录","cdc29.svg"), Triple(ProfilesRoute, "我的", "d9f3c.svg")).forEach { (key, label, icon) ->
                 NavigationBarItem(selected = root == key, onClick = { switchTab(key) }, icon = { DesignIcon(icon, tint = LocalContentColor.current) }, label = { Text(label) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary,
                         indicatorColor = MaterialTheme.colorScheme.primaryContainer, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant))

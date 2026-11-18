@@ -110,7 +110,17 @@ interface JournalDao {
     suspend fun allPregnancies(): List<PregnancyEntity>
     @Query("SELECT * FROM pregnancies WHERE id = :id")
     suspend fun pregnancy(id: String): PregnancyEntity?
-    @Upsert suspend fun putPregnancy(entity: PregnancyEntity)
+    @Upsert suspend fun putPregnancyRow(entity: PregnancyEntity)
+    @Query("SELECT * FROM care_profiles WHERE id=:id") suspend fun careProfile(id: String): CareProfileEntity?
+    @Query("SELECT * FROM care_profiles ORDER BY id") suspend fun allCareProfiles(): List<CareProfileEntity>
+    @Insert suspend fun insertCareProfile(entity: CareProfileEntity)
+    @androidx.room3.Transaction
+    suspend fun putPregnancy(entity: PregnancyEntity) {
+        val owner=careProfile(entity.id)
+        require(owner==null || owner.kind=="PREGNANCY") {"档案类型不匹配"}
+        if(owner==null)insertCareProfile(CareProfileEntity(entity.id,"PREGNANCY"))
+        putPregnancyRow(entity)
+    }
     @Upsert suspend fun putDateRevision(entity: PregnancyDateRevisionEntity)
     @Query("SELECT * FROM pregnancy_date_revisions WHERE pregnancyId = :id ORDER BY effectiveAt DESC, rowid DESC LIMIT 1")
     suspend fun latestDateRevision(id: String): PregnancyDateRevisionEntity?

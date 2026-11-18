@@ -54,7 +54,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun WelcomeScreen(onCreate: () -> Unit) {
+internal fun WelcomeScreen(onCreate: () -> Unit,onPreconception: (()->Unit)?=null) {
     LazyColumn(modifier = Modifier.testTag("welcome-list"), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { PageHeader("孕迹", "把每一段变化，好好留存") }
         item { Inset {
@@ -77,6 +77,7 @@ internal fun WelcomeScreen(onCreate: () -> Unit) {
         item { Inset { RecordRow("孕期档案，离线也可查看", "日期依据留存 · 本机加密保存", "ic-user.svg") } }
         item { Inset { RecordRow("每次产检，都有记录可循", "预约与已完成产检，清楚分开", "ic-calendar-check.svg") } }
         item { Inset { JournalButton("创建我的孕期档案", onClick = onCreate) } }
+        if(onPreconception!=null)item {Inset {JournalSecondaryButton("开始记录备孕",onClick=onPreconception)}}
         item { Inset { Text("无需注册账号 · 数据保存在本机", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     }
 }

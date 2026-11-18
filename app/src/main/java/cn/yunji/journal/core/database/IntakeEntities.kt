@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 @Entity(tableName = "medication_occurrences", indices = [Index(value = ["pregnancyId", "plannedDate"]), Index("planVersionId")], foreignKeys = [
-    ForeignKey(entity = PregnancyEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
+    ForeignKey(entity = CareProfileEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
     ForeignKey(entity = MedicationPlanEntity::class, parentColumns = ["id"], childColumns = ["planVersionId"]),
 ])
 data class MedicationOccurrenceEntity(@PrimaryKey val id: String, val pregnancyId: String, val planVersionId: String,
@@ -14,7 +14,7 @@ data class MedicationOccurrenceEntity(@PrimaryKey val id: String, val pregnancyI
 
 @Serializable
 @Entity(tableName = "medication_intakes", indices = [Index(value = ["pregnancyId", "eventDate"]), Index("planVersionId"), Index("sourceOccurrenceId"), Index(value = ["occurrenceId"], unique = true)], foreignKeys = [
-    ForeignKey(entity = PregnancyEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
+    ForeignKey(entity = CareProfileEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
     ForeignKey(entity = MedicationPlanEntity::class, parentColumns = ["id"], childColumns = ["planVersionId"]),
     ForeignKey(entity = MedicationOccurrenceEntity::class, parentColumns = ["id"], childColumns = ["sourceOccurrenceId"]),
 ])

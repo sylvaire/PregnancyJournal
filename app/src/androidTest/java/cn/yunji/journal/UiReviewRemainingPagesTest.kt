@@ -297,7 +297,7 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
     @Test fun welcomeAndDisabledComponents() {
         var welcome by mutableStateOf(true)
         page(null) {
-            if (welcome) WelcomeScreen({}) else Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (welcome) WelcomeScreen(onCreate={}) else Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("禁用操作对照")
                 JournalTextAction("删除（禁用）", enabled = false, danger = true, onClick = {})
                 JournalTextAction("删除（可用）", danger = true, onClick = {})

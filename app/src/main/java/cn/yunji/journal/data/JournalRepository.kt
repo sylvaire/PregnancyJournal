@@ -13,6 +13,7 @@ import javax.inject.Singleton
 import kotlinx.serialization.json.*
 
 class JournalRepository constructor(private val db: JournalDatabase, private val clock: Clock) {
+    val preconception by lazy {PreconceptionRepository(db,clock)}
     val medications by lazy { MedicationRepository(db, clock) }
     val intakes by lazy { IntakeRepository(db, clock) }
     val measurements by lazy { MeasurementRepository(db, clock) }
@@ -170,6 +171,9 @@ class JournalRepository constructor(private val db: JournalDatabase, private val
     suspend fun saveDraft(feature: String, id: String, payload: String): Unit = db.journalWrite {
         // A delayed editor flush must not repopulate content after permanent deletion.
         if (feature == "pregnancy") dao.pregnancy(id)?.let { require(it.deletedAt == null) }
+        if (feature == "preconceptionProfile" && id!="new") {
+            require(db.preconceptionDao().profile(id)?.let {it.deletedAt==null}==true) {"备孕档案不可用"}
+        }
         if (feature == "measurement") {
             val parentId = Json.parseToJsonElement(payload).jsonObject.getValue("pregnancyId").jsonPrimitive.content
             require(dao.pregnancy(parentId)?.let { it.deletedAt == null } == true)

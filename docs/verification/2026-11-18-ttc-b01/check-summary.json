@@ -1,0 +1,30 @@
+{
+  "unit": {
+    "tests": 381,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "classes": 61
+  },
+  "lint": {
+    "Warning": 31
+  },
+  "device": {
+    "tests": 16,
+    "failures": 0,
+    "assumptionSkips": 0,
+    "seconds": 33.443
+  },
+  "schema": {
+    "from": 15,
+    "to": 16,
+    "oldTablesCompared": 19,
+    "addedTables": 13,
+    "rebuiltTables": 12
+  },
+  "notValidated": [
+    "Full new-record backup/restore and export",
+    "New record UI and lifecycle flows",
+    "Full device regression and release build"
+  ]
+}

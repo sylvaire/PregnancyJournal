@@ -1,0 +1,38 @@
+{
+  "fromSchema": 15,
+  "toSchema": 16,
+  "addedTables": [
+    "care_profiles",
+    "preconception_profiles",
+    "preconception_stage_history",
+    "menstrual_periods",
+    "daily_observations",
+    "lh_tests",
+    "basal_temperatures",
+    "temperature_primary",
+    "intimate_records",
+    "pregnancy_tests",
+    "preconception_attachment_links",
+    "phase_links",
+    "preconception_requests"
+  ],
+  "rebuiltTables": [
+    "prenatal_visits",
+    "medications",
+    "metric_definitions",
+    "journal_entries",
+    "custom_reminders",
+    "import_jobs",
+    "attachments",
+    "medication_plans",
+    "measurements",
+    "medication_occurrences",
+    "measurement_values",
+    "medication_intakes"
+  ],
+  "statements": 101,
+  "oldTablesCompared": 19,
+  "oldRowsUnchanged": true,
+  "foreignKeyIssues": 0,
+  "scope": "host SQLite synthetic graph; SQLCipher device validation pending"
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "path": "app/src/main/java/cn/yunji/journal/data/PreconceptionForms.kt",
+    "sha256": "264d73e97e5e46fbc78c0c000f1b2fbdc974133a75c8ea67176094d16c56f26e"
+  },
+  {
+    "path": "app/src/main/java/cn/yunji/journal/data/PreconceptionRepository.kt",
+    "sha256": "1fdd17a851b20617c22c0a528326e9ba74e97300b90ab56262b3f57fa08093b1"
+  },
+  {
+    "path": "app/src/main/java/cn/yunji/journal/domain/PreconceptionRules.kt",
+    "sha256": "bbf512f865dbcea71871d3f4a3345cc293ef6511ddeaf74217b481a791899839"
+  },
+  {
+    "path": "app/src/main/java/cn/yunji/journal/core/database/PreconceptionDao.kt",
+    "sha256": "4ceb0c63fea179cebfd3d979923c9c7200a86db254a7626321c17a1f9698dde8"
+  },
+  {
+    "path": "app/src/main/java/cn/yunji/journal/core/database/PreconceptionEntities.kt",
+    "sha256": "a6d43d9d04fe2a9e693a98f0d040d4d1b63842d7d0021793a5769037c6e33302"
+  },
+  {
+    "path": "app/src/main/java/cn/yunji/journal/core/database/PreconceptionMigration.kt",
+    "sha256": "48b10614d59bfadc560f8f916cedfb8cc93fb7d9ef2ea1a119fb6b3c827dfe2b"
+  },
+  {
+    "path": "app/schemas/cn.yunji.journal.core.database.JournalDatabase/16.json",
+    "sha256": "ad4629835ae9eaff485d53511cb0911f82c91b6a14a08de66b00bd8568f420fe"
+  },
+  {
+    "path": "app/src/test/java/cn/yunji/journal/PreconceptionRulesTest.kt",
+    "sha256": "dcc4a851675703d0ae48d7a61b5fec640a2251ad43beff959e307d86728be898"
+  },
+  {
+    "path": "app/src/androidTest/java/cn/yunji/journal/PreconceptionDataTest.kt",
+    "sha256": "c37ab1defa27e7b204b57d3d80212ab816167da5659582ba73248852275aad98"
+  },
+  {
+    "path": "app/src/androidTest/java/cn/yunji/journal/PreconceptionMigrationTest.kt",
+    "sha256": "399038acd902a00aac1541ac61c7caaf97496e991435bb9bb3634ba3a84cabf3"
+  }
+]

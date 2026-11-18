@@ -590,7 +590,7 @@ class NavigationExperienceTest {
         ui.waitUntil(5_000) { ui.onAllNodesWithText("保留的资料（0）").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("保留的资料（0）").assertExists()
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
-        ui.onNodeWithText("管理孕期").performClick(); settle()
+        openUnifiedPregnancyManager()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("删除孕期"))
         ui.onNodeWithText("删除孕期").performClick(); settle()
         ui.onNodeWithText("2次产检", substring = true).assertExists()
@@ -599,7 +599,9 @@ class NavigationExperienceTest {
         ui.onNodeWithTag("confirm-root-deletion").performClick(); settle()
         ui.waitUntil(5_000) { runBlocking { db.journalDao().pregnancy(pregnancyId)?.deletedAt != null } }
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
-        ui.onNodeWithText("管理孕期", substring = false).assertExists()
+        ui.onNodeWithTag("care-profiles-list").assertExists()
+        ui.onNodeWithContentDescription("返回上一级").performClick();settle()
+        ui.onNodeWithText("我的档案", substring = false).assertExists()
         ui.onNodeWithText("今天", substring = false).performClick(); settle()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("创建我的孕期档案"))
         ui.onNodeWithText("创建我的孕期档案", substring = false).assertExists()
@@ -976,8 +978,10 @@ class NavigationExperienceTest {
         ui.onNodeWithText("产检", useUnmergedTree = false).performClick(); settle()
         ui.onNodeWithText("已取消").performClick(); settle()
         ui.onNodeWithText("我的", useUnmergedTree = false).performClick(); settle()
-        ui.onNodeWithText("管理孕期").performClick(); settle()
+        openUnifiedPregnancyManager()
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
+        ui.onNodeWithTag("care-profiles-list").assertExists()
+        ui.onNodeWithContentDescription("返回上一级").performClick();settle()
         ui.onNodeWithTag("ProfilesRoute").assertIsDisplayed()
         ui.onNodeWithText("产检", useUnmergedTree = false).performClick(); settle()
         ui.onNodeWithText("已取消").assertIsSelected()
@@ -1191,5 +1195,12 @@ class NavigationExperienceTest {
         val target = SystemClock.uptimeMillis() + 350
         ui.waitUntil(2_000) { SystemClock.uptimeMillis() >= target }
     }
+    private fun openUnifiedPregnancyManager() {
+        ui.onNodeWithTag("profiles-root-list").performScrollToNode(hasText("我的档案"))
+        ui.onNodeWithText("我的档案").performClick();settle()
+        ui.onNodeWithTag("care-profiles-list").performScrollToNode(hasText("管理孕期"))
+        ui.onNodeWithText("管理孕期").performClick();settle()
+    }
+
 }
 

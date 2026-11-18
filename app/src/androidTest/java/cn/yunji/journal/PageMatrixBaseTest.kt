@@ -157,9 +157,14 @@ abstract class PageMatrixBaseTest {
     /** 从“我的”一级入口滚动到某个 RecordRow（提醒设置/用药方案/服药记录/健康指标…）并进入。 */
     protected fun openProfileRow(label: String) {
         openTab("我的", "profiles-root-list")
-        ui.onNodeWithTag("profiles-root-list").performScrollToNode(hasText(label))
-        ui.onNodeWithText(label).assertIsDisplayed().performClick()
+        val entry=if(label=="管理孕期")"我的档案" else label
+        ui.onNodeWithTag("profiles-root-list").performScrollToNode(hasText(entry))
+        ui.onNodeWithText(entry).assertIsDisplayed().performClick()
         settle()
+        if(label=="管理孕期") {
+            ui.onNodeWithTag("care-profiles-list").performScrollToNode(hasText(label))
+            ui.onNodeWithText(label).assertIsDisplayed().performClick();settle()
+        }
     }
 
     /** 产检列表 → 产检详情 → 产检资料（资料列表空/加载/错误状态用）。 */

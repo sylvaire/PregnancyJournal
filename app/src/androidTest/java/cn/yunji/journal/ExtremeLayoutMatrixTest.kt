@@ -369,7 +369,9 @@ class ExtremeLayoutMatrixTest {
     /** 从“我的”一级入口进入管理孕期（profiles-root-list → profiles-list）。 */
     private fun openPregnancyManager() {
         openTab("我的", "profiles-root-list")
-        ui.onNodeWithTag("profiles-root-list").performScrollToNode(hasText("管理孕期"))
+        ui.onNodeWithTag("profiles-root-list").performScrollToNode(hasText("我的档案"))
+        ui.onNodeWithText("我的档案").assertIsDisplayed().performClick();settle()
+        ui.onNodeWithTag("care-profiles-list").performScrollToNode(hasText("管理孕期"))
         ui.onNodeWithText("管理孕期").assertIsDisplayed().performClick(); settle()
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("profiles-list").fetchSemanticsNodes().isNotEmpty() }
     }

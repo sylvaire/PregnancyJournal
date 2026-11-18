@@ -4,14 +4,14 @@ import androidx.room3.*
 import kotlinx.serialization.Serializable
 
 @Serializable
-@Entity(tableName = "metric_definitions", indices = [Index("pregnancyId"), Index(value = ["logicalId", "version"], unique = true)], foreignKeys = [ForeignKey(entity = PregnancyEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"])])
+@Entity(tableName = "metric_definitions", indices = [Index("pregnancyId"), Index(value = ["logicalId", "version"], unique = true)], foreignKeys = [ForeignKey(entity = CareProfileEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"])])
 data class MetricDefinitionEntity(@PrimaryKey val id: String, val pregnancyId: String, val logicalId: String,
     val version: Int, val kind: String, val name: String, val unit: String, val valueKeys: String,
     val createdAt: Long, val deletedAt: Long? = null, val deletionBatchId: String? = null, val revision: Long = 1)
 
 @Serializable
 @Entity(tableName = "measurements", indices = [Index("pregnancyId"), Index("definitionId"), Index("measuredAt")], foreignKeys = [
-    ForeignKey(entity = PregnancyEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
+    ForeignKey(entity = CareProfileEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
     ForeignKey(entity = MetricDefinitionEntity::class, parentColumns = ["id"], childColumns = ["definitionId"]),
 ])
 data class MeasurementEntity(@PrimaryKey val id: String, val pregnancyId: String, val definitionId: String,

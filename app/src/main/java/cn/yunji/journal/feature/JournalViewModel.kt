@@ -7,6 +7,7 @@ import cn.yunji.journal.core.database.PregnancyEntity
 import cn.yunji.journal.core.database.CustomReminderEntity
 import cn.yunji.journal.core.database.VisitEntity
 import cn.yunji.journal.core.database.PregnancyDateRevisionEntity
+import cn.yunji.journal.core.database.PreconceptionProfileEntity
 import cn.yunji.journal.data.JournalRepository
 import cn.yunji.journal.data.ActivePregnancyPreferences
 import cn.yunji.journal.data.MedicationForm
@@ -30,7 +31,22 @@ data class JournalState(
     val activeId: String? = null,
     val error: String? = null,
     val dateRevisions: List<PregnancyDateRevisionEntity> = emptyList(),
-) { val active get() = pregnancies.firstOrNull { it.id == activeId } ?: pregnancies.firstOrNull { it.status == "ONGOING" } ?: pregnancies.firstOrNull() }
+    val preconceptions: List<PreconceptionProfileEntity> = emptyList(),
+    val activePreconceptionId: String? = null,
+) {
+    val activePreconception get() = preconceptions.firstOrNull {it.id==activePreconceptionId}
+        ?: if(activePreconceptionId==null && pregnancies.isEmpty())preconceptions.firstOrNull {it.status=="ONGOING"} ?: preconceptions.firstOrNull() else null
+    // An unavailable preconception selection must never fall back to another person's pregnancy records.
+    val active get() = if(!activePreconceptionId.isNullOrBlank() || activePreconception!=null)null else
+        pregnancies.firstOrNull { it.id == activeId } ?: pregnancies.firstOrNull { it.status == "ONGOING" } ?: pregnancies.firstOrNull()
+    val activeOwnerId get()=activePreconception?.id ?: active?.id
+    val activeOwnerTitle get()=activePreconception?.title ?: active?.title
+}
+
+@Serializable
+data class PreconceptionProfileForm(val id: String?=null,val expectedRevision: Long?=null,
+    val requestId: String=java.util.UUID.randomUUID().toString(),val title: String="我的备孕",
+    val startDate: String=LocalDate.now().toString(),val note: String="",val conflict: Boolean=false)
 
 @Serializable
 data class PregnancyForm(val id: String? = null, val title: String = "我的孕期", val lmp: String = "", val edd: String = "", val hospital: String = "", val note: String = "")
@@ -277,9 +293,22 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         catch (_: Exception) { channel.send(JournalEvent.Error("无法重新导入，请稍后重试")) }
     }
     private val selected = savedState.getStateFlow<String?>("activePregnancy", null)
-    val state = combine(repository.pregnancies, repository.visits, repository.dateRevisions, selected, preferences.activePregnancy) { pregnancies, visits, dates, id, persistedId ->
+    private val selectedPreconception=savedState.getStateFlow<String?>("activePreconception",null)
+    private val careSelection=savedState.getStateFlow<String?>("careSelection",null)
+    val preconception get()=repository.preconception
+    private data class PreSelection(val rows: List<PreconceptionProfileEntity>,val id: String?)
+    private val preSelection=combine(preconception.profiles,selectedPreconception,preferences.activePreconception) {rows,id,persisted->PreSelection(rows,id ?: persisted)}
+    private val pregnancyState = combine(repository.pregnancies, repository.visits, repository.dateRevisions, selected, preferences.activePregnancy) { pregnancies, visits, dates, id, persistedId ->
         JournalState(false, pregnancies, visits, id ?: persistedId, dateRevisions = dates)
-    }.catch { emit(JournalState(loading = false, error = "暂时无法读取加密资料。原始文件已保留，请勿清除应用数据。")) }
+    }
+    val state=combine(pregnancyState,preSelection,careSelection) {old,pre,explicit->
+        when {
+            explicit?.startsWith("PRE|")==true->old.copy(preconceptions=pre.rows,activePreconceptionId=explicit.substringAfter('|'))
+            explicit?.startsWith("PREG|")==true->old.copy(activeId=explicit.substringAfter('|'),preconceptions=pre.rows,activePreconceptionId="")
+            else->old.copy(preconceptions=pre.rows,activePreconceptionId=pre.id)
+        }
+    }
+        .catch { emit(JournalState(loading = false, error = "暂时无法读取加密资料。原始文件已保留，请勿清除应用数据。")) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JournalState())
     val customReminders: StateFlow<List<CustomReminderEntity>> = repository.customReminders
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -287,6 +316,8 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
     val events = channel.receiveAsFlow()
     private val _pregnancyForm = MutableStateFlow(PregnancyForm())
     val pregnancyForm = _pregnancyForm.asStateFlow()
+    private val _preconceptionProfileForm=MutableStateFlow(PreconceptionProfileForm())
+    val preconceptionProfileForm=_preconceptionProfileForm.asStateFlow()
     private val _visitForm = MutableStateFlow(VisitForm())
     val visitForm = _visitForm.asStateFlow()
     private val _busy = MutableStateFlow(false)
@@ -302,8 +333,75 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
     val formReady = _formReady.asStateFlow()
 
     fun select(id: String) {
+        savedState["careSelection"]="PREG|$id"
+        savedState["activePreconception"]=""
         savedState["activePregnancy"] = id
         viewModelScope.launch { runCatching { preferences.selectPregnancy(id) } }
+    }
+
+    private suspend fun applyPreconceptionSelection(id: String) {
+        val profile=requireNotNull(preconception.profile(id)) {"备孕档案不可用"}
+        require(profile.deletedAt==null) {"备孕档案不可用"}
+        savedState["careSelection"]="PRE|$id"
+        savedState["activePreconception"]=id
+        try {preferences.selectPreconception(id)}catch(e:kotlinx.coroutines.CancellationException){throw e}
+        catch(_:Exception){channel.send(JournalEvent.Notice("本次已切换，暂时无法记住档案选择"))}
+    }
+    fun selectPreconception(id: String) {
+        if(_busy.value)return
+        _busy.value=true
+        viewModelScope.launch {
+            try {applyPreconceptionSelection(id)}catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){channel.send(JournalEvent.Error("暂时无法切换备孕档案，请重试"))}
+            finally {_busy.value=false}
+        }
+    }
+
+    fun hasPreconceptionProfileEditor(id: String?)=_formReady.value && editing=="preconceptionProfile" && _preconceptionProfileForm.value.id==id
+    fun editPreconceptionProfile(id: String?): Job {
+        val previous=flushDraft();_formReady.value=false
+        editorGeneration++;val generation=editorGeneration;draftRevision=0;persistedDraftRevision=0
+        loadingForm?.cancel();draftJob?.cancel();editing="preconceptionProfile"
+        return viewModelScope.launch {
+            try {
+                previous?.join()
+                val stored=id?.let {requireNotNull(preconception.profile(it)) {"备孕档案不存在"}}
+                require(stored?.deletedAt==null) {"备孕档案已删除"}
+                val draft=repository.draft("preconceptionProfile",id ?: "new")?.let {Json.decodeFromString<PreconceptionProfileForm>(it)}
+                require(draft==null || draft.id==id) {"草稿归属不一致"}
+                val form=draft?.copy(conflict=stored!=null && draft.expectedRevision!=stored.revision)
+                    ?: stored?.let {PreconceptionProfileForm(it.id,it.revision,title=it.title,startDate=it.startDate,note=it.note)}
+                    ?: PreconceptionProfileForm()
+                if(editorGeneration==generation){_preconceptionProfileForm.value=form;_formReady.value=true}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取备孕档案草稿，原资料已保留"))}
+        }.also {loadingForm=it}
+    }
+    fun updatePreconceptionProfile(form: PreconceptionProfileForm) {
+        if(_preconceptionProfileForm.value==form)return
+        _preconceptionProfileForm.value=form;draftRevision++;scheduleDraft()
+    }
+    fun reloadPreconceptionProfile()=action {
+        val id=requireNotNull(_preconceptionProfileForm.value.id)
+        draftJob?.cancel();flushJob?.join();repository.clearDraft("preconceptionProfile",id)
+        editing=null;_formReady.value=false;editPreconceptionProfile(id).join()
+    }
+    fun savePreconceptionProfile()=action {
+        require(hasPreconceptionProfileEditor(_preconceptionProfileForm.value.id)) {"请等待档案读取完成"}
+        draftJob?.cancel();flushJob?.join()
+        val form=_preconceptionProfileForm.value
+        val id=if(form.id==null)preconception.createProfile(form.title,form.startDate,form.note,form.requestId)
+        else {
+            val stored=requireNotNull(preconception.profile(form.id)) {"备孕档案不存在"}
+            if(stored.revision!=form.expectedRevision){_preconceptionProfileForm.value=form.copy(conflict=true);throw IllegalArgumentException("档案已修改，请重新载入后再保存")}
+            preconception.updateProfile(form.id,requireNotNull(form.expectedRevision),form.title,form.startDate,form.note,form.requestId)
+        }
+        applyPreconceptionSelection(id);editing=null;_formReady.value=false
+        channel.send(JournalEvent.Saved)
+    }
+    fun changePreconceptionStatus(id: String,revision: Long,status: String,date: String,requestId: String)=action {
+        preconception.changeStatus(id,revision,status,date,requestId)
+        channel.send(JournalEvent.Saved)
     }
 
     fun hasPregnancyEditor(id: String?) = _formReady.value && editing == "pregnancy" && _pregnancyForm.value.id == id
@@ -387,6 +485,7 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         val generation = editorGeneration
         val revision = draftRevision
         val (id, payload) = when (feature) {
+            "preconceptionProfile" -> (_preconceptionProfileForm.value.id ?: "new") to Json.encodeToString(_preconceptionProfileForm.value)
             "pregnancy" -> (_pregnancyForm.value.id ?: "new") to Json.encodeToString(_pregnancyForm.value)
             "medicationPlan" -> (_medicationForm.value.id ?: "new:${_medicationForm.value.pregnancyId}") to Json.encodeToString(_medicationForm.value)
             "intake" -> _intakeForm.value.draftKey to Json.encodeToString(_intakeForm.value)

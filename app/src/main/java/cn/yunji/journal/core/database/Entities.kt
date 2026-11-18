@@ -35,7 +35,7 @@ data class PregnancyDateRevisionEntity(
 
 @Serializable
 @Entity(tableName = "prenatal_visits", indices = [Index(value = ["pregnancyId", "scheduledDate"])], foreignKeys = [
-    ForeignKey(entity = PregnancyEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
+    ForeignKey(entity = CareProfileEntity::class, parentColumns = ["id"], childColumns = ["pregnancyId"]),
 ])
 data class VisitEntity(
     @PrimaryKey val id: String, val pregnancyId: String,

@@ -1,0 +1,2304 @@
+[
+  {
+    "id": "T01",
+    "title": "我的档案",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "当前档案",
+        "value": "我的备孕",
+        "detail": "进行中 · 提醒2项",
+        "to": "T04"
+      },
+      {
+        "type": "card",
+        "title": "历史档案",
+        "value": "我的孕期",
+        "detail": "已结束 · 查看历史",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "新建备孕档案",
+        "to": "T02",
+        "kind": "primary"
+      },
+      {
+        "type": "card",
+        "title": "切换仅改变查看对象",
+        "value": "其他档案的已启用提醒不变",
+        "detail": "",
+        "to": null
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T02",
+    "title": "创建备孕档案",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "档案名称",
+        "value": "我的备孕"
+      },
+      {
+        "type": "field",
+        "title": "开始备孕日期",
+        "value": "2026年11月1日  ›"
+      },
+      {
+        "type": "field",
+        "title": "备注（选填）",
+        "value": "给自己留一句话"
+      },
+      {
+        "type": "button",
+        "text": "创建档案",
+        "to": "T03",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "取消",
+        "to": "T01",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T03",
+    "title": "今天",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "hero",
+        "title": "我的备孕 · 进行中",
+        "value": "周期第17天",
+        "detail": "按11月1日月经实录计算",
+        "to": "T04"
+      },
+      {
+        "type": "card",
+        "title": "今日待办",
+        "value": "20:00 · 按方案记录服用",
+        "detail": "尚未记录",
+        "to": "T21"
+      },
+      {
+        "type": "heading",
+        "text": "快速记录"
+      },
+      {
+        "type": "grid",
+        "items": [
+          {
+            "text": "月经",
+            "to": "T11"
+          },
+          {
+            "text": "试纸",
+            "to": "T12"
+          },
+          {
+            "text": "体温",
+            "to": "T13"
+          },
+          {
+            "text": "同房",
+            "to": "T15"
+          },
+          {
+            "text": "验孕",
+            "to": "T16"
+          },
+          {
+            "text": "日常观察",
+            "to": "T14"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "今天的记录",
+        "value": "07:10 · 基础体温36.51°C",
+        "detail": "3条记录 · 查看全部",
+        "to": "T09"
+      },
+      {
+        "type": "card",
+        "title": "近期就诊",
+        "value": "11月20日 09:00",
+        "detail": "孕前咨询 · 示例医院",
+        "to": "T20"
+      }
+    ],
+    "nav": true,
+    "navIndex": 0
+  },
+  {
+    "id": "T04",
+    "title": "档案设置",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "当前状态",
+        "value": "进行中",
+        "detail": "我的备孕 · 11月1日开始",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "编辑档案",
+        "to": "T46",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "暂停备孕",
+        "to": "T05",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "结束本次备孕",
+        "to": "T06",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "转入孕期",
+        "to": "T24",
+        "kind": "primary"
+      },
+      {
+        "type": "card",
+        "title": "管理与切换档案",
+        "value": "查看历史与当前选择",
+        "detail": "",
+        "to": "T01"
+      },
+      {
+        "type": "card",
+        "title": "提醒设置",
+        "value": "管理本档案的提醒",
+        "detail": "",
+        "to": "T22"
+      },
+      {
+        "type": "card",
+        "title": "备份与导出",
+        "value": "完整加密备份与选择性导出",
+        "detail": "",
+        "to": "T44"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T05",
+    "title": "暂停备孕",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "暂停后保留全部记录",
+        "value": "未来提醒将停止",
+        "detail": "仍可查看、更正和补记，恢复时重新选择提醒。",
+        "to": null
+      },
+      {
+        "type": "field",
+        "title": "暂停日期",
+        "value": "2026年11月17日"
+      },
+      {
+        "type": "button",
+        "text": "确认暂停",
+        "to": "T07",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "暂不暂停",
+        "to": "T04",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T06",
+    "title": "结束本次备孕",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "结束日期",
+        "value": "2026年11月17日"
+      },
+      {
+        "type": "card",
+        "title": "历史资料继续保留",
+        "value": "本阶段未来提醒停止",
+        "detail": "可查看、更正；之后可重新开始或新建一轮。",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "确认结束",
+        "to": "T08",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "继续备孕",
+        "to": "T04",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T07",
+    "title": "今天",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "我的备孕",
+        "value": "已暂停",
+        "detail": "记录保留，备孕提醒已停止",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "恢复备孕",
+        "to": "T29",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "补记或查看历史",
+        "to": "T09",
+        "kind": "secondary"
+      },
+      {
+        "type": "card",
+        "title": "最近的记录",
+        "value": "11月17日 · 2条",
+        "detail": "体温、试纸",
+        "to": "T09"
+      }
+    ],
+    "nav": true,
+    "navIndex": 0
+  },
+  {
+    "id": "T08",
+    "title": "备孕历史",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "我的备孕",
+        "value": "已结束",
+        "detail": "11月1日—11月17日",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "查看历史记录",
+        "to": "T09",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "重新开始本档案",
+        "to": "T29",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "新建一轮备孕",
+        "to": "T02",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T09",
+    "title": "备孕记录",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "chips",
+        "items": [
+          "全部",
+          "月经",
+          "试纸",
+          "体温",
+          "同房",
+          "验孕"
+        ],
+        "selected": "全部"
+      },
+      {
+        "type": "heading",
+        "text": "11月17日 · 3条"
+      },
+      {
+        "type": "card",
+        "title": "07:10 · 基础体温",
+        "value": "36.51 °C",
+        "detail": "睡眠正常 · 主记录",
+        "to": "T30"
+      },
+      {
+        "type": "card",
+        "title": "08:00 · 排卵试纸",
+        "value": "本人记录：弱阳",
+        "detail": "照片1张 · 非自动判读",
+        "to": "T18"
+      },
+      {
+        "type": "card",
+        "title": "隐私记录",
+        "value": "内容已收起",
+        "detail": "点按后查看",
+        "to": "T17"
+      },
+      {
+        "type": "button",
+        "text": "新增记录",
+        "to": "T10",
+        "kind": "primary"
+      }
+    ],
+    "nav": true,
+    "navIndex": 2
+  },
+  {
+    "id": "T10",
+    "title": "记录什么",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "月经",
+        "value": "开始、结束或补记",
+        "detail": "",
+        "to": "T11"
+      },
+      {
+        "type": "card",
+        "title": "排卵试纸",
+        "value": "本人判读结果",
+        "detail": "",
+        "to": "T12"
+      },
+      {
+        "type": "card",
+        "title": "基础体温",
+        "value": "数值、时刻与干扰因素",
+        "detail": "",
+        "to": "T13"
+      },
+      {
+        "type": "card",
+        "title": "日常观察",
+        "value": "经量、点滴出血及备注",
+        "detail": "",
+        "to": "T14"
+      },
+      {
+        "type": "card",
+        "title": "同房",
+        "value": "日期与可选时刻",
+        "detail": "默认隐藏细节",
+        "to": "T15"
+      },
+      {
+        "type": "card",
+        "title": "验孕",
+        "value": "试纸或血液检测",
+        "detail": "",
+        "to": "T16"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T11",
+    "title": "记录月经",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "开始日期",
+        "value": "2026年11月1日  ›"
+      },
+      {
+        "type": "field",
+        "title": "结束日期（选填）",
+        "value": "未结束"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "未结束",
+          "已结束"
+        ],
+        "selected": "未结束"
+      },
+      {
+        "type": "field",
+        "title": "备注（选填）",
+        "value": "记录实际情况"
+      },
+      {
+        "type": "button",
+        "text": "保存月经记录",
+        "to": "T19",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "取消",
+        "to": "T09",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T12",
+    "title": "记录排卵试纸",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "检测日期与时刻",
+        "value": "2026年11月17日 08:00"
+      },
+      {
+        "type": "heading",
+        "text": "本人判读结果"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "阴性",
+          "弱阳",
+          "阳性",
+          "强阳",
+          "不确定"
+        ],
+        "selected": "弱阳"
+      },
+      {
+        "type": "card",
+        "title": "照片（选填）",
+        "value": "＋ 添加试纸照片",
+        "detail": "仅保存回看，不自动识别",
+        "to": null
+      },
+      {
+        "type": "field",
+        "title": "备注（选填）",
+        "value": "可留空"
+      },
+      {
+        "type": "button",
+        "text": "保存试纸记录",
+        "to": "T09",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T13",
+    "title": "记录基础体温",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "测量日期与时刻",
+        "value": "2026年11月17日 07:10"
+      },
+      {
+        "type": "field",
+        "title": "温度",
+        "value": "36.51 °C"
+      },
+      {
+        "type": "heading",
+        "text": "影响因素（选填）"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "无",
+          "睡眠不足",
+          "发热",
+          "其他"
+        ],
+        "selected": "无"
+      },
+      {
+        "type": "card",
+        "title": "当天趋势主记录",
+        "value": "已选择",
+        "detail": "同日其他测量仍会保留",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "保存体温记录",
+        "to": "T30",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T14",
+    "title": "日常观察",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "记录日期",
+        "value": "2026年11月17日"
+      },
+      {
+        "type": "heading",
+        "text": "经量（选填）"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "未填写",
+          "少",
+          "中",
+          "多"
+        ],
+        "selected": "未填写"
+      },
+      {
+        "type": "heading",
+        "text": "疼痛（选填）"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "未填写",
+          "无",
+          "轻",
+          "中",
+          "重"
+        ],
+        "selected": "未填写"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "无点滴出血",
+          "有点滴出血"
+        ],
+        "selected": "无点滴出血"
+      },
+      {
+        "type": "field",
+        "title": "备注（选填）",
+        "value": "写下今天的情况"
+      },
+      {
+        "type": "button",
+        "text": "保存观察",
+        "to": "T09",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T15",
+    "title": "记录同房",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "日期",
+        "value": "2026年11月17日"
+      },
+      {
+        "type": "field",
+        "title": "时刻（选填）",
+        "value": "未填写"
+      },
+      {
+        "type": "field",
+        "title": "备注（选填）",
+        "value": "仅自己记录"
+      },
+      {
+        "type": "card",
+        "title": "隐私显示",
+        "value": "首页与通知不显示细节",
+        "detail": "导出时默认不选择此类记录",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "保存记录",
+        "to": "T17",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "取消",
+        "to": "T09",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T16",
+    "title": "记录验孕",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "chips",
+        "items": [
+          "试纸",
+          "血液检测"
+        ],
+        "selected": "试纸"
+      },
+      {
+        "type": "field",
+        "title": "检测日期与时刻",
+        "value": "2026年11月17日 08:00"
+      },
+      {
+        "type": "heading",
+        "text": "本人记录的结果"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "阴性",
+          "阳性",
+          "不确定"
+        ],
+        "selected": "不确定"
+      },
+      {
+        "type": "card",
+        "title": "检测照片或报告",
+        "value": "＋ 添加资料",
+        "detail": "保留原始照片与报告",
+        "to": null
+      },
+      {
+        "type": "field",
+        "title": "备注（选填）",
+        "value": "可留空"
+      },
+      {
+        "type": "button",
+        "text": "保存验孕记录",
+        "to": "T09",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "填写血液指标",
+        "to": "T31",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T17",
+    "title": "隐私记录详情",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "同房记录",
+        "value": "2026年11月17日",
+        "detail": "时刻未填写 · 我的备孕",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "备注",
+        "value": "未填写",
+        "detail": "",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "编辑记录",
+        "to": "T15",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "删除记录",
+        "to": "T33",
+        "kind": "danger"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T18",
+    "title": "记录详情",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "hero",
+        "title": "排卵试纸 · 本人判读",
+        "value": "弱阳",
+        "detail": "2026年11月17日 08:00"
+      },
+      {
+        "type": "card",
+        "title": "原始资料",
+        "value": "试纸照片 · 1张",
+        "detail": "查看原件",
+        "to": "T32"
+      },
+      {
+        "type": "card",
+        "title": "记录信息",
+        "value": "",
+        "detail": "",
+        "to": null,
+        "rows": [
+          [
+            "所属档案",
+            "我的备孕"
+          ],
+          [
+            "备注",
+            "未填写"
+          ]
+        ]
+      },
+      {
+        "type": "button",
+        "text": "编辑记录",
+        "to": "T12",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "删除记录",
+        "to": "T33",
+        "kind": "danger"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T19",
+    "title": "周期日历",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "calendar"
+      },
+      {
+        "type": "heading",
+        "text": "11月17日 · 实际记录"
+      },
+      {
+        "type": "card",
+        "title": "基础体温",
+        "value": "07:10 · 36.51 °C",
+        "detail": "",
+        "to": "T30"
+      },
+      {
+        "type": "card",
+        "title": "排卵试纸",
+        "value": "08:00 · 弱阳",
+        "detail": "本人判读",
+        "to": "T18"
+      },
+      {
+        "type": "card",
+        "title": "隐私记录",
+        "value": "内容已收起",
+        "detail": "点按后查看",
+        "to": "T17"
+      },
+      {
+        "type": "button",
+        "text": "记录这一天",
+        "to": "T10",
+        "kind": "primary"
+      }
+    ],
+    "nav": true,
+    "navIndex": 0
+  },
+  {
+    "id": "T20",
+    "title": "就诊",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "待就诊",
+        "value": "11月20日 09:00",
+        "detail": "孕前咨询 · 示例医院",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "检查资料",
+        "value": "报告2份",
+        "detail": "按检查与日期归档",
+        "to": "T32"
+      },
+      {
+        "type": "button",
+        "text": "记录就诊或复查",
+        "to": "T34",
+        "kind": "primary"
+      }
+    ],
+    "nav": true,
+    "navIndex": 1
+  },
+  {
+    "id": "T21",
+    "title": "服用记录",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "今天的方案",
+        "value": "20:00 · 补充剂A",
+        "detail": "用量按已保存方案",
+        "to": null
+      },
+      {
+        "type": "chips",
+        "items": [
+          "已服用",
+          "跳过",
+          "稍后记录"
+        ],
+        "selected": "稍后记录"
+      },
+      {
+        "type": "field",
+        "title": "实际服用时刻",
+        "value": "2026年11月17日 20:00"
+      },
+      {
+        "type": "field",
+        "title": "实际用量（选填）",
+        "value": "按当前方案"
+      },
+      {
+        "type": "button",
+        "text": "保存实际记录",
+        "to": "T03",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "查看用药方案",
+        "to": "T35",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T22",
+    "title": "提醒设置",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "服用提醒",
+        "value": "20:00 · 已开启",
+        "detail": "按用户保存方案",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "测量提醒",
+        "value": "07:00 · 未开启",
+        "detail": "",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "检测提醒",
+        "value": "未开启",
+        "detail": "自主设置，不依据预测生成",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "复诊提醒",
+        "value": "11月19日 18:00 · 已开启",
+        "detail": "",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "保存提醒设置",
+        "to": "T03",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T23",
+    "title": "导出备孕记录",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "日期范围",
+        "value": "11月1日—11月17日"
+      },
+      {
+        "type": "card",
+        "title": "已选择",
+        "value": "月经、试纸、体温、验孕",
+        "detail": "可按类型调整",
+        "to": null
+      },
+      {
+        "type": "chips",
+        "items": [
+          "同房：不选",
+          "原始附件：包含"
+        ],
+        "selected": "同房：不选"
+      },
+      {
+        "type": "card",
+        "title": "导出前确认",
+        "value": "文件可能包含隐私资料",
+        "detail": "仅导出本档案所选实录",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "确认并选择保存位置",
+        "to": "T36",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "取消",
+        "to": "T01",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T24",
+    "title": "转入孕期",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "创建新的孕期档案",
+        "value": "保留备孕历史",
+        "detail": "不会移动原始实录",
+        "to": "T25"
+      },
+      {
+        "type": "card",
+        "title": "关联已有孕期",
+        "value": "选择目标档案",
+        "detail": "不覆盖已有日期依据",
+        "to": "T37"
+      },
+      {
+        "type": "button",
+        "text": "暂不转入",
+        "to": "T04",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T25",
+    "title": "创建关联孕期",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "孕期档案名称",
+        "value": "我的孕期"
+      },
+      {
+        "type": "field",
+        "title": "末次月经（选填）",
+        "value": "2026年11月1日"
+      },
+      {
+        "type": "card",
+        "title": "日期来源",
+        "value": "来自备孕月经实录",
+        "detail": "可修改或清除，不使用点滴出血日期",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "资料沿用",
+        "value": "报告关联查看",
+        "detail": "原件保留在原位置",
+        "to": null
+      },
+      {
+        "type": "chips",
+        "items": [
+          "用药方案：不沿用",
+          "提醒：不开启"
+        ],
+        "selected": "用药方案：不沿用"
+      },
+      {
+        "type": "button",
+        "text": "查看转入确认",
+        "to": "T26",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T26",
+    "title": "确认转入孕期",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "确认影响",
+        "value": "备孕历史保留",
+        "detail": "来源转为已转孕期，备孕提醒停止。",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "目标孕期",
+        "value": "我的孕期",
+        "detail": "末次月经11月1日 · 来源可追溯",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "用药与提醒",
+        "value": "未选择沿用",
+        "detail": "不会自动延续方案或创建提醒",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "确认转入",
+        "to": "T27",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "返回修改",
+        "to": "T25",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T27",
+    "title": "已转入孕期",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "hero",
+        "title": "资料已衔接",
+        "value": "我的孕期",
+        "detail": "备孕实录仍可在历史档案查看"
+      },
+      {
+        "type": "button",
+        "text": "查看孕期档案",
+        "to": "T38",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "回看备孕历史",
+        "to": "T09",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "撤销关联",
+        "to": "T28",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T28",
+    "title": "撤销孕期关联",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "撤销后保留全部资料",
+        "value": "目标孕期不会被删除",
+        "detail": "已有方案与服药实录仍保留。",
+        "to": null
+      },
+      {
+        "type": "heading",
+        "text": "备孕档案恢复为"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "进行中",
+          "已暂停",
+          "已结束"
+        ],
+        "selected": "已暂停"
+      },
+      {
+        "type": "card",
+        "title": "目标孕期提醒",
+        "value": "保持目标既有设置",
+        "detail": "如需停用，请逐项明确选择",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "来源备孕提醒",
+        "value": "不会自动恢复",
+        "detail": "",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "确认撤销关联",
+        "to": "T07",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "保留关联",
+        "to": "T27",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T29",
+    "title": "恢复备孕",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "历史记录保留",
+        "value": "不补发暂停期间提醒",
+        "detail": "",
+        "to": null
+      },
+      {
+        "type": "heading",
+        "text": "选择恢复的提醒"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "服用：不恢复",
+          "测量：不恢复",
+          "复诊：不恢复"
+        ],
+        "selected": "服用：不恢复"
+      },
+      {
+        "type": "button",
+        "text": "恢复备孕",
+        "to": "T03",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "保持当前状态",
+        "to": "T07",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T30",
+    "title": "基础体温历史",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "chart"
+      },
+      {
+        "type": "card",
+        "title": "11月17日",
+        "value": "07:10 · 36.51 °C",
+        "detail": "主记录 · 无干扰标记",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "11月16日",
+        "value": "07:05 · 36.55 °C",
+        "detail": "主记录",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "11月14日",
+        "value": "未测量",
+        "detail": "缺测不填写为0",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "新增体温",
+        "to": "T13",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T31",
+    "title": "记录血液检测",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "检测日期与时刻",
+        "value": "2026年11月17日 09:00"
+      },
+      {
+        "type": "field",
+        "title": "指标名称",
+        "value": "hCG"
+      },
+      {
+        "type": "field",
+        "title": "结果数值",
+        "value": "按报告填写"
+      },
+      {
+        "type": "field",
+        "title": "单位",
+        "value": "按报告填写"
+      },
+      {
+        "type": "field",
+        "title": "参考范围（选填）",
+        "value": "保留报告原文"
+      },
+      {
+        "type": "card",
+        "title": "检验报告",
+        "value": "＋ 关联原件",
+        "detail": "",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "保存检测记录",
+        "to": "T09",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T32",
+    "title": "关联资料",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "11月17日",
+        "value": "试纸照片 · 示例",
+        "detail": "原始图片，不自动判读",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "11月12日",
+        "value": "检验报告 · 示例.pdf",
+        "detail": "原始PDF · 仅当前档案",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "导入资料",
+        "to": "T48",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "完成选择",
+        "to": "T18",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T33",
+    "title": "删除这条记录？",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "删除影响",
+        "value": "记录从当前列表移除",
+        "detail": "关联原件按回收规则保留，其他记录使用的原件不受影响。",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "取消",
+        "to": "T18",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "确认删除",
+        "to": "T09",
+        "kind": "danger"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T34",
+    "title": "记录就诊",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "项目",
+        "value": "孕前咨询"
+      },
+      {
+        "type": "field",
+        "title": "日期与时刻",
+        "value": "2026年11月20日 09:00"
+      },
+      {
+        "type": "field",
+        "title": "医院（选填）",
+        "value": "示例医院"
+      },
+      {
+        "type": "field",
+        "title": "医嘱（选填）",
+        "value": "按实际医嘱记录"
+      },
+      {
+        "type": "field",
+        "title": "复查日期（选填）",
+        "value": "未填写"
+      },
+      {
+        "type": "button",
+        "text": "保存就诊",
+        "to": "T20",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T35",
+    "title": "用药方案",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "当前档案",
+        "value": "我的备孕",
+        "detail": "仅列出本档案方案",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "补充剂A",
+        "value": "固定时刻20:00",
+        "detail": "用量按用户保存方案",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "记录方案",
+        "to": "T45",
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "实际服用记录",
+        "to": "T21",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T36",
+    "title": "导出完成",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "文件已保存",
+        "value": "本次所选记录与原始附件",
+        "detail": "同房记录未包含",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "返回档案",
+        "to": "T01",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T37",
+    "title": "选择已有孕期",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "我的孕期",
+        "value": "日期依据：医生确认",
+        "detail": "关联不会覆盖原日期",
+        "to": "T26"
+      },
+      {
+        "type": "card",
+        "title": "其他孕期",
+        "value": "已有备孕来源关联",
+        "detail": "需先处理原关联，不可直接覆盖",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "返回",
+        "to": "T24",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T38",
+    "title": "孕期档案",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "当前档案",
+        "value": "我的孕期",
+        "detail": "从备孕主动转入",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "备孕来源",
+        "value": "我的备孕",
+        "detail": "查看原始记录",
+        "to": "T09"
+      },
+      {
+        "type": "card",
+        "title": "日期依据",
+        "value": "末次月经11月1日",
+        "detail": "来源：用户选定的月经实录",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "管理关联",
+        "to": "T28",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T39",
+    "title": "开始记录备孕",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "我的备孕 · 进行中",
+        "value": "还没有月经实录",
+        "detail": "记录后查看实际周期，不推算未来日期。",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "记录本次月经",
+        "to": "T11",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "记录其他事项",
+        "to": "T10",
+        "kind": "secondary"
+      }
+    ],
+    "nav": true,
+    "navIndex": 0
+  },
+  {
+    "id": "T40",
+    "title": "日期需要调整",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "月经开始日期",
+        "value": "2026年11月17日"
+      },
+      {
+        "type": "field",
+        "title": "结束日期",
+        "value": "2026年11月1日"
+      },
+      {
+        "type": "error",
+        "title": "结束日期早于开始日期",
+        "value": "请核对日期后再保存",
+        "detail": "原记录未更改"
+      },
+      {
+        "type": "button",
+        "text": "返回修改日期",
+        "to": "T11",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T41",
+    "title": "暂未保存",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "error",
+        "title": "暂时无法保存记录",
+        "value": "输入内容已保留",
+        "detail": "重试不会覆盖已有记录。"
+      },
+      {
+        "type": "button",
+        "text": "重试保存",
+        "to": "T09",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "返回继续编辑",
+        "to": "T12",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T42",
+    "title": "正在转入孕期",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "正在保存关联",
+        "value": "请稍候",
+        "detail": "资料保留，重复操作不会重复创建档案。",
+        "to": null
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T43",
+    "title": "暂未完成转入",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "error",
+        "title": "本次转入未完成",
+        "value": "原备孕记录仍在",
+        "detail": "检查或重试，不会重复创建孕期档案。"
+      },
+      {
+        "type": "button",
+        "text": "重试",
+        "to": "T26",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "返回备孕档案",
+        "to": "T04",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T44",
+    "title": "备份与导出",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "完整加密备份",
+        "value": "包含备孕实录和关联资料",
+        "detail": "仅保存加密副本",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "保存本地加密备份",
+        "to": null,
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "从备份恢复",
+        "to": null,
+        "kind": "secondary"
+      },
+      {
+        "type": "button",
+        "text": "选择记录导出",
+        "to": "T23",
+        "kind": "primary"
+      },
+      {
+        "type": "card",
+        "title": "备份提示",
+        "value": "恢复替换前需确认",
+        "detail": "沿用现有完整性检查与恢复流程",
+        "to": null
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T45",
+    "title": "记录用药方案",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "名称",
+        "value": "补充剂A"
+      },
+      {
+        "type": "field",
+        "title": "每次用量",
+        "value": "按本人方案或医嘱填写"
+      },
+      {
+        "type": "field",
+        "title": "单位",
+        "value": "与原方案一致"
+      },
+      {
+        "type": "field",
+        "title": "开始日期",
+        "value": "2026年11月17日"
+      },
+      {
+        "type": "field",
+        "title": "服用时刻",
+        "value": "20:00"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "提醒：不开启",
+          "提醒：开启"
+        ],
+        "selected": "提醒：不开启"
+      },
+      {
+        "type": "button",
+        "text": "保存方案",
+        "to": "T35",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T46",
+    "title": "编辑备孕档案",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "档案名称",
+        "value": "我的备孕"
+      },
+      {
+        "type": "field",
+        "title": "开始备孕日期",
+        "value": "2026年11月1日"
+      },
+      {
+        "type": "field",
+        "title": "备注（选填）",
+        "value": "给自己留一句话"
+      },
+      {
+        "type": "button",
+        "text": "保存修改",
+        "to": "T04",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "取消修改",
+        "to": "T04",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T47",
+    "title": "经期日期重叠",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "本次开始日期",
+        "value": "2026年11月3日"
+      },
+      {
+        "type": "field",
+        "title": "本次结束日期",
+        "value": "2026年11月6日"
+      },
+      {
+        "type": "error",
+        "title": "与已有月经记录重叠",
+        "value": "已有记录：11月1日—5日",
+        "detail": "请更正日期或编辑原记录，不自动合并。"
+      },
+      {
+        "type": "button",
+        "text": "修改本次日期",
+        "to": "T11",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "查看原记录",
+        "to": "T11",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T48",
+    "title": "选择原始资料",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "文件名",
+        "value": "示例检验报告_2026年11月_复查留存原件_完整名称.pdf",
+        "detail": "PDF · 1.2 MB",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "所属档案",
+        "value": "我的备孕",
+        "detail": "",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "确认关联",
+        "to": "T32",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "取消",
+        "to": "T32",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T49",
+    "title": "筛选记录",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "chips",
+        "items": [
+          "全部",
+          "月经",
+          "试纸",
+          "体温",
+          "同房",
+          "验孕"
+        ],
+        "selected": "验孕"
+      },
+      {
+        "type": "card",
+        "title": "暂无验孕记录",
+        "value": "换个类型查看，或记录一次检测",
+        "detail": "",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "记录验孕",
+        "to": "T16",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "查看全部记录",
+        "to": "T09",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "T50",
+    "title": "全部备孕记录",
+    "subtitle": "我的备孕",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "还没有记录",
+        "value": "可以从一条真实记录开始",
+        "detail": "不用补齐所有项目，也不需要连续打卡。",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "新增记录",
+        "to": "T10",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0
+  },
+  {
+    "id": "V01",
+    "title": "今天",
+    "subtitle": "显示变体 · T03",
+    "blocks": [
+      {
+        "type": "hero",
+        "title": "我的备孕 · 进行中",
+        "value": "周期第17天",
+        "detail": "按11月1日月经实录计算",
+        "to": "T04"
+      },
+      {
+        "type": "card",
+        "title": "今日待办",
+        "value": "20:00 · 按方案记录服用",
+        "detail": "尚未记录",
+        "to": "T21"
+      },
+      {
+        "type": "heading",
+        "text": "快速记录"
+      },
+      {
+        "type": "grid",
+        "items": [
+          {
+            "text": "月经",
+            "to": "T11"
+          },
+          {
+            "text": "试纸",
+            "to": "T12"
+          },
+          {
+            "text": "体温",
+            "to": "T13"
+          },
+          {
+            "text": "同房",
+            "to": "T15"
+          },
+          {
+            "text": "验孕",
+            "to": "T16"
+          },
+          {
+            "text": "日常观察",
+            "to": "T14"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "今天的记录",
+        "value": "07:10 · 基础体温36.51°C",
+        "detail": "3条记录 · 查看全部",
+        "to": "T09"
+      },
+      {
+        "type": "card",
+        "title": "近期就诊",
+        "value": "11月20日 09:00",
+        "detail": "孕前咨询 · 示例医院",
+        "to": "T20"
+      }
+    ],
+    "nav": true,
+    "navIndex": 0,
+    "dark": true,
+    "large": false,
+    "landscape": false
+  },
+  {
+    "id": "V02",
+    "title": "记录排卵试纸",
+    "subtitle": "显示变体 · T12",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "检测日期与时刻",
+        "value": "2026年11月17日 08:00"
+      },
+      {
+        "type": "heading",
+        "text": "本人判读结果"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "阴性",
+          "弱阳",
+          "阳性",
+          "强阳",
+          "不确定"
+        ],
+        "selected": "弱阳"
+      },
+      {
+        "type": "card",
+        "title": "照片（选填）",
+        "value": "＋ 添加试纸照片",
+        "detail": "仅保存回看，不自动识别",
+        "to": null
+      },
+      {
+        "type": "field",
+        "title": "备注（选填）",
+        "value": "可留空"
+      },
+      {
+        "type": "button",
+        "text": "保存试纸记录",
+        "to": "T09",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0,
+    "dark": true,
+    "large": false,
+    "landscape": false
+  },
+  {
+    "id": "V03",
+    "title": "记录基础体温",
+    "subtitle": "显示变体 · T13",
+    "blocks": [
+      {
+        "type": "field",
+        "title": "测量日期与时刻",
+        "value": "2026年11月17日 07:10"
+      },
+      {
+        "type": "field",
+        "title": "温度",
+        "value": "36.51 °C"
+      },
+      {
+        "type": "heading",
+        "text": "影响因素（选填）"
+      },
+      {
+        "type": "chips",
+        "items": [
+          "无",
+          "睡眠不足",
+          "发热",
+          "其他"
+        ],
+        "selected": "无"
+      },
+      {
+        "type": "card",
+        "title": "当天趋势主记录",
+        "value": "已选择",
+        "detail": "同日其他测量仍会保留",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "保存体温记录",
+        "to": "T30",
+        "kind": "primary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0,
+    "dark": false,
+    "large": true,
+    "landscape": false
+  },
+  {
+    "id": "V04",
+    "title": "确认转入孕期",
+    "subtitle": "显示变体 · T26",
+    "blocks": [
+      {
+        "type": "card",
+        "title": "确认影响",
+        "value": "备孕历史保留",
+        "detail": "来源转为已转孕期，备孕提醒停止。",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "目标孕期",
+        "value": "我的孕期",
+        "detail": "末次月经11月1日 · 来源可追溯",
+        "to": null
+      },
+      {
+        "type": "card",
+        "title": "用药与提醒",
+        "value": "未选择沿用",
+        "detail": "不会自动延续方案或创建提醒",
+        "to": null
+      },
+      {
+        "type": "button",
+        "text": "确认转入",
+        "to": "T27",
+        "kind": "primary"
+      },
+      {
+        "type": "button",
+        "text": "返回修改",
+        "to": "T25",
+        "kind": "secondary"
+      }
+    ],
+    "nav": false,
+    "navIndex": 0,
+    "dark": true,
+    "large": true,
+    "landscape": true
+  },
+  {
+    "id": "V05",
+    "title": "备孕记录",
+    "subtitle": "显示变体 · T09",
+    "blocks": [
+      {
+        "type": "chips",
+        "items": [
+          "全部",
+          "月经",
+          "试纸",
+          "体温",
+          "同房",
+          "验孕"
+        ],
+        "selected": "全部"
+      },
+      {
+        "type": "heading",
+        "text": "11月17日 · 3条"
+      },
+      {
+        "type": "card",
+        "title": "07:10 · 基础体温",
+        "value": "36.51 °C",
+        "detail": "睡眠正常 · 主记录",
+        "to": "T30"
+      },
+      {
+        "type": "card",
+        "title": "08:00 · 排卵试纸",
+        "value": "本人记录：弱阳",
+        "detail": "照片1张 · 非自动判读",
+        "to": "T18"
+      },
+      {
+        "type": "card",
+        "title": "隐私记录",
+        "value": "内容已收起",
+        "detail": "点按后查看",
+        "to": "T17"
+      },
+      {
+        "type": "button",
+        "text": "新增记录",
+        "to": "T10",
+        "kind": "primary"
+      }
+    ],
+    "nav": true,
+    "navIndex": 2,
+    "dark": false,
+    "large": true,
+    "landscape": false
+  },
+  {
+    "id": "V06",
+    "title": "周期日历",
+    "subtitle": "显示变体 · T19",
+    "blocks": [
+      {
+        "type": "calendar"
+      },
+      {
+        "type": "heading",
+        "text": "11月17日 · 实际记录"
+      },
+      {
+        "type": "card",
+        "title": "基础体温",
+        "value": "07:10 · 36.51 °C",
+        "detail": "",
+        "to": "T30"
+      },
+      {
+        "type": "card",
+        "title": "排卵试纸",
+        "value": "08:00 · 弱阳",
+        "detail": "本人判读",
+        "to": "T18"
+      },
+      {
+        "type": "card",
+        "title": "隐私记录",
+        "value": "内容已收起",
+        "detail": "点按后查看",
+        "to": "T17"
+      },
+      {
+        "type": "button",
+        "text": "记录这一天",
+        "to": "T10",
+        "kind": "primary"
+      }
+    ],
+    "nav": true,
+    "navIndex": 0,
+    "dark": true,
+    "large": false,
+    "landscape": true
+  }
+]
