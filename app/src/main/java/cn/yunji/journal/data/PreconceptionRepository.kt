@@ -33,6 +33,48 @@ class PreconceptionRepository(private val db: JournalDatabase,private val clock:
     suspend fun temperatureRecord(id: String)=dao.temperature(id)
     suspend fun intimateRecord(id: String)=dao.intimate(id)
     suspend fun pregnancyTestRecord(id: String)=dao.pregnancyTest(id)
+    fun attachments(kind: String,recordId: String)=dao.observeAttachments(kind,recordId)
+
+    /**
+     * Shares an already encrypted file with another record in the same archive: only a link row is added,
+     * so replacing or removing one record's view never rewrites the single stored original.
+     */
+    suspend fun linkAttachment(kind: String,recordId: String,attachmentId: String): String {
+        identifier(kind);identifier(recordId);identifier(attachmentId)
+        require(kind in Rules.recordKinds) {"记录类型无效"}
+        return db.journalWrite {
+            val owner=requireNotNull(recordOwner(kind,recordId)) {"请先保存记录"}
+            require(dao.profile(owner)?.let {it.deletedAt==null}==true) {"备孕档案不可用"}
+            val attachment=requireNotNull(journal.attachment(attachmentId)) {"资料不存在"}
+            require(attachment.deletedAt==null) {"资料已删除"}
+            val currentOwner=attachment.preconceptionRecordId
+            if(currentOwner!=null) {
+                val currentKind=requireNotNull(attachment.preconceptionKind)
+                require(recordOwner(currentKind,currentOwner)==owner) {"不能关联其他档案的资料"}
+            } else require(attachment.visitId==null && attachment.medicationId==null) {"不能关联其他档案的资料"}
+            dao.attachmentLink(kind,recordId,attachmentId)?.let {
+                if(it.deletedAt==null)return@journalWrite attachmentId
+                dao.putAttachmentLink(it.copy(deletedAt=null,createdAt=clock.millis()))
+                return@journalWrite attachmentId
+            }
+            dao.putAttachmentLink(PreconceptionAttachmentLink(kind,recordId,owner,attachmentId,
+                dao.attachmentLinks(kind,recordId).size,clock.millis()))
+            attachmentId
+        }
+    }
+
+    /** Removing a link never deletes the encrypted original; other records keep their own links. */
+    suspend fun unlinkAttachment(kind: String,recordId: String,attachmentId: String,expectedRevision: Long?=null) {
+        identifier(kind);identifier(recordId);identifier(attachmentId)
+        db.journalWrite {
+            val link=requireNotNull(dao.attachmentLink(kind,recordId,attachmentId)) {"资料关联不存在"}
+            require(link.deletedAt==null) {"资料关联已移除"}
+            val owner=requireNotNull(recordOwner(kind,recordId)) {"记录不存在"}
+            require(link.ownerId==owner) {"资料关联不属于此档案"}
+            if(expectedRevision!=null)require(expectedRevision==link.createdAt) {"资料关联已变化，请重新打开"}
+            dao.putAttachmentLink(link.copy(deletedAt=clock.millis()))
+        }
+    }
     private fun today()=LocalDate.now(clock.withZone(localZone))
     private fun identifier(value: String) {require(Regex("[A-Za-z0-9_-]{1,160}").matches(value)) {"记录标识无效，请重新打开页面"}}
     private fun hash(value: String)=MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString("") {"%02x".format(it)}
@@ -217,7 +259,7 @@ class PreconceptionRepository(private val db: JournalDatabase,private val clock:
                 return@journalWrite id
             }
             val now=clock.millis()
-            val owner=recordOwner(kind,id)
+            val owner=requireNotNull(recordOwner(kind,id)) {"记录不存在"}
             val currentRevision=requireNotNull(recordRevision(kind,id)) {"记录不存在"}
             require(currentRevision==expectedRevision && expectedRevision<Long.MAX_VALUE) {"记录已修改，请重新打开后再删除"}
             when(kind) {
@@ -232,11 +274,13 @@ class PreconceptionRepository(private val db: JournalDatabase,private val clock:
             }
             journal.recordChange(ChangeEntity(entityType="ttc$kind",entityId=id,revision=expectedRevision+1,operation="DELETE",createdAt=now))
             dao.insertRequest(PreconceptionRequestEntity(requestId,owner,"DELETE_$kind",id,hash("DELETE|$kind|$id|$expectedRevision"),now))
+            // Deleting a record hides its own file links; the encrypted originals stay for other links.
+            dao.attachmentLinks(kind,id).forEach {if(it.deletedAt==null)dao.putAttachmentLink(it.copy(deletedAt=now))}
             id
         }
     }
 
-    private suspend fun recordOwner(kind: String,id: String): String = when(kind) {
+    private suspend fun recordOwner(kind: String,id: String): String? = when(kind) {
         "PERIOD"->requireNotNull(dao.period(id)).ownerId
         "OBSERVATION"->requireNotNull(dao.observation(id)).ownerId
         "LH"->requireNotNull(dao.lhTest(id)).ownerId

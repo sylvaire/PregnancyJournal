@@ -109,6 +109,7 @@ class DocumentImporter constructor(
         }
         if (foregroundRuns.putIfAbsent(id, task) == null) task.start() else task.cancel()
     }
+    fun recordAttachments(kind: String,recordId: String) = db.preconceptionDao().observeAttachments(kind,recordId)
     fun jobs(visitId: String) = dao.importJobs(visitId)
     fun attachments(visitId: String) = dao.attachments(visitId)
     fun medicationJobs(id: String)=dao.medicationImports(id)
@@ -118,8 +119,21 @@ class DocumentImporter constructor(
     fun recycled() = dao.recycledAttachments()
     private fun stored(attachment: AttachmentEntity) = StoredObject(attachment.objectId ?: attachment.id,
         attachment.plainSize, attachment.cipherSize, attachment.plainSha256, attachment.cipherSha256)
-    private suspend fun requireOwner(visitId: String?,medicationId: String?,allowDeletedVisit: Boolean=false) {
-        require((visitId==null)!=(medicationId==null)) {"资料所属记录无效"}
+    /**
+     * Exactly one owner kind is allowed per file. A preconception record additionally has to exist,
+     * belong to an undeleted archive, and the importing worker must not accept a mixed owner tuple.
+     */
+    private suspend fun requireOwner(visitId: String?,medicationId: String?,allowDeletedVisit: Boolean=false,
+        recordKind: String?=null,recordId: String?=null) {
+        val owners=listOf(visitId!=null,medicationId!=null,recordId!=null).count {it}
+        require(owners==1) {"资料所属记录无效"}
+        if(recordId!=null) {
+            require(recordKind!=null && recordKind in cn.yunji.journal.domain.PreconceptionRules.recordKinds) {"资料所属记录无效"}
+            val recordOwner=preconceptionRecordOwner(recordKind,recordId)
+            require(recordOwner!=null) {"请先保存记录，再添加资料"}
+            require(db.preconceptionDao().profile(recordOwner)?.let {it.deletedAt==null}==true) {"请先恢复所属备孕档案"}
+            return
+        }
         val pregnancyId=if(visitId!=null) {
             val visit=requireNotNull(dao.visit(visitId)) {"产检已不存在"}
             require(allowDeletedVisit || visit.deletedAt==null) {"产检已删除"};visit.pregnancyId
@@ -128,6 +142,23 @@ class DocumentImporter constructor(
             require(drug.deletedAt==null) {"请先恢复所属药品"};drug.pregnancyId
         }
         require(dao.pregnancy(pregnancyId)?.let {it.deletedAt==null}==true) {"请先恢复所属孕期"}
+    }
+
+    /** Links are ordered per record so a re-import appends instead of overwriting the visible order. */
+    private suspend fun nextOrdinal(kind: String,recordId: String): Int =
+        db.preconceptionDao().attachmentLinks(kind,recordId).size
+
+    private suspend fun preconceptionRecordOwner(kind: String,id: String): String? {
+        val row=db.preconceptionDao()
+        return when(kind) {
+            "PERIOD"->row.period(id)?.takeIf {it.deletedAt==null}?.ownerId
+            "OBSERVATION"->row.observation(id)?.takeIf {it.deletedAt==null}?.ownerId
+            "LH"->row.lhTest(id)?.takeIf {it.deletedAt==null}?.ownerId
+            "TEMPERATURE"->row.temperature(id)?.takeIf {it.deletedAt==null}?.ownerId
+            "INTIMATE"->row.intimate(id)?.takeIf {it.deletedAt==null}?.ownerId
+            "PREGNANCY_TEST"->row.pregnancyTest(id)?.takeIf {it.deletedAt==null}?.ownerId
+            else->null
+        }
     }
 
     suspend fun thumbnail(id: String): Bitmap? = withContext(Dispatchers.IO) {
@@ -154,7 +185,7 @@ class DocumentImporter constructor(
         readSlots.withPermit {
             val attachment = requireNotNull(dao.attachment(id)) { "资料已不存在" }
             require(attachment.deletedAt == null) { "资料已移入回收站" }
-            requireOwner(attachment.visitId,attachment.medicationId,allowDeletedVisit=true)
+            requireOwner(attachment.visitId,attachment.medicationId,allowDeletedVisit=true,recordKind=attachment.preconceptionKind,recordId=attachment.preconceptionRecordId)
             require(attachment.mime.startsWith("image/") || attachment.mime == "application/pdf") { "此格式暂时无法预览" }
             val file = File(viewers, "$id-${UUID.randomUUID()}.preview")
             activeTemporary.add(file.name)
@@ -162,7 +193,7 @@ class DocumentImporter constructor(
                 store.decryptTo(stored(attachment), file)
                 coroutineContext.ensureActive()
                 require(dao.attachment(id)?.deletedAt == null && dao.attachment(id) != null) { "资料已移入回收站" }
-                requireOwner(attachment.visitId,attachment.medicationId,allowDeletedVisit=true)
+                requireOwner(attachment.visitId,attachment.medicationId,allowDeletedVisit=true,recordKind=attachment.preconceptionKind,recordId=attachment.preconceptionRecordId)
                 if(stopped)throw cn.yunji.journal.core.security.VaultLockedException()
                 DocumentPreview(attachment, file) { leases.remove(file.name);file.delete(); activeTemporary.remove(file.name); Unit }.also { lease = it;leases[file.name]=it }
             } catch (e: Throwable) { file.delete(); activeTemporary.remove(file.name); throw e }
@@ -182,7 +213,7 @@ class DocumentImporter constructor(
             require(current.deletedAt == null)
             require(current.medicationId==null || category=="PACKAGE") {"包装照片分类固定为药品包装"}
             require(expectedRevision==null || current.revision==expectedRevision) {"资料已变化，请关闭后重新打开编辑"}
-            requireOwner(current.visitId,current.medicationId,allowDeletedVisit=true)
+            requireOwner(current.visitId,current.medicationId,allowDeletedVisit=true,recordKind=current.preconceptionKind,recordId=current.preconceptionRecordId)
             val job = requireNotNull(dao.importJob(id))
             val revision = current.revision + 1
             dao.putAttachment(current.copy(name = cleanName, category = category, revision = revision,
@@ -194,9 +225,14 @@ class DocumentImporter constructor(
 
     suspend fun enqueue(visitId: String, uris: List<Uri>, schedule: Boolean = true) = enqueueOwned(visitId,null,uris,schedule)
     suspend fun enqueueMedication(medicationId: String,uris: List<Uri>,schedule: Boolean=true)=enqueueOwned(null,medicationId,uris,schedule)
+    /** Import files whose single owner is one preconception record; ownership is rechecked on every write. */
+    suspend fun enqueueForRecord(recordKind: String,recordId: String,uris: List<Uri>,schedule: Boolean=true,requestId: String?=null) =
+        enqueueOwned(null,null,uris,schedule,requestId,preconceptionKind=recordKind,preconceptionRecordId=recordId)
+
     suspend fun enqueueHandoff(ownerId: String,medication: Boolean,uris: List<Uri>,requestId: String,schedule: Boolean=true) =
         enqueueOwned(if(medication)null else ownerId,if(medication)ownerId else null,uris,schedule,requestId)
-    private suspend fun enqueueOwned(visitId: String?,medicationId: String?, uris: List<Uri>, schedule: Boolean,requestId: String?=null): Unit = withContext(Dispatchers.IO) {
+    private suspend fun enqueueOwned(visitId: String?,medicationId: String?, uris: List<Uri>, schedule: Boolean,requestId: String?=null,
+        preconceptionKind: String?=null,preconceptionRecordId: String?=null): Unit = withContext(Dispatchers.IO) {
         require(uris.isNotEmpty() && uris.size <= 20) { "一次最多选择20个文件" }
         val jobs = uris.mapIndexed { index,uri ->
             require(uri.scheme == "content") { "请从系统选择器选择文件" }
@@ -207,14 +243,16 @@ class DocumentImporter constructor(
                 }
             }.getOrNull()?.replace(Regex("[\\p{Cntrl}\\p{Cf}/\\\\]"), "_")?.take(160)?.ifBlank { null } ?: if(medicationId!=null)"包装照片" else "产检资料"
             val id=if(requestId==null)UUID.randomUUID().toString() else UUID.nameUUIDFromBytes("handoff/$requestId/$index".toByteArray()).toString()
-            ImportJobEntity(id, visitId, uri.toString(), name, clock.millis(),medicationId=medicationId)
+            ImportJobEntity(id, visitId, uri.toString(), name, clock.millis(),medicationId=medicationId,
+                preconceptionKind=preconceptionKind,preconceptionRecordId=preconceptionRecordId)
         }
         db.journalWrite<Unit> {
-            requireOwner(visitId,medicationId)
+            requireOwner(visitId,medicationId,recordKind=preconceptionKind,recordId=preconceptionRecordId)
             jobs.forEach {
                 val previous=dao.importJob(it.id)
                 // Completed jobs deliberately erase sourceUri; the stable request ID remains their identity.
-                if(previous==null)dao.putImportJob(it) else require(previous.visitId==it.visitId && previous.medicationId==it.medicationId) {"文件选择状态已变化"}
+                if(previous==null)dao.putImportJob(it) else require(previous.visitId==it.visitId && previous.medicationId==it.medicationId &&
+                    previous.preconceptionKind==it.preconceptionKind && previous.preconceptionRecordId==it.preconceptionRecordId) {"文件选择状态已变化"}
             }
         }
         if (schedule) jobs.forEach { dispatch(it.id) }
@@ -225,7 +263,7 @@ class DocumentImporter constructor(
         db.journalWrite {
             val job = requireNotNull(dao.importJob(id))
             require(job.state == "FAILED") { "资料正在处理或已经导入" }
-            requireOwner(job.visitId,job.medicationId)
+            requireOwner(job.visitId,job.medicationId,recordKind=job.preconceptionKind,recordId=job.preconceptionRecordId)
             if (replacement != null) {
                 require(replacement.scheme == "content")
                 runCatching { context.contentResolver.takePersistableUriPermission(replacement, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -270,7 +308,7 @@ class DocumentImporter constructor(
         require(job.state == "DELETED") { "资料正在彻底删除或已删除，无法恢复" }
         val attachment = requireNotNull(dao.attachment(id))
         require(attachment.deletionBatchId == null) { "请从全局回收站恢复所属删除批次" }
-        requireOwner(attachment.visitId,attachment.medicationId,allowDeletedVisit=true)
+        requireOwner(attachment.visitId,attachment.medicationId,allowDeletedVisit=true,recordKind=attachment.preconceptionKind,recordId=attachment.preconceptionRecordId)
         val next = attachment.copy(deletedAt = null, revision = attachment.revision + 1)
         dao.putAttachment(next)
         dao.putImportJob(job.copy(state = "READY", phase = "DONE", error = null))
@@ -327,7 +365,7 @@ class DocumentImporter constructor(
         val attachment = requireNotNull(dao.attachment(id)) { "资料已不存在" }
         require(attachment.deletedAt == null) { "资料已移入回收站" }
         require(expectedRevision == null || attachment.revision == expectedRevision) { "资料已变化，请关闭后重新打开" }
-        requireOwner(attachment.visitId, attachment.medicationId, allowDeletedVisit = true)
+        requireOwner(attachment.visitId, attachment.medicationId, allowDeletedVisit = true,recordKind=attachment.preconceptionKind,recordId=attachment.preconceptionRecordId)
         val output = context.contentResolver.openOutputStream(destination, "w") ?: throw IOException("无法写入导出位置")
         output.use { exportOriginalTo(id, it, expectedRevision) }
     }
@@ -336,7 +374,7 @@ class DocumentImporter constructor(
         val attachment = requireNotNull(dao.attachment(id)) { "资料已不存在" }
         require(attachment.deletedAt == null) { "资料已移入回收站" }
         require(expectedRevision == null || attachment.revision == expectedRevision) { "资料已变化，请关闭后重新打开" }
-        requireOwner(attachment.visitId, attachment.medicationId, allowDeletedVisit = true)
+        requireOwner(attachment.visitId, attachment.medicationId, allowDeletedVisit = true,recordKind=attachment.preconceptionKind,recordId=attachment.preconceptionRecordId)
         val file = File(temporary, "$id-${UUID.randomUUID()}.export")
         activeTemporary.add(file.name)
         try {
@@ -363,7 +401,7 @@ class DocumentImporter constructor(
             val attachment = requireNotNull(dao.attachment(id)) { "资料已不存在" }
             require(attachment.deletedAt == null) { "请先恢复资料" }
             require(expectedRevision == null || attachment.revision == expectedRevision) { "资料已变化，请关闭后重新打开" }
-            requireOwner(attachment.visitId, attachment.medicationId, allowDeletedVisit = true)
+            requireOwner(attachment.visitId, attachment.medicationId, allowDeletedVisit = true,recordKind=attachment.preconceptionKind,recordId=attachment.preconceptionRecordId)
             require(dao.importJob(id)?.state == "READY") { "资料尚未完成导入" }
             val newObject = UUID.randomUUID().toString()
             val thumbId = UUID.randomUUID().toString()
@@ -510,7 +548,7 @@ class DocumentImporter constructor(
             val thumbId = UUID.randomUUID().toString()
             var committed = existing != null
             try {
-                requireOwner(job.visitId,job.medicationId)
+                requireOwner(job.visitId,job.medicationId,recordKind=job.preconceptionKind,recordId=job.preconceptionRecordId)
                 plain.delete()
                 val stored: StoredObject
                 val type: String
@@ -570,11 +608,18 @@ class DocumentImporter constructor(
                     val commitStart = System.nanoTime()
                     db.journalWrite {
                         ensureImportAllowed(id)
-                        requireOwner(job.visitId,job.medicationId)
+                        requireOwner(job.visitId,job.medicationId,recordKind=job.preconceptionKind,recordId=job.preconceptionRecordId)
                         require(job.medicationId==null || type.startsWith("image/")) {"包装照片仅支持图片"}
                         dao.putAttachment(AttachmentEntity(id, job.visitId, job.name, type, stored.plainSize, stored.cipherSize,
                             stored.plainSha256, stored.cipherSha256, null, null, null, null, null, clock.millis(),
-                            category=if(job.medicationId!=null)"PACKAGE" else "OTHER",medicationId=job.medicationId))
+                            category=if(job.medicationId!=null)"PACKAGE" else "OTHER",medicationId=job.medicationId,
+                            preconceptionKind=job.preconceptionKind,preconceptionRecordId=job.preconceptionRecordId))
+                        job.preconceptionRecordId?.let {recordId->
+                            val kind=requireNotNull(job.preconceptionKind)
+                            val ownerId=requireNotNull(preconceptionRecordOwner(kind,recordId)) {"请先保存记录，再添加资料"}
+                            db.preconceptionDao().putAttachmentLink(PreconceptionAttachmentLink(kind,recordId,ownerId,
+                                id,nextOrdinal(kind,recordId),clock.millis()))
+                        }
                         val current = requireNotNull(dao.importJob(id))
                         dao.putImportJob(current.copy(state = "READY", phase = "THUMBNAIL", sourceUri = "", error = null))
                         dao.recordChange(ChangeEntity(entityType = "attachment", entityId = id, revision = 1, operation = "UPSERT", createdAt = clock.millis()))
@@ -710,4 +755,3 @@ class ImportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
     }
 }
-

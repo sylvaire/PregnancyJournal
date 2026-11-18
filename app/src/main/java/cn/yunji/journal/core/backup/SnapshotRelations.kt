@@ -66,8 +66,9 @@ object SnapshotRelations {
             val previous=objectMetadata.putIfAbsent(objectId,metadata)
             require(previous==null || previous==metadata) {"同一备份对象的校验信息冲突"}
         }
-        s.attachments.forEach {row->require((row.visitId==null)!=(row.medicationId==null))
+        s.attachments.forEach {row->require(listOf(row.visitId!=null,row.medicationId!=null,row.preconceptionRecordId!=null).count {it}==1)
             require(row.visitId==null || row.visitId in visits);require(row.medicationId==null || row.medicationId in drugs)
+            require((row.preconceptionKind==null)==(row.preconceptionRecordId==null))
             registerObject(row.objectId ?: row.id,row.plainSize,row.cipherSize,row.plainSha256,row.cipherSha256)
             if(row.thumbnailId==null)require(listOf(row.thumbnailSize,row.thumbnailCipherSize,row.thumbnailSha256,row.thumbnailCipherSha256).all {it==null})
             else {registerObject(row.thumbnailId,requireNotNull(row.thumbnailSize),requireNotNull(row.thumbnailCipherSize),requireNotNull(row.thumbnailSha256),requireNotNull(row.thumbnailCipherSha256))}

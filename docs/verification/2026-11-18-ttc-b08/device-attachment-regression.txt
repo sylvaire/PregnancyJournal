@@ -1,0 +1,19 @@
+
+cn.yunji.journal.DocumentImportTest:
+cn.yunji.journal.DocumentImportTest:...............................
+cn.yunji.journal.FileHandoffTest:..........
+cn.yunji.journal.OriginalShareDeviceTest:.......
+cn.yunji.journal.SessionCacheCleanupTest:..
+cn.yunji.journal.RestoreGenerationDatabaseTest:
+cn.yunji.journal.RestoreGenerationDatabaseTest:
+cn.yunji.journal.IsolatedRestoreTest:.
+cn.yunji.journal.MainRestoreCommitTest:
+cn.yunji.journal.MainRestoreCommitTest:
+cn.yunji.journal.ExportServiceDeviceTest:............
+cn.yunji.journal.LocalRestoreAccessTest:.........
+
+Time: 91.898
+
+OK (75 tests)
+
+

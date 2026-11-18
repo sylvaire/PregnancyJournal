@@ -161,6 +161,8 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         if(exportDelegate.isInitialized())exportDelegate.value.reset()
         clearSensitiveCloud();super.onCleared()
     }
+    /** Null when the attachment pipeline is not wired (isolated previews and unit harnesses). */
+    val attachmentStore: cn.yunji.journal.data.DocumentImporter? get() = runCatching {documentImporter.get()}.getOrNull()
     val documents get() = documentImporter.get()
     val medications get() = repository.medications
     private val _drugForm=MutableStateFlow(cn.yunji.journal.data.DrugForm())
@@ -451,6 +453,33 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         }
         applyPreconceptionSelection(id);editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
+    }
+    fun importRecordAttachments(kind: String,recordId: String,uris: List<android.net.Uri>) = viewModelScope.launch {
+        try {
+            val store=attachmentStore ?: throw IllegalStateException("当前环境无法添加资料")
+            store.enqueueForRecord(kind,recordId,uris)
+            channel.send(JournalEvent.Notice("正在加密保存资料"))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: IllegalArgumentException) { channel.send(JournalEvent.Error(e.message ?: "无法添加资料")) }
+        catch (_: Exception) { channel.send(JournalEvent.Error("资料保存失败，原记录未改变")) }
+    }
+
+    fun removeRecordAttachment(kind: String,recordId: String,attachmentId: String) = viewModelScope.launch {
+        try {
+            preconception.unlinkAttachment(kind,recordId,attachmentId)
+            channel.send(JournalEvent.Notice("已从这条记录移除显示，原件仍保留"))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: IllegalArgumentException) { channel.send(JournalEvent.Error(e.message ?: "无法移除资料")) }
+        catch (_: Exception) { channel.send(JournalEvent.Error("移除失败，资料未改变")) }
+    }
+
+    fun linkRecordAttachment(kind: String,recordId: String,attachmentId: String) = viewModelScope.launch {
+        try {
+            preconception.linkAttachment(kind,recordId,attachmentId)
+            channel.send(JournalEvent.Notice("已关联已有资料"))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: IllegalArgumentException) { channel.send(JournalEvent.Error(e.message ?: "无法关联资料")) }
+        catch (_: Exception) { channel.send(JournalEvent.Error("关联失败，资料未改变")) }
     }
     fun deletePreconceptionRecord(kind: String,id: String,revision: Long)=action {
         preconception.deleteRecord(kind,id,revision)

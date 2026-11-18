@@ -50,6 +50,12 @@ interface PreconceptionDao {
     @Query("SELECT * FROM phase_links ORDER BY createdAt,id") suspend fun allPhaseLinks(): List<PhaseLinkEntity>
     @Query("SELECT * FROM phase_links WHERE activeSourceId=:sourceId") suspend fun activePhaseLink(sourceId: String): PhaseLinkEntity?
     @Upsert suspend fun putAttachmentLink(row: PreconceptionAttachmentLink)
+    @Query("SELECT * FROM preconception_attachment_links WHERE kind=:kind AND recordId=:recordId AND deletedAt IS NULL ORDER BY ordinal")
+    suspend fun attachmentLinks(kind: String,recordId: String): List<PreconceptionAttachmentLink>
+    @Query("SELECT a.* FROM attachments a JOIN preconception_attachment_links l ON l.attachmentId=a.id WHERE l.kind=:kind AND l.recordId=:recordId AND l.deletedAt IS NULL AND a.deletedAt IS NULL ORDER BY l.ordinal,a.createdAt")
+    fun observeAttachments(kind: String,recordId: String): Flow<List<AttachmentEntity>>
+    @Query("SELECT * FROM preconception_attachment_links WHERE kind=:kind AND recordId=:recordId AND attachmentId=:attachmentId")
+    suspend fun attachmentLink(kind: String,recordId: String,attachmentId: String): PreconceptionAttachmentLink?
     @Query("SELECT * FROM preconception_attachment_links ORDER BY kind,recordId,ordinal,attachmentId") suspend fun allAttachmentLinks(): List<PreconceptionAttachmentLink>
     @Query("SELECT * FROM preconception_attachment_links WHERE ownerId=:ownerId AND deletedAt IS NULL ORDER BY kind,recordId,ordinal") fun attachmentLinks(ownerId: String): Flow<List<PreconceptionAttachmentLink>>
 }

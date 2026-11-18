@@ -1,0 +1,9 @@
+
+cn.yunji.journal.PreconceptionMigrationTest:..
+cn.yunji.journal.PreconceptionAttachmentTest:....
+
+Time: 8.629
+
+OK (6 tests)
+
+

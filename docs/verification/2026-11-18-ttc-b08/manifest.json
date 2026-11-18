@@ -1,6 +1,26 @@
 {
-  "generatedAt": "2026-11-18T23:03:00.6817356+08:00",
+  "generatedAt": "2026-11-18T23:55:58.6964582+08:00",
   "files": [
+    {
+      "path": "device-attachment-migration.txt",
+      "bytes": 136,
+      "sha256": "b80c1b9f3a39b6d1243cd9317b2427ac9a64032ddb5b1efbcb5b26113662c951"
+    },
+    {
+      "path": "device-attachment-regression.txt",
+      "bytes": 612,
+      "sha256": "edf2d81f4a0b5be56797618c7e25a6bbaee39618c291b7b91acce47e03eae361"
+    },
+    {
+      "path": "device-attachment-ui.txt",
+      "bytes": 84,
+      "sha256": "3fb6a93fc359e0628c69bd1d1a33b5c1bda274cd21df4f5c46dae57617da7da5"
+    },
+    {
+      "path": "device-full-preconception.txt",
+      "bytes": 506,
+      "sha256": "227bb92bbf668ee5dc76357028b0f47052b8a35a88f96bcc2721ceb19be00f98"
+    },
     {
       "path": "device-result.txt",
       "bytes": 92,
@@ -23,8 +43,8 @@
     },
     {
       "path": "screens/01-draft-restored.png",
-      "bytes": 131249,
-      "sha256": "2c6abc094d420879fb158aa7dbc33fd4dc6dae97d713453171e43d8746b2dd8c"
+      "bytes": 131219,
+      "sha256": "bf0200289b4fcdaa4e68e8f59ac5dc75062a1bbec19613595c06c209c3b06abd"
     },
     {
       "path": "screens/03-records-after-delete.png",
@@ -33,8 +53,13 @@
     },
     {
       "path": "screens/04-stale-delete-rejected.png",
-      "bytes": 177011,
-      "sha256": "c72cfdd4ef0a98792320390eb8c7ffacdf17e1266ecde4115245b68e52bfc87c"
+      "bytes": 173684,
+      "sha256": "638e49aed05d249b7dd0388393d35f7526c9f8ad3f06c9823ab8fe5817fd62c6"
+    },
+    {
+      "path": "screens/05-record-attachment.png",
+      "bytes": 184828,
+      "sha256": "1f8135e5b80fc5497a2d9c48490d74d5446dc6377daf0ed1fc964ed365b249c5"
     }
   ]
 }

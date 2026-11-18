@@ -171,7 +171,7 @@ internal fun PreconceptionRecordsScreen(profile: PreconceptionProfileEntity,reco
 }
 @Composable
 internal fun MenstrualPeriodEditorScreen(form: PeriodForm,busy: Boolean,update: (PeriodForm)->Unit,
-    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null) {
+    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null,attach: (@Composable ()->Unit)?=null) {
     val startValid=validDate(form.startDate)
     val endValid=!form.open && validDate(form.endDate,runCatching {LocalDate.parse(form.startDate)}.getOrNull())
     val endBeforeStart=!form.open && form.endDate.isNotBlank() && form.startDate.isNotBlank() &&
@@ -198,6 +198,7 @@ internal fun MenstrualPeriodEditorScreen(form: PeriodForm,busy: Boolean,update: 
             Modifier.testTag("period-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
         item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存月经记录" else "保存修改",
             Modifier.testTag("save-period"),enabled=!busy && valid,onClick=save)}}
+        if(attach!=null)item("attachments") {Inset {Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {attach()}}}
         if(id!=null && onDelete!=null)item("delete") {Inset {DeleteRecordAction("delete-period",enabled=!busy) {
             val revision=requireNotNull(expectedRevision) {"请重新打开记录后再删除"}
             onDelete(revision)
@@ -208,7 +209,7 @@ internal fun MenstrualPeriodEditorScreen(form: PeriodForm,busy: Boolean,update: 
 
 @Composable
 internal fun DailyObservationEditorScreen(form: ObservationForm,busy: Boolean,update: (ObservationForm)->Unit,
-    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null) {
+    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null,attach: (@Composable ()->Unit)?=null) {
     val hasContent=form.flow!=null || form.pain!=null || form.spotting!=null || form.note.isNotBlank()
     val valid=validDate(form.date) && hasContent && form.note.trim().length<=4000
     LazyColumn(Modifier.testTag("observation-editor-list"),contentPadding=PaddingValues(bottom=32.dp),
@@ -245,6 +246,7 @@ internal fun DailyObservationEditorScreen(form: ObservationForm,busy: Boolean,up
             style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
         item("save") {Inset {JournalButton(if(busy)"正在保存…" else "保存观察",
             Modifier.testTag("save-observation"),enabled=!busy && valid,onClick=save)}}
+        if(attach!=null)item("attachments") {Inset {Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {attach()}}}
         if(id!=null && onDelete!=null)item("delete") {Inset {DeleteRecordAction("delete-observation",enabled=!busy) {
             val revision=requireNotNull(expectedRevision) {"请重新打开记录后再删除"}
             onDelete(revision)
@@ -255,7 +257,7 @@ internal fun DailyObservationEditorScreen(form: ObservationForm,busy: Boolean,up
 
 @Composable
 internal fun LhTestEditorScreen(form: LhTestForm,busy: Boolean,update: (LhTestForm)->Unit,
-    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null) {
+    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null,attach: (@Composable ()->Unit)?=null) {
     val timeValid=runCatching {java.time.LocalTime.parse(form.time)}.isSuccess
     val valid=validDate(form.date) && timeValid && form.result!=null && form.note.trim().length<=4000
     LazyColumn(Modifier.testTag("lh-editor-list"),contentPadding=PaddingValues(bottom=32.dp),
@@ -279,6 +281,7 @@ internal fun LhTestEditorScreen(form: LhTestForm,busy: Boolean,update: (LhTestFo
             Modifier.testTag("lh-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
         item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存试纸记录" else "保存修改",
             Modifier.testTag("save-lh-test"),enabled=!busy && valid,onClick=save)}}
+        if(attach!=null)item("attachments") {Inset {Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {attach()}}}
         if(id!=null && onDelete!=null)item("delete") {Inset {DeleteRecordAction("delete-lh-test",enabled=!busy) {
             val revision=requireNotNull(expectedRevision) {"请重新打开记录后再删除"}
             onDelete(revision)
@@ -291,7 +294,7 @@ private fun validTime(value: String)=runCatching {java.time.LocalTime.parse(valu
 
 @Composable
 internal fun TemperatureEditorScreen(form: TemperatureForm,busy: Boolean,update: (TemperatureForm)->Unit,
-    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null) {
+    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null,attach: (@Composable ()->Unit)?=null) {
     val valueOk=form.value.isNotBlank() && runCatching {
         cn.yunji.journal.domain.PreconceptionRules.decimal(form.value,3,2,true)}.isSuccess
     val valid=validDate(form.date) && validTime(form.time) && valueOk &&
@@ -333,6 +336,7 @@ internal fun TemperatureEditorScreen(form: TemperatureForm,busy: Boolean,update:
             Modifier.testTag("temperature-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
         item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存体温记录" else "保存修改",
             Modifier.testTag("save-temperature"),enabled=!busy && valid,onClick=save)}}
+        if(attach!=null)item("attachments") {Inset {Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {attach()}}}
         if(id!=null && onDelete!=null)item("delete") {Inset {DeleteRecordAction("delete-temperature",enabled=!busy) {
             val revision=requireNotNull(expectedRevision) {"请重新打开记录后再删除"}
             onDelete(revision)
@@ -384,7 +388,7 @@ internal fun TemperatureTrendScreen(records: PreconceptionRecordsState,busy: Boo
 
 @Composable
 internal fun IntimateEditorScreen(form: IntimateForm,busy: Boolean,update: (IntimateForm)->Unit,
-    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null) {
+    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null,attach: (@Composable ()->Unit)?=null) {
     val timeOk=form.time.isBlank() || validTime(form.time)
     val valid=validDate(form.date) && timeOk && form.note.trim().length<=4000
     LazyColumn(Modifier.testTag("intimate-editor-list"),contentPadding=PaddingValues(bottom=32.dp),
@@ -407,6 +411,7 @@ internal fun IntimateEditorScreen(form: IntimateForm,busy: Boolean,update: (Inti
             Modifier.testTag("intimate-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
         item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存记录" else "保存修改",
             Modifier.testTag("save-intimate"),enabled=!busy && valid,onClick=save)}}
+        if(attach!=null)item("attachments") {Inset {Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {attach()}}}
         if(id!=null && onDelete!=null)item("delete") {Inset {DeleteRecordAction("delete-intimate",enabled=!busy) {
             val revision=requireNotNull(expectedRevision) {"请重新打开记录后再删除"}
             onDelete(revision)
@@ -417,7 +422,7 @@ internal fun IntimateEditorScreen(form: IntimateForm,busy: Boolean,update: (Inti
 
 @Composable
 internal fun PregnancyTestEditorScreen(form: PregnancyTestForm,busy: Boolean,update: (PregnancyTestForm)->Unit,
-    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null) {
+    save: ()->Unit,cancel: ()->Unit,id: String?=null,expectedRevision: Long?=null,onDelete: ((Long)->Unit)?=null,attach: (@Composable ()->Unit)?=null) {
     var pendingMethod by remember {mutableStateOf<String?>(null)}
     val strip=form.method=="STRIP"
     val valueOk=form.value.isNotBlank() && runCatching {
@@ -480,6 +485,7 @@ internal fun PregnancyTestEditorScreen(form: PregnancyTestForm,busy: Boolean,upd
             Modifier.testTag("pregnancy-test-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
         item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存验孕记录" else "保存修改",
             Modifier.testTag("save-pregnancy-test"),enabled=!busy && valid,onClick=save)}}
+        if(attach!=null)item("attachments") {Inset {Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {attach()}}}
         if(id!=null && onDelete!=null)item("delete") {Inset {DeleteRecordAction("delete-pregnancy-test",enabled=!busy) {
             val revision=requireNotNull(expectedRevision) {"请重新打开记录后再删除"}
             onDelete(revision)

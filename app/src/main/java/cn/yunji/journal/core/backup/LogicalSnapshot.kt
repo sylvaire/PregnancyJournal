@@ -19,7 +19,7 @@ data class LogicalSnapshot(val formatVersion: Int=1,val schemaVersion: Int=SCHEM
 
     companion object {
         /** 当前数据库 schema 版本。新增迁移时必须同步上调，[SnapshotRelations] 据此校验备份版本。 */
-        const val SCHEMA_VERSION = 16
+        const val SCHEMA_VERSION = 17
 
         /** 仍可读取的最早备份 schema 版本（旧备份继续可恢复）。 */
         const val OLDEST_READABLE_SCHEMA = 12

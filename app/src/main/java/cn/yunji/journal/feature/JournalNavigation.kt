@@ -346,7 +346,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     val ready by model.formReady.collectAsStateWithLifecycle()
                     JournalPage(title=if(route.id==null)"记录月经" else "更正月经记录",back={pop()}) {
                         if(ready && model.hasPeriodEditor(route.id))MenstrualPeriodEditorScreen(form,busy,
-                            model::updatePeriod,model::savePeriod,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_PERIOD,requireNotNull(form.id),revision)})
+                        model::updatePeriod,model::savePeriod,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_PERIOD,requireNotNull(form.id),revision)},attach={form.id?.let {id->PreconceptionAttachmentSection(PRE_RECORD_PERIOD,id,model,busy)}})
                         else JournalLoading(text="正在准备…")
                     }
                 }
@@ -356,7 +356,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     val ready by model.formReady.collectAsStateWithLifecycle()
                     JournalPage(title="日常观察",back={pop()}) {
                         if(ready && model.hasObservationEditor(route.id))DailyObservationEditorScreen(form,busy,
-                            model::updateObservation,model::saveObservation,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_OBSERVATION,requireNotNull(form.id),revision)})
+                        model::updateObservation,model::saveObservation,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_OBSERVATION,requireNotNull(form.id),revision)},attach={form.id?.let {id->PreconceptionAttachmentSection(PRE_RECORD_OBSERVATION,id,model,busy)}})
                         else JournalLoading(text="正在准备…")
                     }
                 }
@@ -366,7 +366,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     val ready by model.formReady.collectAsStateWithLifecycle()
                     JournalPage(title=if(route.id==null)"记录排卵试纸" else "更正排卵试纸",back={pop()}) {
                         if(ready && model.hasLhTestEditor(route.id))LhTestEditorScreen(form,busy,
-                            model::updateLhTest,model::saveLhTest,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_LH,requireNotNull(form.id),revision)})
+                        model::updateLhTest,model::saveLhTest,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_LH,requireNotNull(form.id),revision)},attach={form.id?.let {id->PreconceptionAttachmentSection(PRE_RECORD_LH,id,model,busy)}})
                         else JournalLoading(text="正在准备…")
                     }
                 }
@@ -376,7 +376,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     val ready by model.formReady.collectAsStateWithLifecycle()
                     JournalPage(title=if(route.id==null)"记录基础体温" else "更正基础体温",back={pop()}) {
                         if(ready && model.hasTemperatureEditor(route.id))TemperatureEditorScreen(form,busy,
-                            model::updateTemperature,model::saveTemperature,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_TEMPERATURE,requireNotNull(form.id),revision)})
+                        model::updateTemperature,model::saveTemperature,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_TEMPERATURE,requireNotNull(form.id),revision)},attach={form.id?.let {id->PreconceptionAttachmentSection(PRE_RECORD_TEMPERATURE,id,model,busy)}})
                         else JournalLoading(text="正在准备…")
                     }
                 }
@@ -393,7 +393,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     val ready by model.formReady.collectAsStateWithLifecycle()
                     JournalPage(title=if(route.id==null)"记录同房" else "更正同房记录",back={pop()}) {
                         if(ready && model.hasIntimateEditor(route.id))IntimateEditorScreen(form,busy,
-                            model::updateIntimate,model::saveIntimate,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_INTIMATE,requireNotNull(form.id),revision)})
+                        model::updateIntimate,model::saveIntimate,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_INTIMATE,requireNotNull(form.id),revision)},attach={form.id?.let {id->PreconceptionAttachmentSection(PRE_RECORD_INTIMATE,id,model,busy)}})
                         else JournalLoading(text="正在准备…")
                     }
                 }
@@ -403,7 +403,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     val ready by model.formReady.collectAsStateWithLifecycle()
                     JournalPage(title=if(route.id==null)"记录验孕" else "更正验孕记录",back={pop()}) {
                         if(ready && model.hasPregnancyTestEditor(route.id))PregnancyTestEditorScreen(form,busy,
-                            model::updatePregnancyTest,model::savePregnancyTest,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_PREGNANCY_TEST,requireNotNull(form.id),revision)})
+                        model::updatePregnancyTest,model::savePregnancyTest,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_PREGNANCY_TEST,requireNotNull(form.id),revision)},attach={form.id?.let {id->PreconceptionAttachmentSection(PRE_RECORD_PREGNANCY_TEST,id,model,busy)}})
                         else JournalLoading(text="正在准备…")
                     }
                 }
@@ -544,4 +544,3 @@ internal fun JournalPage(title: String? = null, root: NavKey? = null, hasProfile
             }
         } }) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { content() } }
 }
-

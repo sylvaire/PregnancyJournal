@@ -33,6 +33,10 @@ class PreconceptionMigrationTest {
             val schema=JSONObject(text).getJSONObject("database")
             val entities=schema.getJSONArray("entities")
             val tables=(0 until entities.length()).map {entities.getJSONObject(it)}
+            val oldColumns: Map<String,List<String>> = tables.associate { entity ->
+                val fields=entity.getJSONArray("fields")
+                entity.getString("tableName") to (0 until fields.length()).map {fields.getJSONObject(it).getString("columnName")}
+            }
             val before: Map<String,List<List<String?>>>
             SQLCipherDriver(key.copyOf(),null,null).open(file.path).use {connection->
                 connection.execSQL("PRAGMA foreign_keys=ON")
@@ -46,7 +50,7 @@ class PreconceptionMigrationTest {
                 for(i in 0 until setup.length())connection.execSQL(setup.getString(i))
                 seedGraph(connection,tables)
                 connection.prepare("PRAGMA foreign_key_check").use {assertFalse(it.step())}
-                before=tables.associate {it.getString("tableName").let {name->name to rows(connection,name)}}
+                before=tables.associate {it.getString("tableName").let {name->name to rows(connection,name,oldColumns[name])}}
                 connection.execSQL("PRAGMA user_version=15")
             }
             db=JournalDatabase.open(context,file,key)
@@ -56,8 +60,8 @@ class PreconceptionMigrationTest {
             assertTrue(db.preconceptionDao().allProfiles().isEmpty())
             db.close();db=null
             SQLCipherDriver(key.copyOf(),null,null).open(file.path).use {connection->
-                for((name,expected) in before)assertEquals("旧表内容必须保留：$name",expected,rows(connection,name))
-                connection.prepare("PRAGMA user_version").use {assertTrue(it.step());assertEquals(16L,it.getLong(0))}
+                for((name,expected) in before)assertEquals("旧表内容必须保留：$name",expected,rows(connection,name,oldColumns[name]))
+                connection.prepare("PRAGMA user_version").use {assertTrue(it.step());assertEquals(17L,it.getLong(0))}
                 connection.prepare("PRAGMA foreign_key_check").use {assertFalse(it.step())}
             }
             db=JournalDatabase.open(context,file,key)
@@ -146,8 +150,10 @@ class PreconceptionMigrationTest {
             check(progressed) {"测试夹具存在无法排序的外键"}
         }
     }
-    private fun rows(connection: SQLiteConnection,table: String): List<List<String?>> =
-        connection.prepare("SELECT * FROM `$table`").use {statement->
+    /** Compares only columns that existed before the upgrade; new nullable columns must stay outside this check. */
+    private fun rows(connection: SQLiteConnection,table: String,columns: List<String>?=null): List<List<String?>> =
+        connection.prepare(if(columns==null)"SELECT * FROM `$table`"
+            else "SELECT "+columns.joinToString(",") {"`$it`"}+" FROM `$table`").use {statement->
             buildList {while(statement.step())add((0 until statement.getColumnCount()).map {i->
                 when {statement.isNull(i)->null;statement.getColumnType(i)==1->"integer:"+statement.getLong(i)
                     statement.getColumnType(i)==2->"real:"+statement.getDouble(i);else->"text:"+statement.getText(i)}

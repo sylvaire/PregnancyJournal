@@ -70,6 +70,9 @@ data class ImportJobEntity(
     val name: String, val createdAt: Long, val state: String = "QUEUED", val error: String? = null,
     @ColumnInfo(defaultValue = "'WAITING'") val phase: String = "WAITING",
     val medicationId: String? = null,
+    /** Same ownership tuple as [AttachmentEntity]; import workers must not accept a mixed owner. */
+    val preconceptionKind: String? = null,
+    val preconceptionRecordId: String? = null,
 )
 
 @Serializable
@@ -92,6 +95,9 @@ data class AttachmentEntity(
     val medicationId: String? = null,
     /** Immutable ciphertext object; replacement writes a new object before switching this pointer. */
     val objectId: String? = null,
+    /** Preconception record that imported this file; exactly one of visit/medication/record is set. */
+    val preconceptionKind: String? = null,
+    val preconceptionRecordId: String? = null,
 )
 
 @Serializable
