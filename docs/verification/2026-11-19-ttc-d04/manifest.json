@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-11-19T04:47:57.9128234+08:00",
+  "files": [
+    {
+      "path": "device-export-projection.txt",
+      "bytes": 85,
+      "sha256": "4dffec82ae7e9d4ec8a349121ac186820bbd7ce0f8bc38cb6a2df7b533e0c4be"
+    },
+    {
+      "path": "device-export-regression.txt",
+      "bytes": 303,
+      "sha256": "e5ca3ef988909d7948720e81699f7327196c99085464e14a71336acb9d232d72"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "a97509cdf8949e42bb69cec7e93807dfeb4b16a129c97eb341dfdfb10038ccb9"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    }
+  ]
+}

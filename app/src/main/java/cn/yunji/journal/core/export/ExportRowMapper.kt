@@ -47,6 +47,7 @@ object ExportRowMapper {
     fun attachments(rows: List<AttachmentEntity>) = rows.map {
         ExportRow(linkedMapOf(
             "id" to text(it.id), "visitId" to text(it.visitId), "medicationId" to text(it.medicationId),
+            "preconceptionKind" to text(it.preconceptionKind), "preconceptionRecordId" to text(it.preconceptionRecordId),
             "name" to text(it.name), "mime" to text(it.mime), "category" to text(it.category),
             "documentDate" to text(it.documentDate), "hospital" to text(it.hospital), "note" to text(it.note),
             "plainSize" to number(it.plainSize), "plainSha256" to text(it.plainSha256),
@@ -144,6 +145,90 @@ object ExportRowMapper {
             "repeat" to text(it.repeat), "endDate" to text(it.endDate),
             "enabled" to it.enabled.toString(),
             "createdAt" to number(it.createdAt), "updatedAt" to number(it.updatedAt),
-            "revision" to number(it.revision), "deletedAt" to flag(it.deletedAt)))
+            "revision" to number(it.revision), "deletedAt" to flag(it.deletedAt), "skipDate" to text(it.skipDate)))
+    }
+
+    // Preconception archives and their own records. Values keep their stored precision and unit verbatim.
+    fun preconceptionProfiles(rows: List<PreconceptionProfileEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "id" to text(it.id), "title" to text(it.title), "startDate" to text(it.startDate), "note" to text(it.note),
+            "status" to text(it.status), "convertedPregnancyId" to text(it.convertedPregnancyId),
+            "createdAt" to number(it.createdAt), "updatedAt" to number(it.updatedAt), "revision" to number(it.revision),
+            "deletedAt" to flag(it.deletedAt), "deletionBatchId" to text(it.deletionBatchId)))
+    }
+
+    fun preconceptionStages(rows: List<PreconceptionStageHistoryEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "id" to text(it.id), "ownerId" to text(it.ownerId), "previousStatus" to text(it.previousStatus),
+            "status" to text(it.status), "effectiveDate" to text(it.effectiveDate), "changedAt" to number(it.changedAt),
+            "note" to text(it.note)))
+    }
+
+    fun periods(rows: List<MenstrualPeriodEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "id" to text(it.id), "ownerId" to text(it.ownerId), "startDate" to text(it.startDate),
+            "endDate" to text(it.endDate), "note" to text(it.note), "createdAt" to number(it.createdAt),
+            "updatedAt" to number(it.updatedAt), "revision" to number(it.revision),
+            "deletedAt" to flag(it.deletedAt), "deletionBatchId" to text(it.deletionBatchId)))
+    }
+
+    fun observations(rows: List<DailyObservationEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "id" to text(it.id), "ownerId" to text(it.ownerId), "localDate" to text(it.localDate),
+            "activeDate" to text(it.activeDate), "flow" to text(it.flow), "pain" to text(it.pain),
+            "spotting" to it.spotting?.toString(), "note" to text(it.note), "createdAt" to number(it.createdAt),
+            "updatedAt" to number(it.updatedAt), "revision" to number(it.revision),
+            "deletedAt" to flag(it.deletedAt), "deletionBatchId" to text(it.deletionBatchId)))
+    }
+
+    fun lhTests(rows: List<LhTestEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "id" to text(it.id), "ownerId" to text(it.ownerId), "localDate" to text(it.localDate),
+            "localTime" to text(it.localTime), "zoneId" to text(it.zoneId), "offsetSeconds" to number(it.offsetSeconds),
+            "testedAt" to number(it.testedAt), "result" to text(it.result), "note" to text(it.note),
+            "createdAt" to number(it.createdAt), "updatedAt" to number(it.updatedAt), "revision" to number(it.revision),
+            "deletedAt" to flag(it.deletedAt), "deletionBatchId" to text(it.deletionBatchId)))
+    }
+
+    fun temperatures(rows: List<BasalTemperatureEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "id" to text(it.id), "ownerId" to text(it.ownerId), "localDate" to text(it.localDate),
+            "localTime" to text(it.localTime), "zoneId" to text(it.zoneId), "offsetSeconds" to number(it.offsetSeconds),
+            "measuredAt" to number(it.measuredAt), "decimalValue" to text(it.decimalValue), "unit" to text(it.unit),
+            "factors" to text(it.factors), "otherFactor" to text(it.otherFactor), "note" to text(it.note),
+            "createdAt" to number(it.createdAt), "updatedAt" to number(it.updatedAt), "revision" to number(it.revision),
+            "deletedAt" to flag(it.deletedAt), "deletionBatchId" to text(it.deletionBatchId)))
+    }
+
+    fun temperaturePrimaries(rows: List<TemperaturePrimaryEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "ownerId" to text(it.ownerId), "localDate" to text(it.localDate), "recordId" to text(it.recordId)))
+    }
+
+    fun pregnancyTests(rows: List<PregnancyTestEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "id" to text(it.id), "ownerId" to text(it.ownerId), "localDate" to text(it.localDate),
+            "localTime" to text(it.localTime), "zoneId" to text(it.zoneId), "offsetSeconds" to number(it.offsetSeconds),
+            "testedAt" to number(it.testedAt), "method" to text(it.method), "result" to text(it.result),
+            "metric" to text(it.metric), "comparator" to text(it.comparator), "decimalValue" to text(it.decimalValue),
+            "unit" to text(it.unit), "referenceRange" to text(it.referenceRange), "note" to text(it.note),
+            "createdAt" to number(it.createdAt), "updatedAt" to number(it.updatedAt), "revision" to number(it.revision),
+            "deletedAt" to flag(it.deletedAt), "deletionBatchId" to text(it.deletionBatchId)))
+    }
+
+    fun preconceptionLinks(rows: List<PreconceptionAttachmentLink>) = rows.map {
+        ExportRow(linkedMapOf(
+            "kind" to text(it.kind), "recordId" to text(it.recordId), "ownerId" to text(it.ownerId),
+            "attachmentId" to text(it.attachmentId), "ordinal" to number(it.ordinal),
+            "createdAt" to number(it.createdAt), "deletedAt" to flag(it.deletedAt)))
+    }
+
+    fun intimates(rows: List<IntimateRecordEntity>) = rows.map {
+        ExportRow(linkedMapOf(
+            "id" to text(it.id), "ownerId" to text(it.ownerId), "localDate" to text(it.localDate),
+            "localTime" to text(it.localTime), "zoneId" to text(it.zoneId), "offsetSeconds" to number(it.offsetSeconds),
+            "occurredAt" to flag(it.occurredAt), "note" to text(it.note), "createdAt" to number(it.createdAt),
+            "updatedAt" to number(it.updatedAt), "revision" to number(it.revision),
+            "deletedAt" to flag(it.deletedAt), "deletionBatchId" to text(it.deletionBatchId)))
     }
 }

@@ -83,6 +83,24 @@ class ExportControllerTest {
         controller.acknowledgePlaintext(true)
         controller.reset()
         assertFalse(controller.state.value.plaintextAcknowledged)
-        assertEquals(cn.yunji.journal.core.export.ExportScope.ALL_SECTIONS, controller.state.value.sections)
+        // 同房等敏感记录默认不选；重置后回到默认范围而不是全选。
+        assertEquals(cn.yunji.journal.core.export.ExportScope.DEFAULT_SECTIONS, controller.state.value.sections)
+        assertFalse(controller.state.value.includeSensitive)
+    }
+
+    @Test fun sensitiveRecordsRequireAnExplicitSwitchBeforeSelection() {
+        val controller = controller { _, _, _ -> }
+        assertFalse(controller.state.value.includeSensitive)
+        assertFalse(controller.state.value.sections.contains("intimate_records"))
+        // 勾选敏感范围前必须先打开确认开关。
+        controller.toggleSection("intimate_records")
+        assertFalse(controller.state.value.sections.contains("intimate_records"))
+        assertNotNull(controller.state.value.message)
+        controller.setSensitive(true)
+        assertTrue(controller.state.value.sections.contains("intimate_records"))
+        assertTrue(controller.request().includeSensitive)
+        controller.setSensitive(false)
+        assertFalse(controller.state.value.sections.contains("intimate_records"))
+        assertFalse(controller.request().includeSensitive)
     }
 }

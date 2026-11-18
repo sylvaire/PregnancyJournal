@@ -21,10 +21,11 @@ data class ExportRequest(
     val to: String? = null,
     val includeOriginals: Boolean = true,
     val includeTrash: Boolean = false,
-    val sections: Set<String> = ExportScope.ALL_SECTIONS,
+    val sections: Set<String> = ExportScope.DEFAULT_SECTIONS,
     val summaryPregnancyId: String? = null,
+    val includeSensitive: Boolean = false,
 ) {
-    fun scope() = ExportScope(from, to, includeOriginals, includeTrash, sections)
+    fun scope() = ExportScope(from, to, includeOriginals, includeTrash, includeSensitive, sections)
 }
 
 /** Carries wizard options through the SAF handoff, which stores text only. */
@@ -35,7 +36,9 @@ object ExportRequestCodec {
         // Missing options must never silently expand a previously selected scope.
         val text = requireNotNull(payload)
         val fields = json.parseToJsonElement(text) as? kotlinx.serialization.json.JsonObject
-        require(fields?.keys == setOf("from", "to", "includeOriginals", "includeTrash", "sections", "summaryPregnancyId"))
+        // Accept both the current payload and the previous one (which had no sensitive flag).
+        require(fields?.keys==setOf("from","to","includeOriginals","includeTrash","sections","summaryPregnancyId","includeSensitive") ||
+            fields?.keys==setOf("from","to","includeOriginals","includeTrash","sections","summaryPregnancyId"))
         return json.decodeFromString<ExportRequest>(text).also { it.scope() }
     }
 }
@@ -123,39 +126,63 @@ class ExportService(
     }
 
     /** Counts tell the wizard what an export would contain before the user commits to it. */
-    suspend fun preview(request: ExportRequest): Map<String, Int> = withContext(Dispatchers.IO) {
-        database.journalWrite { readSections(request.scope()) }.associate { it.name to it.rows.size }
+    suspend fun preview(request: ExportRequest): Map<String, Int> = previewSections(request).associate { it.name to it.rows.size }
+
+    /** Same projection the writer receives; kept internal so tests can assert values and original mapping. */
+    internal suspend fun previewSections(request: ExportRequest): List<ExportSection> = withContext(Dispatchers.IO) {
+        database.journalWrite { readSections(request.scope()) }
     }
 
     private suspend fun readSections(scope: ExportScope, selectedAttachments: List<cn.yunji.journal.core.database.AttachmentEntity>? = null): List<ExportSection> {
         val dao = database.journalDao()
+        val pre = database.preconceptionDao()
         val pregnancies = dao.allPregnancies().filter { scope.includesTrash(it.deletedAt) }
-        val selected = pregnancies.map { it.id }.toSet()
-        val visits = dao.allVisits().filter { it.pregnancyId in selected }
+        // Archives are not filtered by the record-date range; only their records are.
+        val profiles = pre.allProfiles().filter { scope.includesTrash(it.deletedAt) }
+        val owners = (pregnancies.map { it.id } + profiles.map { it.id }).toSet()
+        val visits = dao.allVisits().filter { it.pregnancyId in owners }
             .filter { scope.includesDate(it.scheduledDate) }.filter { scope.includesTrash(it.deletedAt) }
         val attachments = selectedAttachments ?: selectedAttachments(scope)
-        val medications = dao.allMedications().filter { it.pregnancyId in selected }.filter { scope.includesTrash(it.deletedAt) }
-        val plans = dao.allMedicationPlans().filter { it.pregnancyId in selected }
+        val medications = dao.allMedications().filter { it.pregnancyId in owners }.filter { scope.includesTrash(it.deletedAt) }
+        val plans = dao.allMedicationPlans().filter { it.pregnancyId in owners }
             .filter { scope.includesDate(it.startDate) }.filter { scope.includesTrash(it.deletedAt) }
-        val occurrences = dao.allOccurrences().filter { it.pregnancyId in selected }
+        val occurrences = dao.allOccurrences().filter { it.pregnancyId in owners }
             .filter { scope.includesDate(it.plannedDate) }.filter { scope.includesTrash(it.deletedAt) }
-        val intakes = dao.allIntakes().filter { it.pregnancyId in selected }
+        val intakes = dao.allIntakes().filter { it.pregnancyId in owners }
             .filter { scope.includesDate(it.eventDate) }.filter { scope.includesTrash(it.deletedAt) }
-        val definitions = dao.allMetricDefinitions().filter { it.pregnancyId in selected }.filter { scope.includesTrash(it.deletedAt) }
-        val measurements = dao.allMeasurements().filter { it.pregnancyId in selected }
+        val definitions = dao.allMetricDefinitions().filter { it.pregnancyId in owners }.filter { scope.includesTrash(it.deletedAt) }
+        val measurements = dao.allMeasurements().filter { it.pregnancyId in owners }
             .filter { scope.includesDate(java.time.Instant.ofEpochMilli(it.measuredAt).atZone(java.time.ZoneId.of(it.zoneId)).toLocalDate().toString()) }
             .filter { scope.includesTrash(it.deletedAt) }
         val measurementIds = measurements.map { it.id }.toSet()
         val values = dao.allMeasurementValues().filter { it.measurementId in measurementIds }
-        val entries = dao.allJournalEntries().filter { it.pregnancyId in selected }
+        val entries = dao.allJournalEntries().filter { it.pregnancyId in owners }
             .filter { scope.includesDate(it.entryDate) }.filter { scope.includesTrash(it.deletedAt) }
-        val reminders = dao.allCustomReminders().filter { it.pregnancyId in selected }
+        val reminders = dao.allCustomReminders().filter { it.pregnancyId in owners }
             .filter { scope.includesDate(it.startDate) }.filter { scope.includesTrash(it.deletedAt) }
         val batches = dao.allDeletionBatches().filter { scope.includeTrash }
 
+        val stages = pre.allStages().filter { it.ownerId in owners }
+        val periods = pre.allPeriods().filter { it.ownerId in owners }.filter { scope.includesDate(it.startDate) }.filter { scope.includesTrash(it.deletedAt) }
+        val observations = pre.allObservations().filter { it.ownerId in owners }
+            .filter { scope.includesDate(it.activeDate ?: it.localDate) }.filter { scope.includesTrash(it.deletedAt) }
+        val lhTests = pre.allLhTests().filter { it.ownerId in owners }.filter { scope.includesDate(it.localDate) }.filter { scope.includesTrash(it.deletedAt) }
+        val temperatures = pre.allTemperatures().filter { it.ownerId in owners }.filter { scope.includesDate(it.localDate) }.filter { scope.includesTrash(it.deletedAt) }
+        val temperatureIds = temperatures.map { it.id }.toSet()
+        val primaries = pre.allPrimaries().filter { it.ownerId in owners && it.recordId in temperatureIds }.filter { scope.includesDate(it.localDate) }
+        // Intimate records are opt-in: the section is projected only after explicit confirmation.
+        val intimates = if (scope.includesSection("intimate_records"))
+            pre.allIntimates().filter { it.ownerId in owners }.filter { scope.includesDate(it.localDate) }.filter { scope.includesTrash(it.deletedAt) }
+        else emptyList()
+        val pregnancyTests = pre.allPregnancyTests().filter { it.ownerId in owners }
+            .filter { scope.includesDate(it.localDate) }.filter { scope.includesTrash(it.deletedAt) }
+        val attachmentIds = attachments.map { it.id }.toSet()
+        val links = pre.allAttachmentLinks().filter { it.ownerId in owners && it.attachmentId in attachmentIds }
+            .filter { scope.includesTrash(it.deletedAt) }
+
         val all = linkedMapOf(
             "pregnancies" to ExportRowMapper.pregnancies(pregnancies),
-            "date_revisions" to ExportRowMapper.dateRevisions(dao.allDateRevisions().filter { it.pregnancyId in selected }),
+            "date_revisions" to ExportRowMapper.dateRevisions(dao.allDateRevisions().filter { it.pregnancyId in owners }),
             "visits" to ExportRowMapper.visits(visits),
             "attachments" to ExportRowMapper.attachments(attachments),
             "deletion_batches" to ExportRowMapper.deletionBatches(batches),
@@ -167,9 +194,19 @@ class ExportService(
             "measurements" to ExportRowMapper.measurements(measurements),
             "measurement_values" to ExportRowMapper.values(values),
             "journal_entries" to ExportRowMapper.entries(entries),
-            "custom_reminders" to ExportRowMapper.customReminders(reminders))
-        // Preserve the catalog order and honour the chosen sections.
-        return ExportScope.ALL_SECTIONS.filter { it in scope.sections }
+            "custom_reminders" to ExportRowMapper.customReminders(reminders),
+            "preconception_profiles" to ExportRowMapper.preconceptionProfiles(profiles),
+            "preconception_stage_history" to ExportRowMapper.preconceptionStages(stages),
+            "menstrual_periods" to ExportRowMapper.periods(periods),
+            "daily_observations" to ExportRowMapper.observations(observations),
+            "lh_tests" to ExportRowMapper.lhTests(lhTests),
+            "basal_temperatures" to ExportRowMapper.temperatures(temperatures),
+            "temperature_primaries" to ExportRowMapper.temperaturePrimaries(primaries),
+            "pregnancy_tests" to ExportRowMapper.pregnancyTests(pregnancyTests),
+            "preconception_attachment_links" to ExportRowMapper.preconceptionLinks(links),
+            "intimate_records" to ExportRowMapper.intimates(intimates))
+        // Preserve the catalog order and honour the chosen (and opt-in) sections.
+        return ExportScope.ALL_SECTIONS.filter { it in all && scope.includesSection(it) }
             .map { ExportSection(it, all.getValue(it)) }
     }
 
@@ -178,6 +215,7 @@ class ExportService(
             "visits" -> section.rows.map { row -> ExportSourceRef("visits",requireNotNull(row.values["id"]),
                 "${row.values["scheduledDate"].orEmpty()} ${row.values["hospital"].orEmpty()}".trim(),row.values["pregnancyId"]) }
             "pregnancies" -> section.rows.map { row -> ExportSourceRef("pregnancies",requireNotNull(row.values["id"]),row.values["title"].orEmpty()) }
+            "preconception_profiles" -> section.rows.map { row -> ExportSourceRef("preconception_profiles",requireNotNull(row.values["id"]),row.values["title"].orEmpty()) }
             else -> emptyList()
         }
     }
@@ -185,11 +223,27 @@ class ExportService(
     private suspend fun selectedAttachments(scope: ExportScope): List<cn.yunji.journal.core.database.AttachmentEntity> {
         if("attachments" !in scope.sections)return emptyList()
         val dao=database.journalDao()
+        val pre=database.preconceptionDao()
         val pregnancies=dao.allPregnancies().filter {scope.includesTrash(it.deletedAt)}.map {it.id}.toSet()
-        val visits=dao.allVisits().filter {it.pregnancyId in pregnancies && scope.includesTrash(it.deletedAt) && scope.includesDate(it.scheduledDate)}.map {it.id}.toSet()
-        val medications=dao.allMedications().filter {it.pregnancyId in pregnancies && scope.includesTrash(it.deletedAt)}.map {it.id}.toSet()
+        val profiles=pre.allProfiles().filter {scope.includesTrash(it.deletedAt)}.map {it.id}.toSet()
+        val owners=pregnancies+profiles
+        val visits=dao.allVisits().filter {it.pregnancyId in owners && scope.includesTrash(it.deletedAt) && scope.includesDate(it.scheduledDate)}.map {it.id}.toSet()
+        val medications=dao.allMedications().filter {it.pregnancyId in owners && scope.includesTrash(it.deletedAt)}.map {it.id}.toSet()
+        // Only records that this scope would actually project can pull their originals along.
+        val recordIds: Map<String,Set<String>> = mapOf(
+            "PERIOD" to pre.allPeriods().filter {it.ownerId in owners && scope.includesDate(it.startDate) && scope.includesTrash(it.deletedAt)}.map {it.id}.toSet(),
+            "OBSERVATION" to pre.allObservations().filter {it.ownerId in owners && scope.includesDate(it.activeDate ?: it.localDate) && scope.includesTrash(it.deletedAt)}.map {it.id}.toSet(),
+            "LH" to pre.allLhTests().filter {it.ownerId in owners && scope.includesDate(it.localDate) && scope.includesTrash(it.deletedAt)}.map {it.id}.toSet(),
+            "TEMPERATURE" to pre.allTemperatures().filter {it.ownerId in owners && scope.includesDate(it.localDate) && scope.includesTrash(it.deletedAt)}.map {it.id}.toSet(),
+            "PREGNANCY_TEST" to pre.allPregnancyTests().filter {it.ownerId in owners && scope.includesDate(it.localDate) && scope.includesTrash(it.deletedAt)}.map {it.id}.toSet(),
+            "INTIMATE" to if(scope.includesSection("intimate_records"))
+                pre.allIntimates().filter {it.ownerId in owners && scope.includesDate(it.localDate) && scope.includesTrash(it.deletedAt)}.map {it.id}.toSet()
+            else emptySet())
         return dao.allAttachments().filter {row -> scope.includesTrash(row.deletedAt) && scope.includesDate(row.documentDate) &&
-            (row.visitId?.let {it in visits} ?: (row.medicationId?.let {it in medications} ?: false)) }
+            (row.visitId?.let {it in visits}
+                ?: row.medicationId?.let {it in medications}
+                ?: row.preconceptionKind?.let {kind-> row.preconceptionRecordId?.let {it in recordIds[kind].orEmpty()}}
+                ?: false) }
     }
     /**
      * Streams each plaintext original to a private file, then exposes it as a re-openable stream.

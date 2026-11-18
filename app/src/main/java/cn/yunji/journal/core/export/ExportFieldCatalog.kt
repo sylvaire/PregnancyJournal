@@ -100,8 +100,61 @@ object ExportFieldCatalog {
             f("id", "提醒标识", "文本"), f("pregnancyId", "档案标识", "文本"), f("title", "标题", "文本"),
             f("note", "备注", "文本"), f("startDate", "开始日期", "日期"), f("localTime", "时间", "时间"),
             f("repeat", "重复规则", "枚举"), f("endDate", "结束日期", "日期"), f("enabled", "是否启用", "布尔"),
-            f("createdAt", "创建时间", "时间戳"), f("updatedAt", "更新时间", "时间戳"),
+            f("createdAt", "创建时间", "时间戳"), f("updatedAt", "更新时间", "时间戳"), f("skipDate", "跳过日期", "日期"),
             f("revision", "修订号", "整数"), f("deletedAt", "删除时间", "时间戳")),
+        "preconception_profiles" to listOf(
+            f("id", "档案标识", "文本"), f("title", "名称", "文本"), f("startDate", "开始备孕日期", "日期"),
+            f("note", "备注", "文本"), f("status", "状态", "枚举"), f("convertedPregnancyId", "关联孕期标识", "文本"),
+            f("createdAt", "创建时间", "时间戳"), f("updatedAt", "更新时间", "时间戳"), f("revision", "修订号", "整数"),
+            f("deletedAt", "删除时间", "时间戳"), f("deletionBatchId", "删除批次", "文本")),
+        "preconception_stage_history" to listOf(
+            f("id", "记录标识", "文本"), f("ownerId", "档案标识", "文本"), f("previousStatus", "原状态", "枚举"),
+            f("status", "新状态", "枚举"), f("effectiveDate", "生效日期", "日期"), f("changedAt", "记录时间", "时间戳"),
+            f("note", "说明", "文本")),
+        "menstrual_periods" to listOf(
+            f("id", "记录标识", "文本"), f("ownerId", "档案标识", "文本"), f("startDate", "开始日期", "日期"),
+            f("endDate", "结束日期", "日期"), f("note", "备注", "文本"), f("createdAt", "创建时间", "时间戳"),
+            f("updatedAt", "更新时间", "时间戳"), f("revision", "修订号", "整数"), f("deletedAt", "删除时间", "时间戳"),
+            f("deletionBatchId", "删除批次", "文本")),
+        "daily_observations" to listOf(
+            f("id", "记录标识", "文本"), f("ownerId", "档案标识", "文本"), f("localDate", "记录日期", "日期"),
+            f("activeDate", "有效日期", "日期"), f("flow", "经量", "枚举"), f("pain", "疼痛", "枚举"),
+            f("spotting", "点滴出血", "布尔"), f("note", "备注", "文本"), f("createdAt", "创建时间", "时间戳"),
+            f("updatedAt", "更新时间", "时间戳"), f("revision", "修订号", "整数"), f("deletedAt", "删除时间", "时间戳"),
+            f("deletionBatchId", "删除批次", "文本")),
+        "lh_tests" to listOf(
+            f("id", "记录标识", "文本"), f("ownerId", "档案标识", "文本"), f("localDate", "检测日期", "日期"),
+            f("localTime", "检测时刻", "时间"), f("zoneId", "时区", "文本"), f("offsetSeconds", "时区偏移秒", "整数"),
+            f("testedAt", "检测瞬间", "时间戳"), f("result", "本人判读", "枚举"), f("note", "备注", "文本"),
+            f("createdAt", "创建时间", "时间戳"), f("updatedAt", "更新时间", "时间戳"), f("revision", "修订号", "整数"),
+            f("deletedAt", "删除时间", "时间戳"), f("deletionBatchId", "删除批次", "文本")),
+        "basal_temperatures" to listOf(
+            f("id", "记录标识", "文本"), f("ownerId", "档案标识", "文本"), f("localDate", "测量日期", "日期"),
+            f("localTime", "测量时刻", "时间"), f("zoneId", "时区", "文本"), f("offsetSeconds", "时区偏移秒", "整数"),
+            f("measuredAt", "测量瞬间", "时间戳"), f("decimalValue", "温度数值", "小数"), f("unit", "单位", "枚举"),
+            f("factors", "干扰因素", "文本"), f("otherFactor", "其他干扰说明", "文本"), f("note", "备注", "文本"),
+            f("createdAt", "创建时间", "时间戳"), f("updatedAt", "更新时间", "时间戳"), f("revision", "修订号", "整数"),
+            f("deletedAt", "删除时间", "时间戳"), f("deletionBatchId", "删除批次", "文本")),
+        "temperature_primaries" to listOf(
+            f("ownerId", "档案标识", "文本"), f("localDate", "日期", "日期"), f("recordId", "实测记录标识", "文本")),
+        "pregnancy_tests" to listOf(
+            f("id", "记录标识", "文本"), f("ownerId", "档案标识", "文本"), f("localDate", "检测日期", "日期"),
+            f("localTime", "检测时刻", "时间"), f("zoneId", "时区", "文本"), f("offsetSeconds", "时区偏移秒", "整数"),
+            f("testedAt", "检测瞬间", "时间戳"), f("method", "检验方式", "枚举"), f("result", "本人结果", "枚举"),
+            f("metric", "血液指标", "文本"), f("comparator", "比较符", "枚举"), f("decimalValue", "报告数值", "小数"),
+            f("unit", "单位", "文本"), f("referenceRange", "报告参考范围", "文本"), f("note", "备注", "文本"),
+            f("createdAt", "创建时间", "时间戳"), f("updatedAt", "更新时间", "时间戳"), f("revision", "修订号", "整数"),
+            f("deletedAt", "删除时间", "时间戳"), f("deletionBatchId", "删除批次", "文本")),
+        "preconception_attachment_links" to listOf(
+            f("kind", "记录类型", "枚举"), f("recordId", "记录标识", "文本"), f("ownerId", "档案标识", "文本"),
+            f("attachmentId", "资料标识", "文本"), f("ordinal", "显示顺序", "整数"), f("createdAt", "创建时间", "时间戳"),
+            f("deletedAt", "删除时间", "时间戳")),
+        "intimate_records" to listOf(
+            f("id", "记录标识", "文本"), f("ownerId", "档案标识", "文本"), f("localDate", "记录日期", "日期"),
+            f("localTime", "记录时刻", "时间"), f("zoneId", "时区", "文本"), f("offsetSeconds", "时区偏移秒", "整数"),
+            f("occurredAt", "记录瞬间", "时间戳"), f("note", "备注", "文本"), f("createdAt", "创建时间", "时间戳"),
+            f("updatedAt", "更新时间", "时间戳"), f("revision", "修订号", "整数"), f("deletedAt", "删除时间", "时间戳"),
+            f("deletionBatchId", "删除批次", "文本")),
     )
 
     /** Explicitly excluded so the package is never mistaken for a complete copy of the device state. */
@@ -112,6 +165,7 @@ object ExportFieldCatalog {
         "恢复密钥、恢复封装与设备密钥封装",
         "应用锁与通知等本机设置",
         "提醒调度标识与本机通知状态",
+        "同房等敏感记录（除非用户在导出时明确勾选）",
     )
 
     /** Field keys of one section in export order; unknown sections yield an empty list. */

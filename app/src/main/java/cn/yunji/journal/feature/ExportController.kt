@@ -17,7 +17,8 @@ data class ExportUiState(
     val to: String = "",
     val includeOriginals: Boolean = true,
     val includeTrash: Boolean = false,
-    val sections: Set<String> = ExportScope.ALL_SECTIONS,
+    val sections: Set<String> = ExportScope.DEFAULT_SECTIONS,
+    val includeSensitive: Boolean = false,
     val plaintextAcknowledged: Boolean = false,
     val preview: Map<String, Int> = emptyMap(),
     val loading: Boolean = false,
@@ -28,7 +29,7 @@ data class ExportUiState(
 ) {
     val rangeValid: Boolean
         get() = runCatching {
-            ExportScope(from.ifBlank { null }, to.ifBlank { null }, includeOriginals, includeTrash, sections)
+            ExportScope(from.ifBlank { null }, to.ifBlank { null }, includeOriginals, includeTrash, includeSensitive, sections)
         }.isSuccess
     val canStart: Boolean get() = plaintextAcknowledged && !busy && !loading && rangeValid
 }
@@ -50,6 +51,11 @@ class ExportController(
         mutable.value = mutable.value.copy(from = from.take(10), to = to.take(10), message = null)
     }
     fun toggleSection(section: String) {
+        // Sensitive sections can only be added after the explicit confirmation switch is on.
+        if (section in ExportScope.SENSITIVE_SECTIONS && !mutable.value.includeSensitive) {
+            mutable.value = mutable.value.copy(message = "请先确认包含同房等敏感记录")
+            return
+        }
         val current = mutable.value.sections
         val next = if (section in current) current - section else current + section
         if (next.isEmpty()) {
@@ -57,6 +63,11 @@ class ExportController(
             return
         }
         mutable.value = mutable.value.copy(sections = next, message = null)
+    }
+    fun setSensitive(enabled: Boolean) {
+        val current = mutable.value
+        val next = if (enabled) current.sections + ExportScope.SENSITIVE_SECTIONS else current.sections - ExportScope.SENSITIVE_SECTIONS
+        mutable.value = current.copy(includeSensitive = enabled, sections = next, message = null)
     }
     fun setOriginals(enabled: Boolean) { mutable.value = mutable.value.copy(includeOriginals = enabled) }
     fun setTrash(enabled: Boolean) { mutable.value = mutable.value.copy(includeTrash = enabled) }
@@ -66,7 +77,7 @@ class ExportController(
         val current = mutable.value
         return ExportRequest(from = current.from.ifBlank { null }, to = current.to.ifBlank { null },
             includeOriginals = current.includeOriginals, includeTrash = current.includeTrash,
-            sections = current.sections)
+            includeSensitive = current.includeSensitive, sections = current.sections)
     }
 
     /** Counts what the current scope would contain, so the user can judge before choosing a destination. */

@@ -9,7 +9,12 @@ data class ExportScope(
     val includeOriginals: Boolean = true,
     /** Trash entries are ordinary rows with a deletion marker; exporting them is opt-in. */
     val includeTrash: Boolean = false,
-    val sections: Set<String> = ALL_SECTIONS,
+    /**
+     * Intimate records are sensitive: they are exported only after an explicit user confirmation,
+     * independent of the section list so an older request can never silently include them.
+     */
+    val includeSensitive: Boolean = false,
+    val sections: Set<String> = DEFAULT_SECTIONS,
 ) {
     init {
         require(from == null || isIsoDate(from)) { "导出起始日期无效" }
@@ -29,17 +34,29 @@ data class ExportScope(
 
     fun includesTrash(deletedAt: Long?): Boolean = includeTrash || deletedAt == null
 
+    /** A sensitive section is projected only when this scope explicitly opted in. */
+    fun includesSection(name: String): Boolean = name in sections && (name !in SENSITIVE_SECTIONS || includeSensitive)
+
     companion object {
         /** A syntactically valid but impossible date such as 2026-13-01 must be rejected, not exported. */
         private fun isIsoDate(value: String): Boolean =
             runCatching { java.time.LocalDate.parse(value, java.time.format.DateTimeFormatter.ISO_LOCAL_DATE) }
                 .map { it.toString() == value }.getOrDefault(false)
 
+        /** Sensitive record types are never part of the default selection. */
+        val SENSITIVE_SECTIONS: Set<String> = linkedSetOf("intimate_records")
+
         val ALL_SECTIONS: Set<String> = linkedSetOf(
             "pregnancies", "date_revisions", "visits", "attachments", "deletion_batches",
             "medications", "medication_plans", "medication_occurrences", "medication_intakes",
             "metric_definitions", "measurements", "measurement_values", "journal_entries",
-            "custom_reminders")
+            "custom_reminders",
+            "preconception_profiles", "preconception_stage_history", "menstrual_periods", "daily_observations",
+            "lh_tests", "basal_temperatures", "temperature_primaries", "pregnancy_tests",
+            "preconception_attachment_links",
+            "intimate_records")
+
+        val DEFAULT_SECTIONS: Set<String> = ALL_SECTIONS - SENSITIVE_SECTIONS
     }
 }
 
