@@ -129,7 +129,7 @@ class PreconceptionProfileUiTest {
         waitTag("care-profiles-list");capture("04-profiles")
         back();ui.onNodeWithText("今天",substring=false).performClick();settle();waitTag("preconception-home-list")
         ui.onNodeWithText("合成孕期旧档案",substring=true).assertDoesNotExist()
-        ui.onNodeWithText("记录",substring=false).performClick();settle();waitTag("preconception-records-overview")
+        ui.onNodeWithText("记录",substring=false).performClick();settle();waitTag("preconception-records-list")
         ui.onNodeWithText("合成孕期旧档案",substring=true).assertDoesNotExist()
         ui.onNodeWithText("就诊",substring=false).performClick();settle();waitTag("preconception-visits-overview")
         ui.onNodeWithText("合成孕期旧档案",substring=true).assertDoesNotExist()

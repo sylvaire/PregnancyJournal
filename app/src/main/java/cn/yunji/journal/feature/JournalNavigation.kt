@@ -44,6 +44,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class PreconceptionStageRoute(val id: String,val target: String): NavKey
 @Serializable data class PreconceptionPeriodEditorRoute(val id: String?=null): NavKey
 @Serializable data class PreconceptionObservationEditorRoute(val id: String?=null,val date: String?=null): NavKey
+@Serializable data class PreconceptionLhTestEditorRoute(val id: String?=null): NavKey
+@Serializable data class PreconceptionTemperatureEditorRoute(val id: String?=null): NavKey
+@Serializable data object PreconceptionTemperatureHistoryRoute : NavKey
+@Serializable data class PreconceptionIntimateEditorRoute(val id: String?=null): NavKey
+@Serializable data class PreconceptionPregnancyTestEditorRoute(val id: String?=null): NavKey
 @Serializable data object PregnancyManagerRoute : NavKey
 @Serializable data object TrashRoute : NavKey
 @Serializable data object MedicationsRoute : NavKey
@@ -103,6 +108,10 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     is PreconceptionProfileEditorRoute -> {model.editPreconceptionProfile(key.id).join();model.hasPreconceptionProfileEditor(key.id)}
                     is PreconceptionPeriodEditorRoute -> {model.editPeriod(key.id).join();model.hasPeriodEditor(key.id)}
                     is PreconceptionObservationEditorRoute -> {model.editObservation(key.id,key.date).join();model.hasObservationEditor(key.id)}
+                    is PreconceptionLhTestEditorRoute -> {model.editLhTest(key.id).join();model.hasLhTestEditor(key.id)}
+                    is PreconceptionTemperatureEditorRoute -> {model.editTemperature(key.id).join();model.hasTemperatureEditor(key.id)}
+                    is PreconceptionIntimateEditorRoute -> {model.editIntimate(key.id).join();model.hasIntimateEditor(key.id)}
+                    is PreconceptionPregnancyTestEditorRoute -> {model.editPregnancyTest(key.id).join();model.hasPregnancyTestEditor(key.id)}
                     is PregnancyEditorRoute -> { model.editPregnancy(key.id).join(); model.hasPregnancyEditor(key.id) }
                     is VisitEditorRoute -> { model.editVisit(key.id, key.pregnancyId).join(); model.hasVisitEditor(key.id, key.pregnancyId) }
                     is VisitRecordRoute -> { model.editVisit(key.id, key.pregnancyId, actual = true).join(); model.hasVisitEditor(key.id, key.pregnancyId, actual = true) }
@@ -231,9 +240,24 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                         JournalPage(root=RecordsRoute,hasProfile=state.activeOwnerId!=null,switchTab=::switchTab,preconception=state.activePreconception!=null) {
                             if(state.activePreconception!=null) {
                                 val records by model.preconceptionRecords.collectAsStateWithLifecycle()
-                                PreconceptionRecordsScreen(state.activePreconception!!,records,busy,
-                                    {push(PreconceptionPeriodEditorRoute())},{push(PreconceptionPeriodEditorRoute(it))},
-                                    {push(PreconceptionObservationEditorRoute())},{push(PreconceptionObservationEditorRoute(it))},
+                                val onAdd:(String)->Unit={kind->when(kind) {
+                                    PRE_RECORD_PERIOD->push(PreconceptionPeriodEditorRoute())
+                                    PRE_RECORD_OBSERVATION->push(PreconceptionObservationEditorRoute())
+                                    PRE_RECORD_LH->push(PreconceptionLhTestEditorRoute())
+                                    PRE_RECORD_TEMPERATURE->push(PreconceptionTemperatureEditorRoute())
+                                    PRE_RECORD_INTIMATE->push(PreconceptionIntimateEditorRoute())
+                                    PRE_RECORD_PREGNANCY_TEST->push(PreconceptionPregnancyTestEditorRoute())
+                                    else->Unit }}
+                                val onEdit:(String,String)->Unit={kind,id->when(kind) {
+                                    PRE_RECORD_PERIOD->push(PreconceptionPeriodEditorRoute(id))
+                                    PRE_RECORD_OBSERVATION->push(PreconceptionObservationEditorRoute(id))
+                                    PRE_RECORD_LH->push(PreconceptionLhTestEditorRoute(id))
+                                    PRE_RECORD_TEMPERATURE->push(PreconceptionTemperatureEditorRoute(id))
+                                    PRE_RECORD_INTIMATE->push(PreconceptionIntimateEditorRoute(id))
+                                    PRE_RECORD_PREGNANCY_TEST->push(PreconceptionPregnancyTestEditorRoute(id))
+                                    else->Unit }}
+                                PreconceptionRecordsScreen(state.activePreconception!!,records,busy,onAdd,onEdit,
+                                    {push(PreconceptionTemperatureHistoryRoute)},
                                     {push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))})
                             } else RecordsHub(state.active?.title,state.active!=null,{push(TimelineRoute())},{push(TimelineRoute("JOURNAL"))},
                                 {push(MedicationsRoute)},{push(IntakesRoute)},{push(MeasurementsRoute)},{push(TimelineRoute("DOCUMENT"))},
@@ -332,6 +356,53 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     JournalPage(title="日常观察",back={pop()}) {
                         if(ready && model.hasObservationEditor(route.id))DailyObservationEditorScreen(form,busy,
                             model::updateObservation,model::saveObservation,{pop()})
+                        else JournalLoading(text="正在准备…")
+                    }
+                }
+                entry<PreconceptionLhTestEditorRoute> {route->
+                    LaunchedEffect(route) {if(!model.hasLhTestEditor(route.id))model.editLhTest(route.id)}
+                    val form by model.lhTestForm.collectAsStateWithLifecycle()
+                    val ready by model.formReady.collectAsStateWithLifecycle()
+                    JournalPage(title=if(route.id==null)"记录排卵试纸" else "更正排卵试纸",back={pop()}) {
+                        if(ready && model.hasLhTestEditor(route.id))LhTestEditorScreen(form,busy,
+                            model::updateLhTest,model::saveLhTest,{pop()})
+                        else JournalLoading(text="正在准备…")
+                    }
+                }
+                entry<PreconceptionTemperatureEditorRoute> {route->
+                    LaunchedEffect(route) {if(!model.hasTemperatureEditor(route.id))model.editTemperature(route.id)}
+                    val form by model.temperatureForm.collectAsStateWithLifecycle()
+                    val ready by model.formReady.collectAsStateWithLifecycle()
+                    JournalPage(title=if(route.id==null)"记录基础体温" else "更正基础体温",back={pop()}) {
+                        if(ready && model.hasTemperatureEditor(route.id))TemperatureEditorScreen(form,busy,
+                            model::updateTemperature,model::saveTemperature,{pop()})
+                        else JournalLoading(text="正在准备…")
+                    }
+                }
+                entry<PreconceptionTemperatureHistoryRoute> {
+                    val records by model.preconceptionRecords.collectAsStateWithLifecycle()
+                    JournalPage(title="基础体温趋势",back={pop()}) {
+                        TemperatureTrendScreen(records,busy,{push(PreconceptionTemperatureEditorRoute())},
+                            {push(PreconceptionTemperatureEditorRoute(it))})
+                    }
+                }
+                entry<PreconceptionIntimateEditorRoute> {route->
+                    LaunchedEffect(route) {if(!model.hasIntimateEditor(route.id))model.editIntimate(route.id)}
+                    val form by model.intimateForm.collectAsStateWithLifecycle()
+                    val ready by model.formReady.collectAsStateWithLifecycle()
+                    JournalPage(title=if(route.id==null)"记录同房" else "更正同房记录",back={pop()}) {
+                        if(ready && model.hasIntimateEditor(route.id))IntimateEditorScreen(form,busy,
+                            model::updateIntimate,model::saveIntimate,{pop()})
+                        else JournalLoading(text="正在准备…")
+                    }
+                }
+                entry<PreconceptionPregnancyTestEditorRoute> {route->
+                    LaunchedEffect(route) {if(!model.hasPregnancyTestEditor(route.id))model.editPregnancyTest(route.id)}
+                    val form by model.pregnancyTestForm.collectAsStateWithLifecycle()
+                    val ready by model.formReady.collectAsStateWithLifecycle()
+                    JournalPage(title=if(route.id==null)"记录验孕" else "更正验孕记录",back={pop()}) {
+                        if(ready && model.hasPregnancyTestEditor(route.id))PregnancyTestEditorScreen(form,busy,
+                            model::updatePregnancyTest,model::savePregnancyTest,{pop()})
                         else JournalLoading(text="正在准备…")
                     }
                 }

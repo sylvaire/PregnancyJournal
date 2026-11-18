@@ -85,6 +85,7 @@ class PreconceptionPeriodUiTest {
 
     @Test fun ongoingPeriodSavesFirstAndEndDateCanBeAddedLater() {
         seedProfile();openRecords()
+        ui.waitUntil(10_000){ui.onAllNodesWithText("还没有月经记录",substring=true).fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithTag("preconception-records-list").performScrollToNode(hasText("还没有月经记录",substring=true))
         ui.onNodeWithText("还没有月经记录",substring=true).assertExists()
         newPeriod();capture("01-period-editor")
@@ -197,6 +198,8 @@ class PreconceptionPeriodUiTest {
         val second=seedProfile("合成备孕B")
         openRecords()
         ui.waitUntil(10_000){model.state.value.activePreconception?.id==second}
+        ui.waitUntil(10_000){model.preconceptionRecords.value.loaded && model.preconceptionRecords.value.periods.isEmpty()}
+        ui.waitUntil(10_000){ui.onAllNodesWithText("还没有月经记录",substring=true).fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithTag("preconception-records-list").performScrollToNode(hasText("还没有月经记录",substring=true))
         ui.onNodeWithText("还没有月经记录",substring=true).assertExists()
         model.selectPreconception(first)

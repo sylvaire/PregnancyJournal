@@ -60,9 +60,44 @@ data class ObservationForm(val id: String?=null,val expectedRevision: Long?=null
     val date: String=LocalDate.now().toString(),val flow: String?=null,val pain: String?=null,
     val spotting: Boolean?=null,val note: String="")
 
+@Serializable
+data class LhTestForm(val id: String?=null,val expectedRevision: Long?=null,
+    val requestId: String=java.util.UUID.randomUUID().toString(),val ownerId: String="",
+    val date: String=LocalDate.now().toString(),
+    val time: String=LocalTime.now().withSecond(0).withNano(0).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+    val zoneId: String=java.time.ZoneId.systemDefault().id,val result: String?=null,val note: String="")
+
+@Serializable
+data class TemperatureForm(val id: String?=null,val expectedRevision: Long?=null,
+    val requestId: String=java.util.UUID.randomUUID().toString(),val ownerId: String="",
+    val date: String=LocalDate.now().toString(),
+    val time: String=LocalTime.now().withSecond(0).withNano(0).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+    val zoneId: String=java.time.ZoneId.systemDefault().id,val value: String="",
+    val factors: Set<String>?=null,val otherFactor: String="",val makePrimary: Boolean=false,val note: String="")
+
+@Serializable
+data class IntimateForm(val id: String?=null,val expectedRevision: Long?=null,
+    val requestId: String=java.util.UUID.randomUUID().toString(),val ownerId: String="",
+    val date: String=LocalDate.now().toString(),val time: String="",
+    val zoneId: String=java.time.ZoneId.systemDefault().id,val note: String="")
+
+@Serializable
+data class PregnancyTestForm(val id: String?=null,val expectedRevision: Long?=null,
+    val requestId: String=java.util.UUID.randomUUID().toString(),val ownerId: String="",
+    val method: String="STRIP",val date: String=LocalDate.now().toString(),
+    val time: String=LocalTime.now().withSecond(0).withNano(0).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+    val zoneId: String=java.time.ZoneId.systemDefault().id,val result: String?=null,
+    val metric: String="",val comparator: String="EQ",val value: String="",val unit: String="",
+    val referenceRange: String="",val note: String="")
+
 data class PreconceptionRecordsState(
     val periods: List<cn.yunji.journal.core.database.MenstrualPeriodEntity> = emptyList(),
     val observations: List<cn.yunji.journal.core.database.DailyObservationEntity> = emptyList(),
+    val lhTests: List<cn.yunji.journal.core.database.LhTestEntity> = emptyList(),
+    val temperatures: List<cn.yunji.journal.core.database.BasalTemperatureEntity> = emptyList(),
+    val primaries: List<cn.yunji.journal.core.database.TemperaturePrimaryEntity> = emptyList(),
+    val intimates: List<cn.yunji.journal.core.database.IntimateRecordEntity> = emptyList(),
+    val pregnancyTests: List<cn.yunji.journal.core.database.PregnancyTestEntity> = emptyList(),
     val loaded: Boolean = false)
 
 @Serializable
@@ -428,11 +463,28 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         .distinctUntilChanged()
         .flatMapLatest {owner->
             if(owner==null)flowOf(PreconceptionRecordsState())
-            else combine(preconception.periods(owner),preconception.observations(owner)) {periods,observations->
-                PreconceptionRecordsState(
-                    periods.sortedWith(compareByDescending<cn.yunji.journal.core.database.MenstrualPeriodEntity>{it.startDate}
+            else combine(
+                combine(preconception.periods(owner),preconception.observations(owner),preconception.lhTests(owner)) {periods,observations,lhTests->
+                    PreconceptionRecordsState(
+                        periods=periods.sortedWith(compareByDescending<cn.yunji.journal.core.database.MenstrualPeriodEntity>{it.startDate}
+                            .thenByDescending {it.createdAt}),
+                        observations=observations.sortedWith(compareByDescending<cn.yunji.journal.core.database.DailyObservationEntity>{it.activeDate ?: it.localDate}
+                            .thenByDescending {it.createdAt}),
+                        lhTests=lhTests.sortedWith(compareByDescending<cn.yunji.journal.core.database.LhTestEntity>{it.testedAt}
+                            .thenByDescending {it.createdAt}))
+                },
+                combine(preconception.temperatures(owner),preconception.primaries(owner),preconception.intimates(owner)) {temps,primaries,intimates->
+                    Triple(temps.sortedWith(compareByDescending<cn.yunji.journal.core.database.BasalTemperatureEntity>{it.measuredAt}
+                        .thenByDescending {it.createdAt}),primaries,intimates)
+                },
+                preconception.pregnancyTests(owner)
+            ) {base,tempData,pregnancyTests->
+                base.copy(
+                    temperatures=tempData.first,
+                    primaries=tempData.second,
+                    intimates=tempData.third.sortedWith(compareByDescending<cn.yunji.journal.core.database.IntimateRecordEntity>{it.localDate}
                         .thenByDescending {it.createdAt}),
-                    observations.sortedWith(compareByDescending<cn.yunji.journal.core.database.DailyObservationEntity>{it.activeDate ?: it.localDate}
+                    pregnancyTests=pregnancyTests.sortedWith(compareByDescending<cn.yunji.journal.core.database.PregnancyTestEntity>{it.testedAt}
                         .thenByDescending {it.createdAt}),
                     loaded=true)
             }
@@ -502,6 +554,150 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
         preconception.saveObservation(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
             cn.yunji.journal.data.ObservationData(form.date,form.flow,form.pain,form.spotting,form.note))
+        editing=null;_formReady.value=false
+        channel.send(JournalEvent.Saved)
+    }
+
+    private val _lhTestForm=MutableStateFlow(LhTestForm())
+    val lhTestForm=_lhTestForm.asStateFlow()
+    fun hasLhTestEditor(id: String?)=_formReady.value && editing=="preconceptionLh" && _lhTestForm.value.id==id
+    fun editLhTest(id: String?): Job {
+        val previous=flushDraft();_formReady.value=false
+        editorGeneration++;val generation=editorGeneration;draftRevision=0;persistedDraftRevision=0
+        loadingForm?.cancel();draftJob?.cancel();editing="preconceptionLh"
+        return viewModelScope.launch {
+            try {
+                previous?.join()
+                val owner=requireNotNull(state.value.activePreconception) {"请先选择备孕档案"}
+                val stored=id?.let {requireNotNull(preconception.lhTestRecord(it)) {"排卵试纸记录不存在"}}
+                require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
+                require(stored?.deletedAt==null) {"排卵试纸记录已删除"}
+                val form=stored?.let {LhTestForm(it.id,it.revision,ownerId=it.ownerId,date=it.localDate,
+                    time=it.localTime,zoneId=it.zoneId,result=it.result,note=it.note)} ?: LhTestForm(ownerId=owner.id)
+                if(editorGeneration==generation){_lhTestForm.value=form;_formReady.value=true}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取排卵试纸记录，原资料已保留"))}
+        }.also {loadingForm=it}
+    }
+    fun updateLhTest(form: LhTestForm) {if(_lhTestForm.value!=form)_lhTestForm.value=form}
+    fun saveLhTest()=action {
+        require(hasLhTestEditor(_lhTestForm.value.id)) {"请等待记录读取完成"}
+        val form=_lhTestForm.value
+        require(form.result!=null) {"请填写本次试纸判读结果"}
+        if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
+        preconception.saveLhTest(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
+            cn.yunji.journal.data.LhTestData(form.date,form.time,form.zoneId,result=form.result,note=form.note))
+        editing=null;_formReady.value=false
+        channel.send(JournalEvent.Saved)
+    }
+
+    private val _temperatureForm=MutableStateFlow(TemperatureForm())
+    val temperatureForm=_temperatureForm.asStateFlow()
+    fun hasTemperatureEditor(id: String?)=_formReady.value && editing=="preconceptionTemperature" && _temperatureForm.value.id==id
+    fun editTemperature(id: String?): Job {
+        val previous=flushDraft();_formReady.value=false
+        editorGeneration++;val generation=editorGeneration;draftRevision=0;persistedDraftRevision=0
+        loadingForm?.cancel();draftJob?.cancel();editing="preconceptionTemperature"
+        return viewModelScope.launch {
+            try {
+                previous?.join()
+                val owner=requireNotNull(state.value.activePreconception) {"请先选择备孕档案"}
+                val stored=id?.let {requireNotNull(preconception.temperatureRecord(it)) {"基础体温记录不存在"}}
+                require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
+                require(stored?.deletedAt==null) {"基础体温记录已删除"}
+                val factors=stored?.factors?.let {text->if(text.isBlank())emptySet() else text.split(',').toSet()}
+                val form=stored?.let {TemperatureForm(it.id,it.revision,ownerId=it.ownerId,date=it.localDate,
+                    time=it.localTime,zoneId=it.zoneId,value=it.decimalValue,factors=factors,
+                    otherFactor=it.otherFactor,note=it.note)} ?: TemperatureForm(ownerId=owner.id)
+                if(editorGeneration==generation){_temperatureForm.value=form;_formReady.value=true}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取基础体温记录，原资料已保留"))}
+        }.also {loadingForm=it}
+    }
+    fun updateTemperature(form: TemperatureForm) {if(_temperatureForm.value!=form)_temperatureForm.value=form}
+    fun saveTemperature()=action {
+        require(hasTemperatureEditor(_temperatureForm.value.id)) {"请等待记录读取完成"}
+        val form=_temperatureForm.value
+        if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
+        preconception.saveTemperature(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
+            cn.yunji.journal.data.TemperatureData(date=form.date,time=form.time,zoneId=form.zoneId,
+                value=form.value,factors=form.factors,otherFactor=form.otherFactor,makePrimary=form.makePrimary,note=form.note))
+        editing=null;_formReady.value=false
+        channel.send(JournalEvent.Saved)
+    }
+
+    private val _intimateForm=MutableStateFlow(IntimateForm())
+    val intimateForm=_intimateForm.asStateFlow()
+    fun hasIntimateEditor(id: String?)=_formReady.value && editing=="preconceptionIntimate" && _intimateForm.value.id==id
+    fun editIntimate(id: String?): Job {
+        val previous=flushDraft();_formReady.value=false
+        editorGeneration++;val generation=editorGeneration;draftRevision=0;persistedDraftRevision=0
+        loadingForm?.cancel();draftJob?.cancel();editing="preconceptionIntimate"
+        return viewModelScope.launch {
+            try {
+                previous?.join()
+                val owner=requireNotNull(state.value.activePreconception) {"请先选择备孕档案"}
+                val stored=id?.let {requireNotNull(preconception.intimateRecord(it)) {"同房记录不存在"}}
+                require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
+                require(stored?.deletedAt==null) {"同房记录已删除"}
+                val form=stored?.let {IntimateForm(it.id,it.revision,ownerId=it.ownerId,date=it.localDate,
+                    time=it.localTime.orEmpty(),zoneId=it.zoneId ?: java.time.ZoneId.systemDefault().id,note=it.note)}
+                    ?: IntimateForm(ownerId=owner.id)
+                if(editorGeneration==generation){_intimateForm.value=form;_formReady.value=true}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取同房记录，原资料已保留"))}
+        }.also {loadingForm=it}
+    }
+    fun updateIntimate(form: IntimateForm) {if(_intimateForm.value!=form)_intimateForm.value=form}
+    fun saveIntimate()=action {
+        require(hasIntimateEditor(_intimateForm.value.id)) {"请等待记录读取完成"}
+        val form=_intimateForm.value
+        if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
+        preconception.saveIntimate(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
+            cn.yunji.journal.data.IntimateData(date=form.date,time=form.time.trim().ifBlank {null},
+                zoneId=form.time.trim().ifBlank {null}?.let {form.zoneId},note=form.note))
+        editing=null;_formReady.value=false
+        channel.send(JournalEvent.Saved)
+    }
+
+    private val _pregnancyTestForm=MutableStateFlow(PregnancyTestForm())
+    val pregnancyTestForm=_pregnancyTestForm.asStateFlow()
+    fun hasPregnancyTestEditor(id: String?)=_formReady.value && editing=="preconceptionPregnancyTest" && _pregnancyTestForm.value.id==id
+    fun editPregnancyTest(id: String?): Job {
+        val previous=flushDraft();_formReady.value=false
+        editorGeneration++;val generation=editorGeneration;draftRevision=0;persistedDraftRevision=0
+        loadingForm?.cancel();draftJob?.cancel();editing="preconceptionPregnancyTest"
+        return viewModelScope.launch {
+            try {
+                previous?.join()
+                val owner=requireNotNull(state.value.activePreconception) {"请先选择备孕档案"}
+                val stored=id?.let {requireNotNull(preconception.pregnancyTestRecord(it)) {"验孕记录不存在"}}
+                require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
+                require(stored?.deletedAt==null) {"验孕记录已删除"}
+                val form=stored?.let {PregnancyTestForm(it.id,it.revision,ownerId=it.ownerId,method=it.method,
+                    date=it.localDate,time=it.localTime,zoneId=it.zoneId,result=it.result,
+                    metric=it.metric.orEmpty(),comparator=it.comparator ?: "EQ",value=it.decimalValue.orEmpty(),
+                    unit=it.unit.orEmpty(),referenceRange=it.referenceRange.orEmpty(),note=it.note)}
+                    ?: PregnancyTestForm(ownerId=owner.id)
+                if(editorGeneration==generation){_pregnancyTestForm.value=form;_formReady.value=true}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取验孕记录，原资料已保留"))}
+        }.also {loadingForm=it}
+    }
+    fun updatePregnancyTest(form: PregnancyTestForm) {if(_pregnancyTestForm.value!=form)_pregnancyTestForm.value=form}
+    fun savePregnancyTest()=action {
+        require(hasPregnancyTestEditor(_pregnancyTestForm.value.id)) {"请等待记录读取完成"}
+        val form=_pregnancyTestForm.value
+        if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
+        val blood=form.method=="BLOOD"
+        if(blood)require(form.metric.isNotBlank() && form.unit.isNotBlank() && form.value.isNotBlank()) {"请填写指标名称、数值和单位"}
+        else require(form.result!=null) {"请填写本次验孕结果"}
+        preconception.savePregnancyTest(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
+            cn.yunji.journal.data.PregnancyTestData(method=form.method,date=form.date,time=form.time,zoneId=form.zoneId,
+                result=if(blood)null else form.result,metric=if(blood)form.metric else null,
+                comparator=if(blood)form.comparator else null,value=if(blood)form.value else null,
+                unit=if(blood)form.unit else null,referenceRange=if(blood)form.referenceRange.ifBlank {null} else null,
+                note=form.note))
         editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }

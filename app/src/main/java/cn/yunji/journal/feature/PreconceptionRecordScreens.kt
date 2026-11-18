@@ -1,19 +1,34 @@
 package cn.yunji.journal.feature
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import cn.yunji.journal.core.database.BasalTemperatureEntity
 import cn.yunji.journal.core.database.DailyObservationEntity
+import cn.yunji.journal.core.database.IntimateRecordEntity
+import cn.yunji.journal.core.database.LhTestEntity
 import cn.yunji.journal.core.database.MenstrualPeriodEntity
 import cn.yunji.journal.core.database.PreconceptionProfileEntity
+import cn.yunji.journal.core.database.PregnancyTestEntity
 import cn.yunji.journal.core.designsystem.*
 import java.time.LocalDate
+
+internal const val PRE_RECORD_PERIOD="PERIOD"
+internal const val PRE_RECORD_OBSERVATION="OBSERVATION"
+internal const val PRE_RECORD_LH="LH"
+internal const val PRE_RECORD_TEMPERATURE="TEMPERATURE"
+internal const val PRE_RECORD_INTIMATE="INTIMATE"
+internal const val PRE_RECORD_PREGNANCY_TEST="PREGNANCY_TEST"
 
 internal fun flowLabel(value: String?)=when(value) {
     "LIGHT"->"少";"MEDIUM"->"中";"HEAVY"->"多";else->"未填写"
@@ -24,6 +39,27 @@ internal fun painLabel(value: String?)=when(value) {
 internal fun spottingLabel(value: Boolean?)=when(value) {
     true->"有";false->"无";null->"未填写"
 }
+internal fun lhResultLabel(value: String?)=when(value) {
+    "NEGATIVE"->"阴性";"WEAK_POSITIVE"->"弱阳";"POSITIVE"->"阳性";"STRONG_POSITIVE"->"强阳"
+    "UNCERTAIN"->"不确定";else->"未填写"
+}
+internal fun stripResultLabel(value: String?)=when(value) {
+    "NEGATIVE"->"阴性";"POSITIVE"->"阳性";"UNCERTAIN"->"不确定";else->"未填写"
+}
+internal fun factorLabel(value: String)=when(value) {
+    "SLEEP_LOSS"->"睡眠不足";"FEVER"->"发热";"OTHER"->"其他";else->"其他"
+}
+internal fun factorSummary(factors: String?)=when {
+    factors==null->"影响因素未填写"
+    factors.isBlank()->"无干扰"
+    else->factors.split(',').filter(String::isNotBlank).joinToString(" · ") {factorLabel(it)}
+}
+internal fun comparatorSymbol(value: String?)=when(value) {
+    "LT"->"<";"LE"->"≤";"GT"->">";"GE"->"≥";else->""
+}
+internal fun pregnancyTestSummary(test: PregnancyTestEntity)=if(test.method=="BLOOD")
+    "血液检测 · ${test.metric.orEmpty()} ${comparatorSymbol(test.comparator)}${test.decimalValue.orEmpty()} ${test.unit.orEmpty()}".trim()
+else "试纸 · ${stripResultLabel(test.result)}"
 internal fun periodRangeLabel(period: MenstrualPeriodEntity)=
     if(period.endDate.isNullOrBlank()) "${displayDate(period.startDate)} · 未结束"
     else "${displayDate(period.startDate)} – ${displayDate(period.endDate)}"
@@ -44,8 +80,7 @@ private fun validDate(value: String, min: LocalDate?=null): Boolean {
 
 @Composable
 internal fun PreconceptionRecordsScreen(profile: PreconceptionProfileEntity,records: PreconceptionRecordsState,
-    busy: Boolean,onAddPeriod: ()->Unit,onEditPeriod: (String)->Unit,onAddObservation: ()->Unit,
-    onEditObservation: (String)->Unit,onSettings: ()->Unit) {
+    busy: Boolean,onAdd: (String)->Unit,onEdit: (String,String)->Unit,onTemperatureHistory: ()->Unit,onSettings: ()->Unit) {
     LazyColumn(Modifier.testTag("preconception-records-list"),contentPadding=PaddingValues(bottom=32.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item("header") {Inset {PageHeader("备孕记录",profile.title)}}
@@ -59,10 +94,66 @@ internal fun PreconceptionRecordsScreen(profile: PreconceptionProfileEntity,reco
         }}}
         items(records.periods,key={"period:"+it.id},contentType={"menstrual-period"}) {period->Inset {
             val note=period.note.ifBlank {if(period.endDate.isNullOrBlank())"点开可记录结束日期" else "点开可更正日期"}
-            RecordRow(periodRangeLabel(period),note,"ic-calendar-check.svg",{if(!busy)onEditPeriod(period.id)},
+            RecordRow(periodRangeLabel(period),note,"ic-calendar-check.svg",{if(!busy)onEdit(PRE_RECORD_PERIOD,period.id)},
                 Modifier.testTag("pre-period-${period.id}"))
         }}
-        item("add-period") {Inset {JournalButton("记录本次月经",Modifier.testTag("add-period"),enabled=!busy,onClick=onAddPeriod)}}
+        item("add-period") {Inset {JournalButton("记录本次月经",Modifier.testTag("add-period"),enabled=!busy,
+            onClick={onAdd(PRE_RECORD_PERIOD)})}}
+        item("lh-heading") {Inset {JournalSectionTitle("排卵试纸")}}
+        if(records.loaded && records.lhTests.isEmpty())item("lh-empty") {Inset {JournalCard {
+            Text("还没有试纸记录",style=MaterialTheme.typography.bodyMedium)
+            Text("只保存本人判读结果，不自动识别照片或确认排卵。",style=MaterialTheme.typography.bodySmall,
+                color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }}}
+        items(records.lhTests,key={"lh:"+it.id},contentType={"lh-test"}) {test->Inset {
+            val subtitle="本人判读：${lhResultLabel(test.result)}"+if(test.note.isBlank())"" else " · ${test.note}"
+            RecordRow(displayDateTime(test.localDate,test.localTime),subtitle,"ic-check.svg",
+                {if(!busy)onEdit(PRE_RECORD_LH,test.id)},Modifier.testTag("pre-lh-${test.id}"))
+        }}
+        item("add-lh") {Inset {JournalSecondaryButton("记录排卵试纸",Modifier.testTag("add-lh-test"),enabled=!busy,
+            onClick={onAdd(PRE_RECORD_LH)})}}
+        item("temperature-heading") {Inset {JournalSectionTitle("基础体温")}}
+        if(records.loaded && records.temperatures.isEmpty())item("temperature-empty") {Inset {JournalCard {
+            Text("还没有体温记录",style=MaterialTheme.typography.bodyMedium)
+            Text("同日多次均可保留；未测量不记为 0，趋势只显示实际读数。",style=MaterialTheme.typography.bodySmall,
+                color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }}}
+        if(records.temperatures.isNotEmpty())item("temperature-history") {Inset {
+            RecordRow("基础体温趋势","只按实际读数绘制，不连线缺测日期","ic-activity.svg",onTemperatureHistory)
+        }}
+        items(records.temperatures.take(8),key={"temperature:"+it.id},contentType={"temperature"}) {entry->Inset {
+            val primary=records.primaries.firstOrNull {it.recordId==entry.id}!=null
+            val subtitle="${entry.decimalValue}°C · ${factorSummary(entry.factors)}"+if(primary)" · 当天主记录" else ""
+            RecordRow(displayDateTime(entry.localDate,entry.localTime),subtitle,"ic-activity.svg",
+                {if(!busy)onEdit(PRE_RECORD_TEMPERATURE,entry.id)},Modifier.testTag("pre-temperature-${entry.id}"))
+        }}
+        item("add-temperature") {Inset {JournalSecondaryButton("记录基础体温",Modifier.testTag("add-temperature"),enabled=!busy,
+            onClick={onAdd(PRE_RECORD_TEMPERATURE)})}}
+        item("intimate-heading") {Inset {JournalSectionTitle("同房记录（隐私）")}}
+        if(records.loaded && records.intimates.isEmpty())item("intimate-empty") {Inset {JournalCard {
+            Text("还没有同房记录",style=MaterialTheme.typography.bodyMedium)
+            Text("列表不显示具体时间与备注；提醒和导出遵循敏感记录规则。",style=MaterialTheme.typography.bodySmall,
+                color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }}}
+        items(records.intimates,key={"intimate:"+it.id},contentType={"intimate"}) {entry->Inset {
+            RecordRow("隐私记录","点开查看或更正","ic-lock.svg",{if(!busy)onEdit(PRE_RECORD_INTIMATE,entry.id)},
+                Modifier.testTag("pre-intimate-${entry.id}"))
+        }}
+        item("add-intimate") {Inset {JournalSecondaryButton("记录同房",Modifier.testTag("add-intimate"),enabled=!busy,
+            onClick={onAdd(PRE_RECORD_INTIMATE)})}}
+        item("pregnancy-test-heading") {Inset {JournalSectionTitle("验孕记录")}}
+        if(records.loaded && records.pregnancyTests.isEmpty())item("pregnancy-test-empty") {Inset {JournalCard {
+            Text("还没有验孕记录",style=MaterialTheme.typography.bodyMedium)
+            Text("试纸与血液检测分开记录，不会自动确认怀孕或切换阶段。",style=MaterialTheme.typography.bodySmall,
+                color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }}}
+        items(records.pregnancyTests,key={"pregnancy-test:"+it.id},contentType={"pregnancy-test"}) {test->Inset {
+            val subtitle=pregnancyTestSummary(test)+if(test.note.isBlank())"" else " · ${test.note}"
+            RecordRow(displayDateTime(test.localDate,test.localTime),subtitle,"ic-check.svg",
+                {if(!busy)onEdit(PRE_RECORD_PREGNANCY_TEST,test.id)},Modifier.testTag("pre-pregtest-${test.id}"))
+        }}
+        item("add-pregnancy-test") {Inset {JournalSecondaryButton("记录验孕",Modifier.testTag("add-pregnancy-test"),enabled=!busy,
+            onClick={onAdd(PRE_RECORD_PREGNANCY_TEST)})}}
         item("observation-heading") {Inset {JournalSectionTitle("日常观察")}}
         if(records.loaded && records.observations.isEmpty())item("observation-empty") {Inset {JournalCard {
             Text("还没有日常观察",style=MaterialTheme.typography.bodyMedium)
@@ -72,12 +163,12 @@ internal fun PreconceptionRecordsScreen(profile: PreconceptionProfileEntity,reco
         items(records.observations,key={"observation:"+it.id},contentType={"daily-observation"}) {entry->Inset {
             RecordRow(displayDate(entry.activeDate ?: entry.localDate),observationSummary(entry).let {
                 if(entry.note.isBlank())it else "$it · ${entry.note}"},"ic-notebook.svg",
-                {if(!busy)onEditObservation(entry.id)},Modifier.testTag("pre-observation-${entry.id}"))
+                {if(!busy)onEdit(PRE_RECORD_OBSERVATION,entry.id)},Modifier.testTag("pre-observation-${entry.id}"))
         }}
-        item("add-observation") {Inset {JournalSecondaryButton("记录今天的观察",Modifier.testTag("add-observation"),enabled=!busy,onClick=onAddObservation)}}
+        item("add-observation") {Inset {JournalSecondaryButton("记录今天的观察",Modifier.testTag("add-observation"),enabled=!busy,
+            onClick={onAdd(PRE_RECORD_OBSERVATION)})}}
     }
 }
-
 @Composable
 internal fun MenstrualPeriodEditorScreen(form: PeriodForm,busy: Boolean,update: (PeriodForm)->Unit,
     save: ()->Unit,cancel: ()->Unit) {
@@ -152,4 +243,228 @@ internal fun DailyObservationEditorScreen(form: ObservationForm,busy: Boolean,up
             Modifier.testTag("save-observation"),enabled=!busy && valid,onClick=save)}}
         item("cancel") {Inset {JournalSecondaryButton("取消",Modifier.testTag("cancel-observation"),enabled=!busy,onClick=cancel)}}
     }
+}
+
+@Composable
+internal fun LhTestEditorScreen(form: LhTestForm,busy: Boolean,update: (LhTestForm)->Unit,
+    save: ()->Unit,cancel: ()->Unit) {
+    val timeValid=runCatching {java.time.LocalTime.parse(form.time)}.isSuccess
+    val valid=validDate(form.date) && timeValid && form.result!=null && form.note.trim().length<=4000
+    LazyColumn(Modifier.testTag("lh-editor-list"),contentPadding=PaddingValues(bottom=32.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item("intro") {Inset {Text("首次不预选判读结果；“不确定”也可以保存。照片只作为原始资料，不自动识别。",
+            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+        item("date") {Inset {DateField("检测日期",form.date,{update(form.copy(date=it))},
+            required=true,maxDate=LocalDate.now(),enabled=!busy)}}
+        item("time") {Inset {RecordTimeField(form.time,{update(form.copy(time=it))},"检测时刻",
+            Modifier.testTag("lh-time"),enabled=!busy)}}
+        if(!timeValid)item("time-error") {Inset {JournalError("请填写有效时刻，例如 08:00")}}
+        item("result-title") {Inset {JournalSectionTitle("本人判读结果")}}
+        item("result") {Inset {FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),
+            verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            listOf("NEGATIVE" to "阴性","WEAK_POSITIVE" to "弱阳","POSITIVE" to "阳性",
+                "STRONG_POSITIVE" to "强阳","UNCERTAIN" to "不确定").forEach {(value,label)->
+                JournalTag(form.result==value,{update(form.copy(result=value))},label={Text(label)},enabled=!busy)
+            }
+        }}}
+        item("note") {Inset {JournalField(form.note,{update(form.copy(note=it))},"备注（选填）",
+            Modifier.testTag("lh-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
+        item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存试纸记录" else "保存修改",
+            Modifier.testTag("save-lh-test"),enabled=!busy && valid,onClick=save)}}
+        item("cancel") {Inset {JournalSecondaryButton("取消",Modifier.testTag("cancel-lh-test"),enabled=!busy,onClick=cancel)}}
+    }
+}
+
+private fun validTime(value: String)=runCatching {java.time.LocalTime.parse(value)}.isSuccess
+
+@Composable
+internal fun TemperatureEditorScreen(form: TemperatureForm,busy: Boolean,update: (TemperatureForm)->Unit,
+    save: ()->Unit,cancel: ()->Unit) {
+    val valueOk=form.value.isNotBlank() && runCatching {
+        cn.yunji.journal.domain.PreconceptionRules.decimal(form.value,3,2,true)}.isSuccess
+    val valid=validDate(form.date) && validTime(form.time) && valueOk &&
+        form.note.trim().length<=4000 && form.otherFactor.trim().length<=200
+    fun toggle(factor: String) {
+        val current=form.factors ?: emptySet()
+        val next=if(factor in current)current-factor else current+factor
+        update(form.copy(factors=next.ifEmpty {null}))
+    }
+    LazyColumn(Modifier.testTag("temperature-editor-list"),contentPadding=PaddingValues(bottom=32.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item("intro") {Inset {Text("体温按输入原样保存，最多两位小数；未测量的日期不补 0。",
+            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+        item("date") {Inset {DateField("测量日期",form.date,{update(form.copy(date=it))},
+            required=true,maxDate=LocalDate.now(),enabled=!busy)}}
+        item("time") {Inset {RecordTimeField(form.time,{update(form.copy(time=it))},"测量时刻",
+            Modifier.testTag("temperature-time"),enabled=!busy)}}
+        if(!validTime(form.time))item("time-error") {Inset {JournalError("请填写有效时刻，例如 07:00")}}
+        item("value") {Inset {JournalField(form.value,{update(form.copy(value=it))},"体温（°C）",
+            Modifier.testTag("temperature-value"),enabled=!busy,
+            isError=form.value.isNotBlank() && !valueOk,singleLine=true,
+            placeholder="例如 36.51")}}
+        if(form.value.isNotBlank() && !valueOk)item("value-error") {Inset {JournalError("请输入大于 0 的数值，最多三位整数和两位小数")}}
+        item("factor-title") {Inset {JournalSectionTitle("影响因素（选填）")}}
+        item("factors") {Inset {FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),
+            verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            JournalTag(form.factors!=null && form.factors.isEmpty(),{update(form.copy(factors=emptySet()))},
+                label={Text("无干扰")},enabled=!busy)
+            listOf("SLEEP_LOSS" to "睡眠不足","FEVER" to "发热","OTHER" to "其他").forEach {(value,label)->
+                JournalTag(form.factors?.contains(value)==true,{toggle(value)},label={Text(label)},enabled=!busy)
+            }
+        }}}
+        if(form.factors?.contains("OTHER")==true)item("other-factor") {Inset {JournalField(form.otherFactor,
+            {update(form.copy(otherFactor=it))},"其他干扰说明",Modifier.testTag("temperature-other"),enabled=!busy,
+            isError=form.otherFactor.trim().length>200,singleLine=false,minLines=2)}}
+        item("primary") {Inset {JournalCheckboxRow(form.makePrimary,{update(form.copy(makePrimary=it))},
+            "设为当天趋势主记录（同日只保留一条主记录）",enabled=!busy)}}
+        item("note") {Inset {JournalField(form.note,{update(form.copy(note=it))},"备注（选填）",
+            Modifier.testTag("temperature-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
+        item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存体温记录" else "保存修改",
+            Modifier.testTag("save-temperature"),enabled=!busy && valid,onClick=save)}}
+        item("cancel") {Inset {JournalSecondaryButton("取消",Modifier.testTag("cancel-temperature"),enabled=!busy,onClick=cancel)}}
+    }
+}
+
+@Composable
+internal fun TemperatureTrendScreen(records: PreconceptionRecordsState,busy: Boolean,onAdd: ()->Unit,onEdit: (String)->Unit) {
+    val ordered=records.temperatures.sortedBy {it.measuredAt}
+    val points=ordered.takeLast(20)
+    val primaryIds=records.primaries.map {it.recordId}.toSet()
+    LazyColumn(Modifier.testTag("temperature-trend-list"),contentPadding=PaddingValues(bottom=32.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item("intro") {Inset {Text("圆点只代表实际测量；缺测日期不画点、不补 0，也不代替用户推断趋势含义。",
+            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+        item("chart") {Inset {JournalCard {
+            val axis=MaterialTheme.colorScheme.outline
+            val dot=MaterialTheme.colorScheme.primary
+            val values=points.mapNotNull {it.decimalValue.toDoubleOrNull()}
+            if(points.size<2) {
+                Text("至少两条实际测量后显示趋势点。",style=MaterialTheme.typography.bodyMedium)
+            } else {
+                Canvas(Modifier.fillMaxWidth().height(180.dp)) {
+                    val min=values.min();val max=values.max();val span=(max-min).takeIf {it>1e-6} ?: 1.0
+                    drawLine(axis,Offset(16f,size.height-16f),Offset(size.width-16f,size.height-16f),strokeWidth=1.5f)
+                    drawLine(axis,Offset(16f,16f),Offset(16f,size.height-16f),strokeWidth=1.5f)
+                    points.forEachIndexed {index,entry->
+                        val value=entry.decimalValue.toDoubleOrNull() ?: return@forEachIndexed
+                        val x=16f+(size.width-32f)*(if(points.size==1)0.5f else index/(points.size-1f))
+                        val y=16f+(size.height-32f)*(1f-((value-min)/span).toFloat())
+                        drawCircle(dot,5.dp.toPx(),Offset(x,y))
+                    }
+                }
+                Text("最近一次：${points.last().decimalValue}°C · ${displayDateTime(points.last().localDate,points.last().localTime)}",
+                    style=MaterialTheme.typography.bodySmall)
+            }
+        }}}
+        items(ordered.reversed(),key={"trend:"+it.id},contentType={"trend-temperature"}) {entry->Inset {
+            val subtitle="${entry.decimalValue}°C · ${factorSummary(entry.factors)}"+
+                if(entry.id in primaryIds)" · 当天主记录" else ""
+            RecordRow(displayDateTime(entry.localDate,entry.localTime),subtitle,"ic-activity.svg",
+                {if(!busy)onEdit(entry.id)},Modifier.testTag("trend-temperature-${entry.id}"))
+        }}
+        item("add") {Inset {JournalButton("记录基础体温",Modifier.testTag("trend-add-temperature"),enabled=!busy,onClick=onAdd)}}
+    }
+}
+
+@Composable
+internal fun IntimateEditorScreen(form: IntimateForm,busy: Boolean,update: (IntimateForm)->Unit,
+    save: ()->Unit,cancel: ()->Unit) {
+    val timeOk=form.time.isBlank() || validTime(form.time)
+    val valid=validDate(form.date) && timeOk && form.note.trim().length<=4000
+    LazyColumn(Modifier.testTag("intimate-editor-list"),contentPadding=PaddingValues(bottom=32.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item("intro") {Inset {Text("时刻可以留空表示未记录；列表与通知不展示具体时间与备注。",
+            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+        item("date") {Inset {DateField("日期",form.date,{update(form.copy(date=it))},
+            required=true,maxDate=LocalDate.now(),enabled=!busy)}}
+        item("time") {Inset {RecordTimeField(form.time,{update(form.copy(time=it))},"时刻（选填）",
+            Modifier.testTag("intimate-time"),enabled=!busy)}}
+        if(!timeOk)item("time-error") {Inset {JournalError("请填写有效时刻，例如 21:30")}}
+        if(form.time.isNotBlank())item("clear-time") {Inset {JournalTextAction("清除时刻",enabled=!busy,
+            onClick={update(form.copy(time=""))})}}
+        item("privacy") {Inset {JournalCard(soft=true) {
+            Text("隐私记录",style=MaterialTheme.typography.titleMedium)
+            Text("这是敏感记录：不进入默认提醒明细；导出时默认不选中，需要明确选择才会导出。",
+                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }}}
+        item("note") {Inset {JournalField(form.note,{update(form.copy(note=it))},"备注（选填）",
+            Modifier.testTag("intimate-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
+        item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存记录" else "保存修改",
+            Modifier.testTag("save-intimate"),enabled=!busy && valid,onClick=save)}}
+        item("cancel") {Inset {JournalSecondaryButton("取消",Modifier.testTag("cancel-intimate"),enabled=!busy,onClick=cancel)}}
+    }
+}
+
+@Composable
+internal fun PregnancyTestEditorScreen(form: PregnancyTestForm,busy: Boolean,update: (PregnancyTestForm)->Unit,
+    save: ()->Unit,cancel: ()->Unit) {
+    var pendingMethod by remember {mutableStateOf<String?>(null)}
+    val strip=form.method=="STRIP"
+    val valueOk=form.value.isNotBlank() && runCatching {
+        cn.yunji.journal.domain.PreconceptionRules.labValue(form.value,form.comparator)}.isSuccess
+    val valid=validDate(form.date) && validTime(form.time) && form.note.trim().length<=4000 && if(strip)
+        form.result!=null else (form.metric.isNotBlank() && form.unit.isNotBlank() && valueOk &&
+            form.metric.length<=100 && form.unit.length<=40 && form.referenceRange.length<=1000)
+    val hasConflictInput=if(strip) form.result!=null || form.note.isNotBlank()
+        else form.metric.isNotBlank() || form.value.isNotBlank() || form.unit.isNotBlank() || form.note.isNotBlank()
+    fun switchMethod(target: String) {
+        if(target==form.method)return
+        if(hasConflictInput)pendingMethod=target
+        else update(form.copy(method=target,result=null,metric="",comparator="EQ",value="",unit="",referenceRange=""))
+    }
+    LazyColumn(Modifier.testTag("pregnancy-test-editor-list"),contentPadding=PaddingValues(bottom=32.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item("method") {Inset {FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),
+            verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            JournalTag(strip,{switchMethod("STRIP")},label={Text("试纸")},enabled=!busy)
+            JournalTag(!strip,{switchMethod("BLOOD")},label={Text("血液检测")},enabled=!busy)
+        }}}
+        item("date") {Inset {DateField("检测日期",form.date,{update(form.copy(date=it))},
+            required=true,maxDate=LocalDate.now(),enabled=!busy)}}
+        item("time") {Inset {RecordTimeField(form.time,{update(form.copy(time=it))},"检测时刻",
+            Modifier.testTag("pregnancy-test-time"),enabled=!busy)}}
+        if(!validTime(form.time))item("time-error") {Inset {JournalError("请填写有效时刻，例如 08:00")}}
+        if(strip) {
+            item("result-title") {Inset {JournalSectionTitle("本人记录的结果")}}
+            item("result") {Inset {FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),
+                verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                listOf("NEGATIVE" to "阴性","POSITIVE" to "阳性","UNCERTAIN" to "不确定").forEach {(value,label)->
+                    JournalTag(form.result==value,{update(form.copy(result=value))},label={Text(label)},enabled=!busy)
+                }
+            }}}
+            item("strip-note") {Inset {Text("“不确定”同样可以保存；单条结果不会自动确认怀孕或切换阶段。",
+                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+        } else {
+            item("metric") {Inset {JournalField(form.metric,{update(form.copy(metric=it))},"指标名称",
+                Modifier.testTag("pregnancy-test-metric"),enabled=!busy,isError=form.metric.length>100)}}
+            item("comparator-title") {Inset {JournalSectionTitle("报告比较符号（选填）")}}
+            item("comparator") {Inset {FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),
+                verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                listOf("EQ" to "=","LT" to "<","LE" to "≤","GT" to ">","GE" to "≥").forEach {(value,label)->
+                    JournalTag(form.comparator==value,{update(form.copy(comparator=value))},label={Text(label)},enabled=!busy)
+                }
+            }}}
+            item("value") {Inset {JournalField(form.value,{update(form.copy(value=it))},"报告数值",
+                Modifier.testTag("pregnancy-test-value"),enabled=!busy,isError=form.value.isNotBlank() && !valueOk,
+                placeholder="例如 25.4")}}
+            if(form.value.isNotBlank() && !valueOk)item("value-error") {Inset {JournalError("请输入报告中的有效数值，保留原始精度")}}
+            item("unit") {Inset {JournalField(form.unit,{update(form.copy(unit=it))},"单位",
+                Modifier.testTag("pregnancy-test-unit"),enabled=!busy,isError=form.unit.length>40)}}
+            item("reference") {Inset {JournalField(form.referenceRange,{update(form.copy(referenceRange=it))},
+                "参考范围原文（选填）",Modifier.testTag("pregnancy-test-reference"),enabled=!busy,
+                isError=form.referenceRange.length>1000,singleLine=false,minLines=2)}}
+            item("blood-note") {Inset {Text("不自动判断正常/异常或是否怀孕；不同单位不对齐比较。",
+                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+        }
+        item("note") {Inset {JournalField(form.note,{update(form.copy(note=it))},"备注（选填）",
+            Modifier.testTag("pregnancy-test-note"),enabled=!busy,isError=form.note.trim().length>4000,singleLine=false,minLines=3)}}
+        item("save") {Inset {JournalButton(if(busy)"正在保存…" else if(form.id==null)"保存验孕记录" else "保存修改",
+            Modifier.testTag("save-pregnancy-test"),enabled=!busy && valid,onClick=save)}}
+        item("cancel") {Inset {JournalSecondaryButton("取消",Modifier.testTag("cancel-pregnancy-test"),enabled=!busy,onClick=cancel)}}
+    }
+    if(pendingMethod!=null)AlertDialog(onDismissRequest={pendingMethod=null},title={Text("切换检验方式？")},
+        text={Text("切换后需要重新填写对应字段；当前方式已填写的内容不会保存。")},
+        confirmButton={TextButton({val target=requireNotNull(pendingMethod);pendingMethod=null
+            update(form.copy(method=target,result=null,metric="",comparator="EQ",value="",unit="",referenceRange=""))}) {Text("切换")}},
+        dismissButton={TextButton({pendingMethod=null}) {Text("保留当前方式")}})
 }
