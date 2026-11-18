@@ -29,6 +29,7 @@ import androidx.navigation3.ui.NavDisplay
 import cn.yunji.journal.BuildConfig
 import cn.yunji.journal.core.designsystem.*
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
 @Serializable data object TodayRoute : NavKey
@@ -47,6 +48,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class PreconceptionLhTestEditorRoute(val id: String?=null): NavKey
 @Serializable data class PreconceptionTemperatureEditorRoute(val id: String?=null): NavKey
 @Serializable data object PreconceptionTemperatureHistoryRoute : NavKey
+@Serializable data object PreconceptionCalendarRoute : NavKey
 @Serializable data class PreconceptionIntimateEditorRoute(val id: String?=null): NavKey
 @Serializable data class PreconceptionPregnancyTestEditorRoute(val id: String?=null): NavKey
 @Serializable data object PregnancyManagerRoute : NavKey
@@ -131,6 +133,24 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
         if (busy || preparing || stack.lastOrNull() == key || !acceptNavigation("tab" to key)) return
         stack.clear(); stack.add(key)
     }
+    // One record-kind router shared by the preconception home and records pages.
+    val addPreRecord: (String)->Unit = {kind->when(kind) {
+        PRE_RECORD_PERIOD->push(PreconceptionPeriodEditorRoute())
+        PRE_RECORD_OBSERVATION->push(PreconceptionObservationEditorRoute())
+        PRE_RECORD_LH->push(PreconceptionLhTestEditorRoute())
+        PRE_RECORD_TEMPERATURE->push(PreconceptionTemperatureEditorRoute())
+        PRE_RECORD_INTIMATE->push(PreconceptionIntimateEditorRoute())
+        PRE_RECORD_PREGNANCY_TEST->push(PreconceptionPregnancyTestEditorRoute())
+        else->Unit }}
+    val editPreRecord: (String,String)->Unit = {kind,id->when(kind) {
+        PRE_RECORD_PERIOD->push(PreconceptionPeriodEditorRoute(id))
+        PRE_RECORD_OBSERVATION->push(PreconceptionObservationEditorRoute(id))
+        PRE_RECORD_LH->push(PreconceptionLhTestEditorRoute(id))
+        PRE_RECORD_TEMPERATURE->push(PreconceptionTemperatureEditorRoute(id))
+        PRE_RECORD_INTIMATE->push(PreconceptionIntimateEditorRoute(id))
+        PRE_RECORD_PREGNANCY_TEST->push(PreconceptionPregnancyTestEditorRoute(id))
+        else->Unit }}
+
     val lifecycle = LocalLifecycleOwner.current
     DisposableEffect(lifecycle, model) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) model.flushDraft() }
@@ -188,8 +208,12 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 entry<TodayRoute>(metadata = mapOf("root" to true)) {
                     tabsState.SaveableStateProvider("today:"+state.activeOwnerId) {
                         JournalPage(root = TodayRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
-                            if(state.activePreconception!=null)PreconceptionOverviewScreen(state.activePreconception!!,
-                                {push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))},{push(CareProfilesRoute)})
+                            if(state.activePreconception!=null) {
+                                val records by model.preconceptionRecords.collectAsStateWithLifecycle()
+                                PreconceptionHomeScreen(state.activePreconception!!,records,state.visits,LocalDate.now(),busy,
+                                    addPreRecord,editPreRecord,{switchTab(RecordsRoute)},{push(PreconceptionCalendarRoute)},{switchTab(VisitsRoute)},
+                                    {push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))},{push(CareProfilesRoute)})
+                            }
                             else if(!state.activePreconceptionId.isNullOrBlank()) {
                                 if(busy)JournalLoading() else Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                                     JournalError("当前档案暂不可用，请选择其他档案")
@@ -378,6 +402,14 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                         if(ready && model.hasTemperatureEditor(route.id))TemperatureEditorScreen(form,busy,
                         model::updateTemperature,model::saveTemperature,{pop()},form.id,form.expectedRevision,{revision->model.deletePreconceptionRecord(PRE_RECORD_TEMPERATURE,requireNotNull(form.id),revision)},attach={form.id?.let {id->PreconceptionAttachmentSection(PRE_RECORD_TEMPERATURE,id,model,busy)}})
                         else JournalLoading(text="正在准备…")
+                    }
+                }
+                entry<PreconceptionCalendarRoute> {
+                    val records by model.preconceptionRecords.collectAsStateWithLifecycle()
+                    JournalPage(title="实录日历",subtitle=state.activePreconception?.title,back={pop()}) {
+                        val profile=state.activePreconception
+                        if(profile==null)JournalError("请先选择备孕档案")
+                        else PreconceptionCalendarScreen(profile,records,busy,editPreRecord,{switchTab(RecordsRoute)})
                     }
                 }
                 entry<PreconceptionTemperatureHistoryRoute> {

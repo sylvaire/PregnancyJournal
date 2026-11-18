@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-11-19T00:34:09.0495946+08:00",
+  "files": [
+    {
+      "path": "device-result.txt",
+      "bytes": 90,
+      "sha256": "e27fe9c1297049889f43abe913975b05f22a42e4a33da4157dcfb19bc0b4da43"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "e15b1726d07e568d5c3df9e3f0ab16c5e75ab755c650470e5d5c68315c39f5d7"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 657,
+      "sha256": "dbf6ae70250667d76a4e184d7018552d6813fa8c812b258625cd9c07d2e014de"
+    },
+    {
+      "path": "screens/01-calendar-marks.png",
+      "bytes": 171055,
+      "sha256": "188f2ba543b5e0fb198a1281ffede4f0457db0de64af4c9dc8d64a8e38c33aed"
+    },
+    {
+      "path": "screens/02-calendar-next-month.png",
+      "bytes": 159038,
+      "sha256": "5027c24037a815bac5ec3268ff2ca338d5392f63e4d3cfccc370e22c1cdc5617"
+    },
+    {
+      "path": "screens/03-calendar-filter.png",
+      "bytes": 152899,
+      "sha256": "ea27a2ad92d77a9c0a884873c5c42720d5a58b468623a3270ff623aea8ff4b76"
+    },
+    {
+      "path": "screens/04-calendar-intimate-hidden.png",
+      "bytes": 148455,
+      "sha256": "535cf052404d650beed87a1d147edc102c2805ff4673f06b8618cf0780e1d2ac"
+    }
+  ]
+}

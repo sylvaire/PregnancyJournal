@@ -27,6 +27,17 @@ class PreconceptionRulesTest {
         assertTrue(Rules.overlaps(first,null,first.plusMonths(1),null))
         Rules.period(first,null);fails {Rules.period(fifth,first)}
     }
+    @Test fun cycleDayAndLengthComeOnlyFromActualStarts() {
+        val start=LocalDate.of(2026,11,1)
+        assertEquals(1,Rules.cycleDay(start,start))
+        assertEquals(18,Rules.cycleDay(start,start.plusDays(17)))
+        // A date before the record has no day number; there is no negative or predicted day.
+        assertNull(Rules.cycleDay(start,start.minusDays(1)))
+        // Length needs two adjacent actual starts; a single record cannot produce one.
+        assertNull(Rules.cycleLength(null,start))
+        assertEquals(28,Rules.cycleLength(LocalDate.of(2026,10,4),start))
+        assertNull(Rules.cycleLength(start,start))
+    }
     @Test fun missingObservationsAreNotNegativeObservations() {
         fails {Rules.observation(null,null,null,"")}
         Rules.observation(null,"NONE",null,"")

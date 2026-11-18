@@ -27,6 +27,18 @@ object PreconceptionRules {
     fun period(start: LocalDate,end: LocalDate?) {
         require(end==null || !end.isBefore(start)) {"结束日期不能早于开始日期"}
     }
+    /**
+     * Cycle day counted only from an actual recorded start; there is no day number before the first record
+     * and no future period/ovulation prediction anywhere in this feature.
+     */
+    fun cycleDay(start: LocalDate,today: LocalDate): Int? =
+        if(today.isBefore(start)) null else java.time.temporal.ChronoUnit.DAYS.between(start,today).toInt()+1
+    /** Length between two adjacent actual starts; null when either record is missing. */
+    fun cycleLength(previousStart: LocalDate?,start: LocalDate): Int? {
+        if(previousStart==null) return null
+        val days=java.time.temporal.ChronoUnit.DAYS.between(previousStart,start).toInt()
+        return days.takeIf {it>0}
+    }
     fun overlaps(start: LocalDate,end: LocalDate?,otherStart: LocalDate,otherEnd: LocalDate?): Boolean =
         !start.isAfter(otherEnd ?: LocalDate.MAX) && !otherStart.isAfter(end ?: LocalDate.MAX)
 

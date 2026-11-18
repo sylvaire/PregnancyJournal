@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-11-19T00:34:09.0268462+08:00",
+  "files": [
+    {
+      "path": "device-result.txt",
+      "bytes": 86,
+      "sha256": "3029e8a1a094e2fcf312314a5c46afac450c57b3c451b62840b320fb19a0fcd0"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "e15b1726d07e568d5c3df9e3f0ab16c5e75ab755c650470e5d5c68315c39f5d7"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 657,
+      "sha256": "dbf6ae70250667d76a4e184d7018552d6813fa8c812b258625cd9c07d2e014de"
+    },
+    {
+      "path": "screens/01-home-empty.png",
+      "bytes": 203247,
+      "sha256": "03239ab2e1748d0dd9b3622a004aabffca288574ac4958e127f052eac524dbd3"
+    },
+    {
+      "path": "screens/02-home-cycle.png",
+      "bytes": 219298,
+      "sha256": "6f2256107fbbc646bdc1d1535c38b7bdfd3411b785f4bdbfc3ea9c1d2da6e57a"
+    },
+    {
+      "path": "screens/03-home-intimate-hidden.png",
+      "bytes": 194195,
+      "sha256": "19c194d9a223d67d1cadf32e62b38d5e8dcd9f43973e4d686fb465427a342a95"
+    }
+  ]
+}
