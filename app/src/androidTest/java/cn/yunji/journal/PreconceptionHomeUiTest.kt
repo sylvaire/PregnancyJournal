@@ -49,7 +49,11 @@ class PreconceptionHomeUiTest {
         ui.setContent {PregnancyTheme {key(current.value){JournalApp(current.value)}}}
         ui.waitUntil(10_000) {ui.onAllNodesWithTag("welcome-list").fetchSemanticsNodes().isNotEmpty()}
     }
-    @After fun close() {model.viewModelScope.cancel();db.close();listOf("","-wal","-shm").forEach {File(file.path+it).delete()}}
+    @After fun close() {
+        model.viewModelScope.cancel()
+        // Let cancelled flow collectors finish before the encrypted database is closed.
+        runBlocking {kotlinx.coroutines.delay(100)}
+        db.close();listOf("","-wal","-shm").forEach {File(file.path+it).delete()}}
 
     private fun waitTag(tag: String){ui.waitUntil(10_000){ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()};ui.waitForIdle()}
     private fun settle(){ui.waitForIdle();ui.mainClock.advanceTimeBy(450);ui.waitForIdle()}
@@ -135,7 +139,9 @@ class PreconceptionHomeUiTest {
         }
         openHome()
         ui.onNodeWithTag("preconception-home-list").performScrollToNode(hasTestTag("home-next-visit"))
-        ui.onNodeWithTag("home-next-visit").performClick();settle();waitTag("preconception-visits-overview")
-        ui.onNodeWithText("孕前咨询",substring=true).assertExists()
+        ui.onNodeWithTag("home-next-visit").performClick();settle();waitTag("preconception-visits-list")
+        // The intro sentence also mentions 孕前咨询, so assert the seeded row tag and its hospital.
+        ui.onNodeWithTag("pre-visit-pre-visit").assertExists()
+        ui.onNodeWithText("合成医院",substring=true).assertExists()
     }
 }

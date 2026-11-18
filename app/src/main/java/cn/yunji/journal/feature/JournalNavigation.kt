@@ -49,6 +49,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class PreconceptionTemperatureEditorRoute(val id: String?=null): NavKey
 @Serializable data object PreconceptionTemperatureHistoryRoute : NavKey
 @Serializable data object PreconceptionCalendarRoute : NavKey
+@Serializable data class PreconceptionVisitDetailRoute(val id: String) : NavKey
 @Serializable data class PreconceptionIntimateEditorRoute(val id: String?=null): NavKey
 @Serializable data class PreconceptionPregnancyTestEditorRoute(val id: String?=null): NavKey
 @Serializable data object PregnancyManagerRoute : NavKey
@@ -162,6 +163,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
             when (event) {
                 JournalEvent.Saved -> { pop(force = true); launch { snackbar.showSnackbar("已保存到本机") } }
                 is JournalEvent.Deleted -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
+                is JournalEvent.FollowUpScheduled -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
                 is JournalEvent.Error -> launch { snackbar.showSnackbar(event.message) }
                 is JournalEvent.Notice -> launch { snackbar.showSnackbar(event.message) }
                 is JournalEvent.RootRemoved -> {
@@ -232,7 +234,11 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 entry<VisitsRoute>(metadata = mapOf("root" to true)) {
                     tabsState.SaveableStateProvider("visits:"+state.activeOwnerId) {
                         JournalPage(root = VisitsRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
-                            if(state.activePreconception!=null)PreconceptionVisitsOverview(state.activePreconception!!,state.visits)
+                            if(state.activePreconception!=null) {
+                                val profile=state.activePreconception!!
+                                PreconceptionVisitsScreen(profile,state.visits,busy,
+                                    {push(VisitEditorRoute(profile.id))},{push(PreconceptionVisitDetailRoute(it))})
+                            }
                             else VisitsScreen(state, { state.active?.let { push(VisitEditorRoute(it.id)) } }, { push(VisitDetailRoute(it)) })
                         }
                     }
@@ -404,6 +410,20 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                         else JournalLoading(text="正在准备…")
                     }
                 }
+                entry<PreconceptionVisitDetailRoute> {route->
+                    JournalPage(title="就诊详情",back={pop()}) {
+                        val visit=state.visits.firstOrNull {it.id==route.id}
+                        PreconceptionVisitDetailScreen(visit,busy,
+                            {visit?.let {push(VisitEditorRoute(it.pregnancyId,it.id))}},
+                            {visit?.let {push(VisitRecordRoute(it.pregnancyId,it.id))}},
+                            {push(VisitDocumentsRoute(route.id))},
+                            {cancelled->model.cancelVisit(route.id,cancelled)},
+                            {date,items,hospital->
+                                val owner=visit?.pregnancyId ?: state.activeOwnerId
+                                if(owner!=null)model.schedulePreconceptionFollowUp(owner,date,items,hospital)
+                            })
+                    }
+                }
                 entry<PreconceptionCalendarRoute> {
                     val records by model.preconceptionRecords.collectAsStateWithLifecycle()
                     JournalPage(title="实录日历",subtitle=state.activePreconception?.title,back={pop()}) {
@@ -460,7 +480,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     LaunchedEffect(key) { if (!model.hasVisitEditor(key.id, key.pregnancyId)) model.editVisit(key.id, key.pregnancyId) }
                     val form by model.visitForm.collectAsStateWithLifecycle()
                     val ready by model.formReady.collectAsStateWithLifecycle()
-                    JournalPage(title = if (key.id == null) "新建产检预约" else "修改产检预约", back = { pop() }) {
+                    JournalPage(title = if (key.id == null) (if(state.activePreconception!=null)"记录就诊或预约" else "新建产检预约") else (if(state.activePreconception!=null)"修改就诊预约" else "修改产检预约"), back = { pop() }) {
                         if (ready) VisitEditor(form, busy, model::updateVisit, model::saveVisit) else JournalLoading(text = "正在准备…")
                     }
                 }

@@ -134,14 +134,15 @@ class DocumentImporter constructor(
             require(db.preconceptionDao().profile(recordOwner)?.let {it.deletedAt==null}==true) {"请先恢复所属备孕档案"}
             return
         }
-        val pregnancyId=if(visitId!=null) {
-            val visit=requireNotNull(dao.visit(visitId)) {"产检已不存在"}
-            require(allowDeletedVisit || visit.deletedAt==null) {"产检已删除"};visit.pregnancyId
+        val ownerId=if(visitId!=null) {
+            val visit=requireNotNull(dao.visit(visitId)) {"就诊记录已不存在"}
+            require(allowDeletedVisit || visit.deletedAt==null) {"就诊记录已删除"};visit.pregnancyId
         } else {
             val drug=requireNotNull(dao.medication(requireNotNull(medicationId))) {"药品已不存在"}
             require(drug.deletedAt==null) {"请先恢复所属药品"};drug.pregnancyId
         }
-        require(dao.pregnancy(pregnancyId)?.let {it.deletedAt==null}==true) {"请先恢复所属孕期"}
+        // The owning care root may be a pregnancy or a preconception archive.
+        db.requireActiveCareRoot(ownerId)
     }
 
     /** Links are ordered per record so a re-import appends instead of overwriting the visible order. */

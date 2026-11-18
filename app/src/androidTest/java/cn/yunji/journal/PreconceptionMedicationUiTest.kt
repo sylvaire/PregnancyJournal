@@ -49,7 +49,11 @@ class PreconceptionMedicationUiTest {
         ui.setContent {PregnancyTheme {key(current.value){JournalApp(current.value)}}}
         ui.waitUntil(10_000) {ui.onAllNodesWithTag("welcome-list").fetchSemanticsNodes().isNotEmpty()}
     }
-    @After fun close() {model.viewModelScope.cancel();db.close();listOf("","-wal","-shm").forEach {File(file.path+it).delete()}}
+    @After fun close() {
+        model.viewModelScope.cancel()
+        // Let cancelled flow collectors finish before the encrypted database is closed.
+        runBlocking {kotlinx.coroutines.delay(100)}
+        db.close();listOf("","-wal","-shm").forEach {File(file.path+it).delete()}}
 
     private fun waitTag(tag: String){ui.waitUntil(10_000){ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()};ui.waitForIdle()}
     private fun settle(){ui.waitForIdle();ui.mainClock.advanceTimeBy(450);ui.waitForIdle()}

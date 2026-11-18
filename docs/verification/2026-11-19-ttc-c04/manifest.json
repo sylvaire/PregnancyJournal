@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-11-19T02:02:43.4312564+08:00",
+  "files": [
+    {
+      "path": "device-visit-data.txt",
+      "bytes": 84,
+      "sha256": "aeb5a1f70f76926a414a9dca51f2e0e8cbedb4eee9e05afb3c4d93e635bbeaf6"
+    },
+    {
+      "path": "device-visit-regression.txt",
+      "bytes": 313,
+      "sha256": "7b090b58dee91836cffcbbbe641c107e17738f0768806165089863232298addb"
+    },
+    {
+      "path": "device-visit-ui.txt",
+      "bytes": 86,
+      "sha256": "33277876a95501a7f4dbc6096ea2c66645f2f556c5738e5549de32cf1273ab47"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "909f8fbf5fa86f5fc9ca7e82f6e16ba9fa528a964f23838ee71b18f141fdb7ac"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 852,
+      "sha256": "f22b153dfe0169593359a7af4a9157d5d37d948d43fb351b79b5fc8abd21ae76"
+    },
+    {
+      "path": "screens/01-new-visit.png",
+      "bytes": 138190,
+      "sha256": "448820505cac2d9ef647af5669b296bb6fa9f476e6e5caf233439145f2897e78"
+    },
+    {
+      "path": "screens/02-visit-detail.png",
+      "bytes": 122008,
+      "sha256": "e8df029c92a62102455a633b0e899eca174fa873ddc07ee1c49cb312bbc4f1f7"
+    },
+    {
+      "path": "screens/03-visit-completed.png",
+      "bytes": 123007,
+      "sha256": "bec61e3e36605436e6f1b11fbbc543aa7101a1e5d4e4014381dbb88964ec643d"
+    },
+    {
+      "path": "screens/04-visit-detail.png",
+      "bytes": 121901,
+      "sha256": "cd06970944e879739a31748d27e762d952bb2c27cedcc2721235cf1a518e79be"
+    }
+  ]
+}

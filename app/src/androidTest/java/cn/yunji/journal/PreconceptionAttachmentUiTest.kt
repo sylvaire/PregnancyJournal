@@ -90,7 +90,9 @@ class PreconceptionAttachmentUiTest {
         }
         val attachmentId=runBlocking {db.journalDao().allAttachments().single().id}
         ui.waitUntil(10_000){model.state.value.activePreconception?.id==owner}
-        ui.onNodeWithText("记录",substring=false).performClick();settle();waitTag("preconception-records-list")
+        ui.onNodeWithText("记录",substring=false).performClick();settle()
+        ui.waitUntil(10_000){model.preconceptionRecords.value.lhTests.any {it.id==record}}
+        waitTag("preconception-records-list")
         ui.onNodeWithTag("preconception-records-list").performScrollToNode(hasTestTag("pre-lh-$record"))
         ui.onNodeWithTag("pre-lh-$record").performClick();waitTag("lh-editor-list")
         ui.onNodeWithTag("lh-editor-list").performScrollToNode(hasTestTag("record-attachment-$attachmentId"))

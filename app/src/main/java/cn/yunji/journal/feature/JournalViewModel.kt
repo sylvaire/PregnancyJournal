@@ -111,6 +111,7 @@ sealed interface JournalEvent {
     data class Error(val message: String) : JournalEvent
     data class Notice(val message: String) : JournalEvent
     data class Deleted(val message: String) : JournalEvent
+    data class FollowUpScheduled(val message: String) : JournalEvent
     data class DocumentRemoved(val id: String?, val message: String) : JournalEvent
     data class RootRemoved(val batch: String, val kind: String, val rootId: String) : JournalEvent
 }
@@ -900,6 +901,13 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
             f.actualTime.takeIf(String::isNotBlank)?.let(LocalTime::parse), f.actualHospital, f.actualResult)
         editing = null
         channel.send(JournalEvent.Saved)
+    }
+
+    /** Follow-up keeps the same item and hospital but creates a new scheduled visit the user can edit. */
+    fun schedulePreconceptionFollowUp(ownerId: String,date: LocalDate,items: String,hospital: String)=action {
+        repository.saveVisit(null,ownerId,date,null,hospital,items,"")
+        // A dedicated event lets the caller pop back to the visit list even while the save is still busy.
+        channel.send(JournalEvent.FollowUpScheduled("已安排复查，可在待就诊中修改日期"))
     }
 
     fun cancelVisit(id: String, cancelled: Boolean) = action { repository.setVisitCancelled(id, cancelled) }

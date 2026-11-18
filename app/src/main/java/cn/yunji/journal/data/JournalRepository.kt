@@ -90,8 +90,9 @@ class JournalRepository constructor(private val db: JournalDatabase, private val
 
     suspend fun saveVisit(id: String?, pregnancyId: String, date: LocalDate, time: LocalTime?, hospital: String, items: String, preparation: String): String =
         db.journalWrite {
-            val pregnancy = requireNotNull(dao.pregnancy(pregnancyId)) { "请先创建孕期档案" }
-            require(pregnancy.deletedAt == null)
+            // Visits are owned by a care root: pregnancy keeps pregnancy-age snapshots, preconception stays date-only.
+            db.requireActiveCareRoot(pregnancyId)
+            val pregnancy = dao.pregnancy(pregnancyId)?.takeIf {it.deletedAt==null}
             require(hospital.length <= 120 && items.length <= 10_000 && preparation.length <= 10_000)
             val old = id?.let { dao.visit(it) }
             require(id == null || old != null)
@@ -102,8 +103,12 @@ class JournalRepository constructor(private val db: JournalDatabase, private val
             val entity = VisitEntity(id = old?.id ?: UUID.randomUUID().toString(), pregnancyId = pregnancyId,
                 scheduledDate = date.toString(), scheduledTime = time?.toString(), zoneId = ZoneId.systemDefault().id,
                 hospital = hospital.trim(), items = items, preparation = preparation,
-                gestationalDays = if (old != null) old.gestationalDays else PregnancyRules.age(date, pregnancy.lmpDate?.let(LocalDate::parse), pregnancy.confirmedEdd?.let(LocalDate::parse))?.days,
-                dateRevisionId = if (old != null) old.dateRevisionId else dao.latestDateRevision(pregnancyId)?.id,
+                gestationalDays = when {
+                    pregnancy==null -> null
+                    old != null -> old.gestationalDays
+                    else -> PregnancyRules.age(date, pregnancy.lmpDate?.let(LocalDate::parse), pregnancy.confirmedEdd?.let(LocalDate::parse))?.days
+                },
+                dateRevisionId = if (old != null) old.dateRevisionId else pregnancy?.let {dao.latestDateRevision(pregnancyId)?.id},
                 createdAt = old?.createdAt ?: now, updatedAt = now, revision = (old?.revision ?: 0) + 1,
                 status = old?.status ?: "SCHEDULED", actualDate = old?.actualDate, advice = old?.advice.orEmpty(),
                 actualTime = old?.actualTime, actualHospital = old?.actualHospital, actualResult = old?.actualResult,
@@ -119,7 +124,7 @@ class JournalRepository constructor(private val db: JournalDatabase, private val
         actualTime: LocalTime? = null, actualHospital: String = "", actualResult: String = "") = db.journalWrite {
         val old = requireNotNull(dao.visit(id))
         require(old.deletedAt == null && old.status != "CANCELLED") { "已取消或删除的预约不能记录就诊" }
-        require(dao.pregnancy(old.pregnancyId)?.deletedAt == null)
+        db.requireActiveCareRoot(old.pregnancyId)
         require(!actualDate.isAfter(LocalDate.now(clock))) { "实际就诊日期不能晚于今天" }
         require(advice.length <= 10_000 && actualHospital.length <= 120 && actualResult.length <= 10_000)
         val updated = old.copy(status = "COMPLETED", actualDate = actualDate.toString(), advice = advice,
@@ -135,7 +140,7 @@ class JournalRepository constructor(private val db: JournalDatabase, private val
     suspend fun setVisitCancelled(id: String, cancelled: Boolean): Unit = db.journalWrite {
         val old = requireNotNull(dao.visit(id)) { "预约不存在" }
         require(old.deletedAt == null)
-        require(dao.pregnancy(old.pregnancyId)?.deletedAt == null)
+        db.requireActiveCareRoot(old.pregnancyId)
         require(old.status != "COMPLETED") { "已完成的就诊不能取消预约" }
         val status = if (cancelled) "CANCELLED" else "SCHEDULED"
         if (old.status == status) return@journalWrite
@@ -148,7 +153,7 @@ class JournalRepository constructor(private val db: JournalDatabase, private val
     suspend fun setVisitReminder(id: String, date: String, time: String): Unit = db.journalWrite {
         val old = requireNotNull(dao.visit(id)) { "预约不存在" }
         require(old.deletedAt == null && old.status == "SCHEDULED") { "只有待进行的预约可以设置提醒" }
-        require(dao.pregnancy(old.pregnancyId)?.let { it.deletedAt == null } == true) { "请先恢复所属孕期" }
+        db.requireActiveCareRoot(old.pregnancyId)
         val reminderDate = runCatching { LocalDate.parse(date) }.getOrElse { throw IllegalArgumentException("请选择有效的提醒日期") }
         val reminderTime = runCatching { LocalTime.parse(time) }.getOrElse { throw IllegalArgumentException("请填写24小时制提醒时间，例如08:30") }
         val zone = ZoneId.systemDefault()

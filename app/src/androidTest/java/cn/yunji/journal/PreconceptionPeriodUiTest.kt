@@ -56,7 +56,11 @@ class PreconceptionPeriodUiTest {
         ui.setContent {PregnancyTheme {key(current.value){JournalApp(current.value)}}}
         ui.waitUntil(10_000) {ui.onAllNodesWithTag("welcome-list").fetchSemanticsNodes().isNotEmpty()}
     }
-    @After fun close() {model.viewModelScope.cancel();db.close();listOf("","-wal","-shm").forEach {File(file.path+it).delete()}}
+    @After fun close() {
+        model.viewModelScope.cancel()
+        // Let cancelled flow collectors finish before the encrypted database is closed.
+        runBlocking {kotlinx.coroutines.delay(100)}
+        db.close();listOf("","-wal","-shm").forEach {File(file.path+it).delete()}}
 
     private fun waitTag(tag: String){ui.waitUntil(10_000){ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()};ui.waitForIdle()}
     private fun settle(){ui.waitForIdle();ui.mainClock.advanceTimeBy(450);ui.waitForIdle()}
@@ -66,7 +70,9 @@ class PreconceptionPeriodUiTest {
     }
     private fun openRecords() {
         ui.waitUntil(10_000){model.state.value.activePreconception!=null}
-        ui.onNodeWithText("记录",substring=false).performClick();settle();waitTag("preconception-records-list")
+        ui.onNodeWithText("记录",substring=false).performClick();settle()
+        ui.waitUntil(10_000){model.preconceptionRecords.value.loaded}
+        waitTag("preconception-records-list")
     }
     private fun newPeriod() {clickIn("preconception-records-list","记录本次月经");waitTag("period-editor-list")}
     private fun updatePeriod(dateStart: LocalDate?=null,dateEnd: LocalDate?=null,open: Boolean?=null,note: String?=null) {
