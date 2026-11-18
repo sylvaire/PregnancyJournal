@@ -61,7 +61,7 @@ class PreconceptionMigrationTest {
             db.close();db=null
             SQLCipherDriver(key.copyOf(),null,null).open(file.path).use {connection->
                 for((name,expected) in before)assertEquals("旧表内容必须保留：$name",expected,rows(connection,name,oldColumns[name]))
-                connection.prepare("PRAGMA user_version").use {assertTrue(it.step());assertEquals(17L,it.getLong(0))}
+                connection.prepare("PRAGMA user_version").use {assertTrue(it.step());assertEquals(18L,it.getLong(0))}
                 connection.prepare("PRAGMA foreign_key_check").use {assertFalse(it.step())}
             }
             db=JournalDatabase.open(context,file,key)

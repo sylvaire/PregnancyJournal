@@ -1,0 +1,15 @@
+
+cn.yunji.journal.PreconceptionMigrationTest:..
+cn.yunji.journal.ReminderSchedulerTest:.........
+cn.yunji.journal.CustomReminderUiTest:...
+cn.yunji.journal.ReminderNotificationTest:.
+cn.yunji.journal.ReminderPermissionDialogTest:
+cn.yunji.journal.ReminderPermissionDialogTest:
+cn.yunji.journal.CustomReminderDeliveryTest:
+cn.yunji.journal.CustomReminderDeliveryTest:.
+
+Time: 70.711
+
+OK (26 tests)
+
+

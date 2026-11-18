@@ -934,6 +934,23 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         channel.send(JournalEvent.Notice("提醒已删除"))
     }
 
+    /** Pausing keeps the reminder for later; the scheduler stops projecting it immediately. */
+    fun setCustomReminderEnabled(id: String, enabled: Boolean) = action {
+        repository.setCustomReminderEnabled(id, enabled)
+        channel.send(JournalEvent.Notice(if (enabled) "提醒已恢复" else "提醒已暂停"))
+    }
+
+    /** Skips only today's occurrence; repeating reminders continue from the next eligible day. */
+    fun skipCustomReminderToday(id: String) = action {
+        repository.setCustomReminderSkipDate(id, LocalDate.now())
+        channel.send(JournalEvent.Notice("今天不再提醒"))
+    }
+
+    fun clearCustomReminderSkip(id: String) = action {
+        repository.setCustomReminderSkipDate(id, null)
+        channel.send(JournalEvent.Notice("已取消跳过"))
+    }
+
     fun rebuildReminders() = viewModelScope.launch {
         try {
             val result = reminderScheduler.get().rebuild()

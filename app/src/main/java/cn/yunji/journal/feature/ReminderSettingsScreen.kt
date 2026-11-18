@@ -79,7 +79,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
     val medicationTarget = remember { BringIntoViewRequester() }
     val customTarget = remember { BringIntoViewRequester() }
     val scheduleTarget = remember { BringIntoViewRequester() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("reminder-settings"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Inset { JournalCard(soft = notifications) {
             JournalSectionTitle("提醒状态")
             Text(if (notifications) "通知权限已允许" else "通知权限未允许", style = MaterialTheme.typography.bodyMedium,
@@ -88,7 +88,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
         Inset { RecordRow("通知权限", if (notifications) "已允许 · 查看通知和系统设置" else "打开系统设置以接收通知", "ic-bell.svg", { scope.launch { permissionTarget.bringIntoView() } }) }
-        Inset { RecordRow("产检提醒", if (!visits) "已关闭" else if (!notifications) "已设置 · 待开启通知权限" else "按预约日期安排 · 已开启", "ic-calendar-check.svg", { scope.launch { visitTarget.bringIntoView() } }) }
+        Inset { RecordRow(if (state.activePreconception!=null) "就诊提醒" else "产检提醒", if (!visits) "已关闭" else if (!notifications) "已设置 · 待开启通知权限" else "按预约日期安排 · 已开启", "ic-calendar-check.svg", { scope.launch { visitTarget.bringIntoView() } }) }
         Inset { RecordRow("用药提醒", if (!medications) "已关闭" else if (!notifications) "已设置 · 待开启通知权限" else "按方案和服药时间安排 · 已开启", "ic-pill.svg", { scope.launch { medicationTarget.bringIntoView() } }) }
         Inset { RecordRow("自定义提醒", "一次、每天或每周", "ic-bell-plus.svg", { scope.launch { customTarget.bringIntoView() } }) }
         Inset { RecordRow("未来7天提醒", "查看安排或刷新提醒", "ic-clock.svg", { scope.launch { scheduleTarget.bringIntoView() } }) }
@@ -151,7 +151,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
         Box(Modifier.bringIntoViewRequester(visitTarget)) {
         Inset { JournalCard {
             JournalSectionTitle("提醒类型")
-            JournalSettingRow("产检提醒", visits, { visits = it; model.setReminderTypeEnabled(true, it) },
+            JournalSettingRow(if (state.activePreconception!=null) "就诊提醒" else "产检提醒", visits, { visits = it; model.setReminderTypeEnabled(true, it) },
                 switchModifier = Modifier.testTag("reminder-visits"))
             JournalSettingRow("用药提醒", medications, { medications = it; model.setReminderTypeEnabled(null, it) },
                 modifier = Modifier.bringIntoViewRequester(medicationTarget), switchModifier = Modifier.testTag("reminder-medications"))
@@ -164,19 +164,32 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
             JournalSectionTitle("自定义提醒")
             Text("可按一次、每天或每周提醒；内容保存在加密资料中。", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val active = state.active?.takeIf { it.status == "ONGOING" && it.deletedAt == null }
-            if (active == null) Text("请先创建或选择进行中的孕期。", style = MaterialTheme.typography.bodySmall)
+            // Reminders belong to whichever archive is active: pregnancy or preconception, only while ongoing.
+            val activeId = state.activeOwnerId?.takeIf {owner->
+                state.active?.let {it.id==owner && it.status=="ONGOING" && it.deletedAt==null}==true ||
+                    state.activePreconception?.let {it.id==owner && it.status=="ONGOING" && it.deletedAt==null}==true
+            }
+            val today=LocalDate.now()
+            if (activeId == null) Text("请先创建或选择进行中的档案。", style = MaterialTheme.typography.bodySmall)
             else JournalButton("新建提醒", secondary = true, modifier = Modifier.testTag("custom-reminder-add")) {
                 editingReminder = null; showReminderEditor = true
             }
-            customReminders.filter { it.pregnancyId == active?.id }.forEach { row ->
+            customReminders.filter { it.pregnancyId == activeId }.forEach { row ->
                 val repeatText = when(row.repeat) { "DAILY" -> "每天"; "WEEKLY" -> "每周"; else -> "仅一次" }
                 Column(Modifier.testTag("custom-reminder-row-${row.id}").padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    JournalContentHeading(row.title,repeatText)
+                    JournalContentHeading(row.title,repeatText+(if(!row.enabled) " · 已暂停" else if(row.skipDate==today.toString()) " · 今天已跳过" else ""))
                     JournalKeyValue("提醒时间",displayDateTime(row.startDate,row.localTime))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         JournalTextAction("编辑", Modifier.testTag("custom-reminder-edit-${row.id}"),
                             onClick = { editingReminder = row; showReminderEditor = true })
+                        JournalTextAction(if(row.enabled) "暂停" else "恢复", Modifier.testTag("custom-reminder-toggle-${row.id}"),
+                            onClick = { scope.launch { model.setCustomReminderEnabled(row.id, !row.enabled) } })
+                        if(row.enabled && row.skipDate==today.toString())
+                            JournalTextAction("取消跳过", Modifier.testTag("custom-reminder-unskip-${row.id}"),
+                                onClick = { scope.launch { model.clearCustomReminderSkip(row.id) } })
+                        else if(row.enabled)
+                            JournalTextAction("跳过今天", Modifier.testTag("custom-reminder-skip-${row.id}"),
+                                onClick = { scope.launch { model.skipCustomReminderToday(row.id) } })
                         JournalTextAction("删除", Modifier.testTag("custom-reminder-delete-${row.id}"), danger = true,
                             onClick = { deletingReminder = row })
                     }

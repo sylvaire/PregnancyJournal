@@ -28,7 +28,8 @@ object ReminderRules {
     const val SNOOZE_MINUTES = 10L
     fun horizon(now: Long): Long = now + Duration.ofDays(HORIZON_DAYS).toMillis()
 
-    fun visitEvent(visit: VisitEntity, now: Long, horizon: Long, zone: ZoneId = ZoneId.systemDefault()): ReminderEvent? {
+    fun visitEvent(visit: VisitEntity, now: Long, horizon: Long, zone: ZoneId = ZoneId.systemDefault(),
+        preconception: Boolean = false): ReminderEvent? {
         if (visit.deletedAt != null || visit.status != "SCHEDULED") return null
         val date = runCatching { java.time.LocalDate.parse(visit.reminderDate ?: return null) }.getOrNull() ?: return null
         val time = runCatching { LocalTime.parse(visit.reminderTime ?: return null) }.getOrNull() ?: return null
@@ -39,7 +40,8 @@ object ReminderRules {
         return ReminderEvent(
             key = "VISIT:${visit.id}:${visit.reminderDate}:${visit.reminderTime}",
             pregnancyId = visit.pregnancyId, targetType = "VISIT", targetId = visit.id, triggerAt = trigger,
-            title = "产检提醒", body = summary, publicBody = "孕迹提醒：有一次产检安排",
+            title = if (preconception) "就诊提醒" else "产检提醒", body = summary,
+            publicBody = if (preconception) "孕迹提醒：有一条待查看记录" else "孕迹提醒：有一次产检安排",
         )
     }
 
@@ -54,6 +56,8 @@ object ReminderRules {
 
     fun customEventOn(row: CustomReminderEntity, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): ReminderEvent? {
         if (row.deletedAt != null || !row.enabled) return null
+        // A one-day skip only suppresses the chosen local date; later dates keep firing.
+        if (row.skipDate != null && row.skipDate == date.toString()) return null
         val start = runCatching { LocalDate.parse(row.startDate) }.getOrNull() ?: return null
         val end = row.endDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() ?: return null }
         val time = runCatching { LocalTime.parse(row.localTime) }.getOrNull() ?: return null

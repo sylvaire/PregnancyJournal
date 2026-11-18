@@ -33,18 +33,46 @@ class JournalRepository constructor(private val db: JournalDatabase, private val
         require(repeat != "NONE" || cn.yunji.journal.domain.MedicationSchedule.resolve(startDate, localTime, ZoneId.systemDefault()).toEpochMilli() > clock.millis()) {
             "单次提醒时间必须在未来"
         }
-        require(dao.pregnancy(pregnancyId)?.let { it.deletedAt == null && it.status == "ONGOING" } == true) { "请选择进行中的孕期" }
+        // A reminder belongs to an active care root: pregnancy or preconception keeps its own reminders.
+        val ownerActive = dao.pregnancy(pregnancyId)?.let { it.deletedAt == null && it.status == "ONGOING" } == true ||
+            db.preconceptionDao().profile(pregnancyId)?.let { it.deletedAt == null && it.status == "ONGOING" } == true
+        require(ownerActive) { "请选择进行中的档案" }
         val old = id?.let { requireNotNull(dao.customReminder(it)) { "提醒已删除" } }
         require(old == null || old.pregnancyId == pregnancyId && old.deletedAt == null)
         val now = clock.millis()
         val row = CustomReminderEntity(id = old?.id ?: UUID.randomUUID().toString(), pregnancyId = pregnancyId,
             title = title.trim(), note = note.trim(), startDate = startDate.toString(), localTime = localTime.toString(),
-            repeat = repeat, endDate = endDate?.toString(), createdAt = old?.createdAt ?: now,
+            repeat = repeat, endDate = endDate?.toString(), enabled = old?.enabled ?: true, skipDate = old?.skipDate,
+            createdAt = old?.createdAt ?: now,
             updatedAt = now, revision = (old?.revision ?: 0) + 1)
         dao.putCustomReminder(row)
         dao.recordChange(ChangeEntity(entityType = "customReminder", entityId = row.id, revision = row.revision,
             operation = "UPSERT", createdAt = now))
         row.id
+    }
+
+    /** Pause keeps the reminder and its history; disabling also clears a one-day skip so resuming is predictable. */
+    suspend fun setCustomReminderEnabled(id: String, enabled: Boolean) = db.journalWrite {
+        val old = requireNotNull(dao.customReminder(id)) { "提醒已删除" }
+        require(old.deletedAt == null) { "提醒已删除" }
+        if (old.enabled == enabled && (enabled || old.skipDate == null)) return@journalWrite
+        val updated = old.copy(enabled = enabled, skipDate = if (enabled) old.skipDate else null,
+            updatedAt = clock.millis(), revision = old.revision + 1)
+        dao.putCustomReminder(updated)
+        dao.recordChange(ChangeEntity(entityType = "customReminder", entityId = id, revision = updated.revision,
+            operation = "UPSERT", createdAt = clock.millis()))
+    }
+
+    /** Null clears the skip; a date only suppresses that local date, not the whole schedule. */
+    suspend fun setCustomReminderSkipDate(id: String, date: LocalDate?) = db.journalWrite {
+        val old = requireNotNull(dao.customReminder(id)) { "提醒已删除" }
+        require(old.deletedAt == null) { "提醒已删除" }
+        val target = date?.toString()
+        if (old.skipDate == target) return@journalWrite
+        val updated = old.copy(skipDate = target, updatedAt = clock.millis(), revision = old.revision + 1)
+        dao.putCustomReminder(updated)
+        dao.recordChange(ChangeEntity(entityType = "customReminder", entityId = id, revision = updated.revision,
+            operation = "UPSERT", createdAt = clock.millis()))
     }
 
     suspend fun deleteCustomReminder(id: String) = db.journalWrite {

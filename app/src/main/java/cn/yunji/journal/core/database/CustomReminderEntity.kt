@@ -21,6 +21,8 @@ data class CustomReminderEntity(
     val repeat: String = "NONE",
     val endDate: String? = null,
     val enabled: Boolean = true,
+    /** Only this local date is skipped when the user taps "skip today"; other days keep firing. */
+    val skipDate: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
     val revision: Long = 1,

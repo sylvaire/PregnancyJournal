@@ -50,25 +50,29 @@ class ReminderScheduler constructor(
         val horizon = ReminderRules.horizon(now)
         val rawNow = now - Duration.ofMinutes(15).toMillis()
         val events = mutableListOf<ReminderEvent>()
+        // Reminders follow the active archive kind: ongoing pregnancies and ongoing preconception archives
+        // each keep their own rows, so nothing crosses archives and nothing is projected for ended/paused ones.
         val pregnancies = dao.allPregnancies().filter { it.deletedAt == null && it.status == "ONGOING" }
+        val preconceptions = db.preconceptionDao().allProfiles().filter { it.deletedAt == null && it.status == "ONGOING" }
+        val owners = pregnancies.map {it.id to false} + preconceptions.map {it.id to true}
         val customReminders = dao.allCustomReminders().groupBy { it.pregnancyId }
         val plans = dao.allMedicationPlans().filter { it.deletedAt == null }.associateBy { it.id }
         val intakes = dao.allIntakes().filter { it.deletedAt == null }.associateBy { it.occurrenceId }
-        for (pregnancy in pregnancies) {
-            customReminders[pregnancy.id].orEmpty().forEach { row ->
+        for ((ownerId, preconception) in owners) {
+            customReminders[ownerId].orEmpty().forEach { row ->
                 events += ReminderRules.customEvents(row, rawNow, horizon, zone)
             }
             if (store.visitsEnabled()) {
-                dao.allVisits().filter { it.pregnancyId == pregnancy.id }.forEach { visit ->
-                    ReminderRules.visitEvent(visit, rawNow, horizon, zone)?.let { events += it }
+                dao.allVisits().filter { it.pregnancyId == ownerId }.forEach { visit ->
+                    ReminderRules.visitEvent(visit, rawNow, horizon, zone, preconception)?.let { events += it }
                 }
             }
             if (store.medicationsEnabled()) {
                 val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
                 for (offset in 0..ReminderRules.HORIZON_DAYS) {
                     val date = today.plusDays(offset)
-                    intake.ensureDay(pregnancy.id, date, zone)
-                    dao.occurrencesForDate(pregnancy.id, date.toString()).forEach { occurrence ->
+                    intake.ensureDay(ownerId, date, zone)
+                    dao.occurrencesForDate(ownerId, date.toString()).forEach { occurrence ->
                         if (intakes[occurrence.id] != null) return@forEach
                         ReminderRules.occurrenceEvent(occurrence, plans[occurrence.planVersionId], rawNow, horizon)?.let { events += it }
                     }
@@ -157,13 +161,15 @@ class ReminderScheduler constructor(
     suspend fun stillValid(event: ReminderEvent): Boolean = withContext(Dispatchers.IO) {
         if(stopped)return@withContext false
         if (event.targetType == "TEST" && cn.yunji.journal.BuildConfig.DEBUG) return@withContext true
-        val pregnancy = dao.pregnancy(event.pregnancyId)
-        if (pregnancy == null || pregnancy.deletedAt != null || pregnancy.status != "ONGOING") return@withContext false
+        val pregnancy = dao.pregnancy(event.pregnancyId)?.takeIf {it.deletedAt == null}
+        val preconception = db.preconceptionDao().profile(event.pregnancyId)?.takeIf {it.deletedAt == null}
+        val ownerOngoing = pregnancy?.status == "ONGOING" || preconception?.status == "ONGOING"
+        if (!ownerOngoing) return@withContext false
         when (event.targetType) {
             "VISIT" -> {
                 val visit = dao.visit(event.targetId) ?: return@withContext false
                 visit.deletedAt == null && visit.status == "SCHEDULED" && visit.reminderDate != null && visit.reminderTime != null &&
-                    ReminderRules.visitEvent(visit, 0L, Long.MAX_VALUE)?.key == event.key
+                    ReminderRules.visitEvent(visit, 0L, Long.MAX_VALUE, preconception = preconception != null)?.key == event.key
             }
             "MEDICATION" -> {
                 val occurrence = dao.occurrence(event.targetId) ?: return@withContext false
@@ -251,4 +257,3 @@ class ReminderScheduler constructor(
         alarmManager.cancel(pi); pi.cancel()
     }
 }
-

@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-11-19T02:31:05.7625182+08:00",
+  "files": [
+    {
+      "path": "device-reminder-data.txt",
+      "bytes": 88,
+      "sha256": "c241e0aa4b8cfc88e956578a1314af4334f824c440fc3b9c4737a8abcbf07d8f"
+    },
+    {
+      "path": "device-reminder-regression.txt",
+      "bytes": 414,
+      "sha256": "d0ad9de486cac872b8024eb94e8546df1e2a46440045eeb588d82339c8452802"
+    },
+    {
+      "path": "device-reminder-ui.txt",
+      "bytes": 87,
+      "sha256": "671df2ae8ed692867eec475957d28e4c6d83bee1a44db64e89e1dbeea1f7c4a4"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "d7f8da979118e1a70d1baee3c886497e06ea2800715a0c9a8b29514cac81f557"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 953,
+      "sha256": "a0abcc78788d20401713c8151a5b5eed422dfb2fc7257a35df5540f71d6cfc75"
+    },
+    {
+      "path": "screens/01-reminder-skipped-today.png",
+      "bytes": 248110,
+      "sha256": "563aea6dbfb7f7eaf77a183aceadc8b9fa12e46e840aaf780f1e7be80962f08d"
+    },
+    {
+      "path": "screens/02-reminder-paused.png",
+      "bytes": 244712,
+      "sha256": "5405fd2a5cb7e62a9530dd112916e5340dafde1485bdab5a436601599234e513"
+    }
+  ]
+}
