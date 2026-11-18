@@ -1,0 +1,33 @@
+# 日志脱敏静态核对（D02）
+
+检查目标：备孕相关实现不得用 Log/println 输出记录内容、标题、备注或附件信息；其它模块日志也不得包含业务内容。
+
+## 备孕相关实现（区分大小写核对 `Log.` / `println(`）
+
+- app/src/main/java/cn/yunji/journal/data/PreconceptionRepository.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/data/DocumentImporter.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/data/ReminderScheduler.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/data/JournalRepository.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/data/ReminderNotifier.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/feature/JournalViewModel.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/feature/PreconceptionRecordScreens.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/feature/PreconceptionHomeScreen.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/feature/PreconceptionCalendarScreen.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/feature/PreconceptionAttachments.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/feature/PreconceptionVisitScreens.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/feature/PreconceptionConversionScreens.kt : 无日志调用
+- app/src/main/java/cn/yunji/journal/feature/PreconceptionProfileScreens.kt : 无日志调用
+
+## 全仓库日志调用核对（区分大小写，共 
+7
+ 处）
+
+- MainActivity.kt:458: catch(e:Exception){if(BuildConfig.DEBUG)android.util.Log.w("VaultSecurity","Authentication completion failed: ${e.javaClass.simpleName}");request?.let {keys.cancel(it)};request=null;authenticationRunning=false;busy=false;covered=true;error="认证或密钥切换未完成，原文件已保留，请重新解锁。"}
+- PregnancyApplication.kt:20: .onFailure { Log.w("PregnancyJournal", "导出暂存目录稍后重试清理", it) }
+- PregnancyApplication.kt:23: .onFailure { Log.w("PregnancyJournal", "恢复验证暂存目录稍后重试清理", it) }
+- ReminderAlarmReceiver.kt:25: if(BuildConfig.DEBUG)Log.d("ReminderAlarmReceiver","delivery attempted posted=$posted")
+- ReminderAlarmReceiver.kt:28: if(BuildConfig.DEBUG)Log.d("ReminderAlarmReceiver","vault locked; attempting private fallback")
+- ReminderAlarmReceiver.kt:38: if(BuildConfig.DEBUG)Log.w("ReminderAlarmReceiver","cold delivery failed: ${error::class.java.simpleName}")
+- ReminderRescheduleReceiver.kt:31: if(BuildConfig.DEBUG)Log.w("ReminderReschedule","direct rebuild failed: ${error::class.java.simpleName}")
+
+结论：仅提醒接收器在 DEBUG 构建记录投递结果与异常类名，不含记录标题、备注、药名、医院或附件信息；备孕相关实现无任何日志调用。

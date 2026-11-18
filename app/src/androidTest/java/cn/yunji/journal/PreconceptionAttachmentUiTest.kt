@@ -63,6 +63,8 @@ class PreconceptionAttachmentUiTest {
         ui.waitUntil(10_000) {ui.onAllNodesWithTag("welcome-list").fetchSemanticsNodes().isNotEmpty()}
     }
     @After fun close() {
+        // Tear down the composition first so no DAO flow queries a closed database.
+        runCatching {ui.activityRule.scenario.close()}
         model.viewModelScope.cancel();runBlocking {importer.shutdown()}
         db.close();sources.forEach {it.delete()};root.deleteRecursively()
     }

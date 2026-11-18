@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-11-19T03:43:44.2295301+08:00",
+  "files": [
+    {
+      "path": "device-privacy-combined.txt",
+      "bytes": 236,
+      "sha256": "f799e67489f83661d61503886a72b3ad0a03f25573afcf8e29354683bb4fda0f"
+    },
+    {
+      "path": "device-privacy-lock.txt",
+      "bytes": 227,
+      "sha256": "212f38039073f304732f604482588b8535469c58e6e8737ac0629b9fdf6de6f6"
+    },
+    {
+      "path": "device-privacy-test.txt",
+      "bytes": 84,
+      "sha256": "aa4c38881c9bba688c5179202188e1be5bed442759667877f825d3b0abd4ce79"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "bbbc40507a46a14650e9ff7902b55986683b22ec10dd0215526eaf240e86c8fb"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "log-redaction-check.txt",
+      "bytes": 2798,
+      "sha256": "ac4f7f59c21e5ba65f274bc28e6e0ce623e621b3829e077000366f1563742b6c"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 1156,
+      "sha256": "5e15ece2c781668d8a51e80d43a16a609c85c2c2fddc8426e35c151c557a4665"
+    }
+  ]
+}

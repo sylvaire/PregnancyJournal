@@ -1,0 +1,11 @@
+
+cn.yunji.journal.PreconceptionMedicationUiTest:..
+cn.yunji.journal.PreconceptionReminderUiTest:..
+cn.yunji.journal.PreconceptionPrivacyTest:...
+cn.yunji.journal.PreconceptionPrivacyWindowTest:.
+
+Time: 25.532
+
+OK (8 tests)
+
+

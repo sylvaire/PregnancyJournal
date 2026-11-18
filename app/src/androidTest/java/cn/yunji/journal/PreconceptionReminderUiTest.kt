@@ -52,6 +52,8 @@ class PreconceptionReminderUiTest {
         ui.waitUntil(10_000) {ui.onAllNodesWithTag("welcome-list").fetchSemanticsNodes().isNotEmpty()}
     }
     @After fun close() {
+        // Tear down the composition first so no DAO flow queries a closed database.
+        runCatching {ui.activityRule.scenario.close()}
         model.viewModelScope.cancel()
         runBlocking {kotlinx.coroutines.delay(100)}
         db.close();listOf("","-wal","-shm").forEach {File(file.path+it).delete()}
@@ -76,6 +78,8 @@ class PreconceptionReminderUiTest {
     @Test fun preconceptionCustomReminderIsListedAndSkipTodayThenPauseWorks() {
         val owner=seedProfile()
         val id=runBlocking {repo.saveCustomReminder(null,owner,"测体温提醒","",LocalDate.now().plusDays(1),LocalTime.NOON,"DAILY",LocalDate.now().plusDays(5))}
+        ui.waitUntil(20_000){model.state.value.activeOwnerId==owner || model.state.value.activePreconception?.id==owner}
+        ui.waitUntil(10_000){model.state.value.activeOwnerId==owner || model.state.value.activePreconception?.id==owner}
         openReminderSettings()
         ui.onNodeWithTag("reminder-settings").performScrollToNode(hasTestTag("custom-reminder-row-$id"))
         ui.onNodeWithTag("custom-reminder-row-$id").assertExists()

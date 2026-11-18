@@ -57,6 +57,8 @@ class PreconceptionPeriodUiTest {
         ui.waitUntil(10_000) {ui.onAllNodesWithTag("welcome-list").fetchSemanticsNodes().isNotEmpty()}
     }
     @After fun close() {
+        // Tear down the composition first so no DAO flow queries a closed database.
+        runCatching {ui.activityRule.scenario.close()}
         model.viewModelScope.cancel()
         // Let cancelled flow collectors finish before the encrypted database is closed.
         runBlocking {kotlinx.coroutines.delay(100)}
