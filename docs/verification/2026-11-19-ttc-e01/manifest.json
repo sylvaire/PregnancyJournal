@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-11-19T07:15:23.7167479+08:00",
+  "files": [
+    {
+      "path": "device-rule-batch.txt",
+      "bytes": 343,
+      "sha256": "66a13b47b956aa1fb19ede6794443ebb6a6b16f4d8aa2f090924482cc4f6f67e"
+    },
+    {
+      "path": "device-rule-coverage.txt",
+      "bytes": 90,
+      "sha256": "01ad05bc97df24e8e7d40fe31bafa8b8672c7db7054baad0b395aa28c8020c5f"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "fac1716305353c2abe4026ade6b3c695027fb08ddc8be45e10e27d80588bf998"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    }
+  ]
+}
