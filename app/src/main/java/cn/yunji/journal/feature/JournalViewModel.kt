@@ -12,6 +12,7 @@ import cn.yunji.journal.data.JournalRepository
 import cn.yunji.journal.data.ActivePregnancyPreferences
 import cn.yunji.journal.data.MedicationForm
 import cn.yunji.journal.data.IntakeForm
+import cn.yunji.journal.data.PreconceptionSave
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -47,6 +48,22 @@ data class JournalState(
 data class PreconceptionProfileForm(val id: String?=null,val expectedRevision: Long?=null,
     val requestId: String=java.util.UUID.randomUUID().toString(),val title: String="我的备孕",
     val startDate: String=LocalDate.now().toString(),val note: String="",val conflict: Boolean=false)
+
+@Serializable
+data class PeriodForm(val id: String?=null,val expectedRevision: Long?=null,
+    val requestId: String=java.util.UUID.randomUUID().toString(),val ownerId: String="",
+    val open: Boolean=true,val startDate: String=LocalDate.now().toString(),val endDate: String="",val note: String="")
+
+@Serializable
+data class ObservationForm(val id: String?=null,val expectedRevision: Long?=null,
+    val requestId: String=java.util.UUID.randomUUID().toString(),val ownerId: String="",
+    val date: String=LocalDate.now().toString(),val flow: String?=null,val pain: String?=null,
+    val spotting: Boolean?=null,val note: String="")
+
+data class PreconceptionRecordsState(
+    val periods: List<cn.yunji.journal.core.database.MenstrualPeriodEntity> = emptyList(),
+    val observations: List<cn.yunji.journal.core.database.DailyObservationEntity> = emptyList(),
+    val loaded: Boolean = false)
 
 @Serializable
 data class PregnancyForm(val id: String? = null, val title: String = "我的孕期", val lmp: String = "", val edd: String = "", val hospital: String = "", val note: String = "")
@@ -401,6 +418,91 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
     }
     fun changePreconceptionStatus(id: String,revision: Long,status: String,date: String,requestId: String)=action {
         preconception.changeStatus(id,revision,status,date,requestId)
+        channel.send(JournalEvent.Saved)
+    }
+
+    /** Records of the currently selected preconception archive only; a selection change unsubscribes the old one. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val preconceptionRecords: StateFlow<PreconceptionRecordsState> = state
+        .map {it.activePreconception?.id}
+        .distinctUntilChanged()
+        .flatMapLatest {owner->
+            if(owner==null)flowOf(PreconceptionRecordsState())
+            else combine(preconception.periods(owner),preconception.observations(owner)) {periods,observations->
+                PreconceptionRecordsState(
+                    periods.sortedWith(compareByDescending<cn.yunji.journal.core.database.MenstrualPeriodEntity>{it.startDate}
+                        .thenByDescending {it.createdAt}),
+                    observations.sortedWith(compareByDescending<cn.yunji.journal.core.database.DailyObservationEntity>{it.activeDate ?: it.localDate}
+                        .thenByDescending {it.createdAt}),
+                    loaded=true)
+            }
+        }
+        .catch {emit(PreconceptionRecordsState())}
+        .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),PreconceptionRecordsState())
+
+    private val _periodForm=MutableStateFlow(PeriodForm())
+    val periodForm=_periodForm.asStateFlow()
+    fun hasPeriodEditor(id: String?)=_formReady.value && editing=="preconceptionPeriod" && _periodForm.value.id==id
+    fun editPeriod(id: String?): Job {
+        val previous=flushDraft();_formReady.value=false
+        editorGeneration++;val generation=editorGeneration;draftRevision=0;persistedDraftRevision=0
+        loadingForm?.cancel();draftJob?.cancel();editing="preconceptionPeriod"
+        return viewModelScope.launch {
+            try {
+                previous?.join()
+                val owner=requireNotNull(state.value.activePreconception) {"请先选择备孕档案"}
+                val stored=id?.let {requireNotNull(preconception.periodRecord(it)) {"月经记录不存在"}}
+                require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
+                require(stored?.deletedAt==null) {"月经记录已删除"}
+                val form=stored?.let {PeriodForm(it.id,it.revision,ownerId=it.ownerId,open=it.endDate==null,
+                    startDate=it.startDate,endDate=it.endDate.orEmpty(),note=it.note)} ?: PeriodForm(ownerId=owner.id)
+                if(editorGeneration==generation){_periodForm.value=form;_formReady.value=true}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取月经记录，原资料已保留"))}
+        }.also {loadingForm=it}
+    }
+    fun updatePeriod(form: PeriodForm) {if(_periodForm.value!=form)_periodForm.value=form}
+    fun savePeriod()=action {
+        require(hasPeriodEditor(_periodForm.value.id)) {"请等待记录读取完成"}
+        val form=_periodForm.value
+        val end=if(form.open)null else form.endDate.ifBlank {throw IllegalArgumentException("请选择结束日期，或标记为未结束")}
+        if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
+        preconception.savePeriod(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
+            cn.yunji.journal.data.PeriodData(form.startDate,end,form.note))
+        editing=null;_formReady.value=false
+        channel.send(JournalEvent.Saved)
+    }
+
+    private val _observationForm=MutableStateFlow(ObservationForm())
+    val observationForm=_observationForm.asStateFlow()
+    fun hasObservationEditor(id: String?)=_formReady.value && editing=="preconceptionObservation" && _observationForm.value.id==id
+    fun editObservation(id: String?,date: String?=null): Job {
+        val previous=flushDraft();_formReady.value=false
+        editorGeneration++;val generation=editorGeneration;draftRevision=0;persistedDraftRevision=0
+        loadingForm?.cancel();draftJob?.cancel();editing="preconceptionObservation"
+        return viewModelScope.launch {
+            try {
+                previous?.join()
+                val owner=requireNotNull(state.value.activePreconception) {"请先选择备孕档案"}
+                val stored=id?.let {requireNotNull(preconception.observationRecord(it)) {"日常观察不存在"}}
+                require(stored==null || stored.ownerId==owner.id) {"记录不属于当前备孕档案"}
+                require(stored?.deletedAt==null) {"日常观察已删除"}
+                val form=stored?.let {ObservationForm(it.id,it.revision,ownerId=it.ownerId,
+                    date=it.activeDate ?: it.localDate,flow=it.flow,pain=it.pain,spotting=it.spotting,note=it.note)}
+                    ?: ObservationForm(ownerId=owner.id,date=date?.takeIf {it.isNotBlank()} ?: LocalDate.now().toString())
+                if(editorGeneration==generation){_observationForm.value=form;_formReady.value=true}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){if(editorGeneration==generation)channel.send(JournalEvent.Error("无法读取日常观察，原资料已保留"))}
+        }.also {loadingForm=it}
+    }
+    fun updateObservation(form: ObservationForm) {if(_observationForm.value!=form)_observationForm.value=form}
+    fun saveObservation()=action {
+        require(hasObservationEditor(_observationForm.value.id)) {"请等待记录读取完成"}
+        val form=_observationForm.value
+        if(form.id!=null)require(form.expectedRevision!=null) {"请重新打开记录后再保存"}
+        preconception.saveObservation(PreconceptionSave(form.ownerId,form.requestId,form.id,form.expectedRevision),
+            cn.yunji.journal.data.ObservationData(form.date,form.flow,form.pain,form.spotting,form.note))
+        editing=null;_formReady.value=false
         channel.send(JournalEvent.Saved)
     }
 

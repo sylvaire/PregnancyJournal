@@ -121,15 +121,6 @@ internal fun PreconceptionOverviewScreen(profile: PreconceptionProfileEntity,onS
 }
 
 @Composable
-internal fun PreconceptionRecordsOverview(profile: PreconceptionProfileEntity,onSettings: ()->Unit) {
-    LazyColumn(Modifier.testTag("preconception-records-overview"),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("header") {PageHeader("备孕记录",profile.title)}
-        item("profile") {Inset {JournalCard {JournalContentHeading(profile.title,preconceptionStageLabel(profile.status))}}}
-        item("settings") {Inset {RecordRow("档案设置","名称与当前阶段","ic-user.svg",onSettings)}}
-    }
-}
-
-@Composable
 internal fun PreconceptionVisitsOverview(profile: PreconceptionProfileEntity,visits: List<VisitEntity>) {
     val owned=visits.filter {it.pregnancyId==profile.id}
     LazyColumn(Modifier.testTag("preconception-visits-overview"),verticalArrangement=Arrangement.spacedBy(12.dp)) {

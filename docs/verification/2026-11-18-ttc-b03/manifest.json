@@ -1,0 +1,135 @@
+{
+  "generatedAt": "2026-11-18T22:07:45.8844757+08:00",
+  "files": [
+    {
+      "path": "build-tests.log",
+      "bytes": 5162,
+      "sha256": "dc2b25f6695b0905f49fee91fa31d320f08d91421a691e130108655cd137dc1f"
+    },
+    {
+      "path": "compile.log",
+      "bytes": 1404,
+      "sha256": "054f6f40dc0c821a3564d59c46b251ed167ba0522721035c7248cb7444dee7c8"
+    },
+    {
+      "path": "device-light-200.txt",
+      "bytes": 91,
+      "sha256": "71445c645f9aec159a2f38b899c4c0b0528724325d40011bcc469f5aa66d94d2"
+    },
+    {
+      "path": "device-result.txt",
+      "bytes": 141,
+      "sha256": "b4797e7f23d7a3e6510e6e8eab8ffe3eb63dbfded7d341694b0e7f1efdc955cf"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "45d4f7a2b0928148643b210b58378372d88996b44c9c0bb39ff9af0d4b25225f"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "screens/01-period-editor.png",
+      "bytes": 106070,
+      "sha256": "d1fe64a9f8cb592bfad4917690521a62782a4d167f0ae5d556505c79438afaf2"
+    },
+    {
+      "path": "screens/02-records-ongoing.png",
+      "bytes": 164259,
+      "sha256": "f510e4f98203f6705641eda9028de8280855dab8e2fa1e054d8c56d7cd03da83"
+    },
+    {
+      "path": "screens/03-period-ended.png",
+      "bytes": 107511,
+      "sha256": "1d84cf980abc5f19b14dd2c67d1c99f4c4ba421b0fd1df3444e146703d80abb5"
+    },
+    {
+      "path": "screens/04-end-before-start.png",
+      "bytes": 119487,
+      "sha256": "2b61250f3891f75afa7a80bae10cae11fb4372bbfc6b2187bec046ba82e0eba5"
+    },
+    {
+      "path": "screens/05-overlap-error.png",
+      "bytes": 124077,
+      "sha256": "e4a1bb3f3a6b2822e302771adf818db99da7343d122bbe44e62aa422c2fc03c3"
+    },
+    {
+      "path": "screens/06-observation-editor.png",
+      "bytes": 161107,
+      "sha256": "b780d1696b65b9467dd609db34e8185b7c31fdd1fd1f0cb6e647dbdc4dcfb944"
+    },
+    {
+      "path": "screens/07-records-spotting.png",
+      "bytes": 151997,
+      "sha256": "c06fe405a95a5829cc3ca43718da4044e3c44df2197f3ee654562c22ed422f90"
+    },
+    {
+      "path": "screens/08-cross-month.png",
+      "bytes": 116930,
+      "sha256": "87bb7a580927e997497702779e90580c7989e7bfb8df9e0bd8c8a9d162b590c4"
+    },
+    {
+      "path": "screens/09-records-switched-archive.png",
+      "bytes": 155565,
+      "sha256": "ff602ad2fd528d2ca9543c3e2207e6241d6c4040dd99caf3486f32ff51f00da8"
+    },
+    {
+      "path": "screens/10-second-open-rejected.png",
+      "bytes": 127005,
+      "sha256": "b8261aa8079ba33f80f7f20076c45d5cdc2a84a28d23237e4b12dd95e9852e7a"
+    },
+    {
+      "path": "screens-light-200/01-period-editor.png",
+      "bytes": 156794,
+      "sha256": "84fe74b9c6d34b58a0fc38339744869904cb16746f3f8ac38a1000d1b1fef39c"
+    },
+    {
+      "path": "screens-light-200/02-records-ongoing.png",
+      "bytes": 227039,
+      "sha256": "2ced5f8f0faf4d441544a08038db978623f11ec3af0cbca63a38f25131e6067f"
+    },
+    {
+      "path": "screens-light-200/03-period-ended.png",
+      "bytes": 149034,
+      "sha256": "cc983d561a4c56be477f3ac2783c68930d076fcd0f3d7c613662303a88baf61c"
+    },
+    {
+      "path": "screens-light-200/04-end-before-start.png",
+      "bytes": 155143,
+      "sha256": "1e11eeb58bb5ad48daae5e9849322f575b350e192066498e0bbac5f4a0639248"
+    },
+    {
+      "path": "screens-light-200/05-overlap-error.png",
+      "bytes": 202601,
+      "sha256": "d597a6ca2ed63737d999f87a4bc19e74a94125b201d8ecab332851969b3ab981"
+    },
+    {
+      "path": "screens-light-200/06-observation-editor.png",
+      "bytes": 214083,
+      "sha256": "f18241dc35b6272c24acad60f91d95e6f7a8dad80c8dea6720ee57e7a44885c3"
+    },
+    {
+      "path": "screens-light-200/07-records-spotting.png",
+      "bytes": 206731,
+      "sha256": "1607123526db34db0484d1a2afaf9fdf210d73e192584a0e0df43817990c0bc2"
+    },
+    {
+      "path": "screens-light-200/08-cross-month.png",
+      "bytes": 170872,
+      "sha256": "ba0f498b75c0b6195c1036f6c01fd0b882b898827edfbc509c96183b73e33fcc"
+    },
+    {
+      "path": "screens-light-200/09-records-switched-archive.png",
+      "bytes": 211029,
+      "sha256": "e5afbdeb88fb86cefaac964ae6b375b8b9f2494e5a4e0b8f9ad6fd63a599bbdb"
+    },
+    {
+      "path": "screens-light-200/10-second-open-rejected.png",
+      "bytes": 199430,
+      "sha256": "02c659e9492ac08e0baec24f431870fbbdbf557ebac5eeeac047450762e1c1ee"
+    }
+  ]
+}

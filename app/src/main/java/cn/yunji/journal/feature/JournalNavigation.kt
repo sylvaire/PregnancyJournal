@@ -42,6 +42,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class PreconceptionProfileEditorRoute(val id: String?=null): NavKey
 @Serializable data class PreconceptionProfileSettingsRoute(val id: String): NavKey
 @Serializable data class PreconceptionStageRoute(val id: String,val target: String): NavKey
+@Serializable data class PreconceptionPeriodEditorRoute(val id: String?=null): NavKey
+@Serializable data class PreconceptionObservationEditorRoute(val id: String?=null,val date: String?=null): NavKey
 @Serializable data object PregnancyManagerRoute : NavKey
 @Serializable data object TrashRoute : NavKey
 @Serializable data object MedicationsRoute : NavKey
@@ -99,6 +101,8 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     is IntakeEditorRoute -> { model.editIntake(key.pregnancyId, key.occurrenceId, key.recordId, key.status, key.date).join(); model.hasIntakeEditor(key.pregnancyId, key.occurrenceId, key.recordId) }
                     is MedicationEditorRoute -> { model.editMedication(key.id, key.pregnancyId).join(); model.hasMedicationEditor(key.id, key.pregnancyId) }
                     is PreconceptionProfileEditorRoute -> {model.editPreconceptionProfile(key.id).join();model.hasPreconceptionProfileEditor(key.id)}
+                    is PreconceptionPeriodEditorRoute -> {model.editPeriod(key.id).join();model.hasPeriodEditor(key.id)}
+                    is PreconceptionObservationEditorRoute -> {model.editObservation(key.id,key.date).join();model.hasObservationEditor(key.id)}
                     is PregnancyEditorRoute -> { model.editPregnancy(key.id).join(); model.hasPregnancyEditor(key.id) }
                     is VisitEditorRoute -> { model.editVisit(key.id, key.pregnancyId).join(); model.hasVisitEditor(key.id, key.pregnancyId) }
                     is VisitRecordRoute -> { model.editVisit(key.id, key.pregnancyId, actual = true).join(); model.hasVisitEditor(key.id, key.pregnancyId, actual = true) }
@@ -225,8 +229,12 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 entry<RecordsRoute>(metadata=mapOf("root" to true)) {
                     tabsState.SaveableStateProvider("records:"+state.activeOwnerId) {
                         JournalPage(root=RecordsRoute,hasProfile=state.activeOwnerId!=null,switchTab=::switchTab,preconception=state.activePreconception!=null) {
-                            if(state.activePreconception!=null)PreconceptionRecordsOverview(state.activePreconception!!) {
-                                push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))
+                            if(state.activePreconception!=null) {
+                                val records by model.preconceptionRecords.collectAsStateWithLifecycle()
+                                PreconceptionRecordsScreen(state.activePreconception!!,records,busy,
+                                    {push(PreconceptionPeriodEditorRoute())},{push(PreconceptionPeriodEditorRoute(it))},
+                                    {push(PreconceptionObservationEditorRoute())},{push(PreconceptionObservationEditorRoute(it))},
+                                    {push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))})
                             } else RecordsHub(state.active?.title,state.active!=null,{push(TimelineRoute())},{push(TimelineRoute("JOURNAL"))},
                                 {push(MedicationsRoute)},{push(IntakesRoute)},{push(MeasurementsRoute)},{push(TimelineRoute("DOCUMENT"))},
                                 {state.active?.let { push(JournalEntryEditorRoute(it.id)) }})
@@ -305,6 +313,26 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     JournalPage(title=when(route.target){"PAUSED"->"暂停备孕";"ENDED"->"结束本次备孕";else->"恢复备孕"},back={pop()}) {
                         PreconceptionStageScreen(state.preconceptions.firstOrNull {it.id==route.id},route.target,busy,
                             {revision,date,request->model.changePreconceptionStatus(route.id,revision,route.target,date,request)},{pop()})
+                    }
+                }
+                entry<PreconceptionPeriodEditorRoute> {route->
+                    LaunchedEffect(route) {if(!model.hasPeriodEditor(route.id))model.editPeriod(route.id)}
+                    val form by model.periodForm.collectAsStateWithLifecycle()
+                    val ready by model.formReady.collectAsStateWithLifecycle()
+                    JournalPage(title=if(route.id==null)"记录月经" else "更正月经记录",back={pop()}) {
+                        if(ready && model.hasPeriodEditor(route.id))MenstrualPeriodEditorScreen(form,busy,
+                            model::updatePeriod,model::savePeriod,{pop()})
+                        else JournalLoading(text="正在准备…")
+                    }
+                }
+                entry<PreconceptionObservationEditorRoute> {route->
+                    LaunchedEffect(route) {if(!model.hasObservationEditor(route.id))model.editObservation(route.id,route.date)}
+                    val form by model.observationForm.collectAsStateWithLifecycle()
+                    val ready by model.formReady.collectAsStateWithLifecycle()
+                    JournalPage(title="日常观察",back={pop()}) {
+                        if(ready && model.hasObservationEditor(route.id))DailyObservationEditorScreen(form,busy,
+                            model::updateObservation,model::saveObservation,{pop()})
+                        else JournalLoading(text="正在准备…")
                     }
                 }
                 entry<PregnancyManagerRoute> {

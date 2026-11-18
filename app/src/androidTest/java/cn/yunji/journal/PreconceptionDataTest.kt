@@ -77,6 +77,19 @@ class PreconceptionDataTest {
         assertEquals(after,db.journalDao().currentSequence());assertEquals(1,dao.allObservations().size)
         assertNull(dao.allObservations().single().pain)
     }
+    @Test fun onlyOneUnfinishedPeriodStaysOpenAndClosingItEnablesAnother()=fixture {db,repo->
+        val owner=repo.createProfile("合成备孕","2026-10-01");val dao=db.preconceptionDao()
+        val first=repo.savePeriod(PreconceptionSave(owner),PeriodData("2026-10-01"))
+        val before=db.journalDao().currentSequence()
+        fails {repo.savePeriod(PreconceptionSave(owner),PeriodData("2026-11-01"))}
+        assertEquals(before,db.journalDao().currentSequence());assertEquals(1,dao.allPeriods().size)
+        assertNull(dao.period(first)?.endDate)
+        repo.savePeriod(PreconceptionSave(owner,recordId=first,expectedRevision=1),PeriodData("2026-10-01","2026-10-05"))
+        val second=repo.savePeriod(PreconceptionSave(owner),PeriodData("2026-11-01"))
+        assertNotNull(dao.period(second))
+        assertEquals(2,dao.allPeriods().size)
+        assertEquals("2026-10-05",dao.period(first)?.endDate)
+    }
     @Test fun primaryTemperatureIsExplicitAndConstrainedToItsOwnerAndDay()=fixture {db,repo->
         val a=repo.createProfile("合成A","2026-11-01");val b=repo.createProfile("合成B","2026-11-01");val dao=db.preconceptionDao()
         val first=repo.saveTemperature(PreconceptionSave(a),TemperatureData("2026-11-17","07:00","UTC",value="36.50"))

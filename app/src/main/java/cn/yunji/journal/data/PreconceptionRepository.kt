@@ -27,6 +27,12 @@ class PreconceptionRepository(private val db: JournalDatabase,private val clock:
     fun primaries(id: String)=dao.primaries(id)
     fun intimates(id: String)=dao.observeIntimates(id)
     fun pregnancyTests(id: String)=dao.observePregnancyTests(id)
+    suspend fun periodRecord(id: String)=dao.period(id)
+    suspend fun observationRecord(id: String)=dao.observation(id)
+    suspend fun lhTestRecord(id: String)=dao.lhTest(id)
+    suspend fun temperatureRecord(id: String)=dao.temperature(id)
+    suspend fun intimateRecord(id: String)=dao.intimate(id)
+    suspend fun pregnancyTestRecord(id: String)=dao.pregnancyTest(id)
     private fun today()=LocalDate.now(clock.withZone(localZone))
     private fun identifier(value: String) {require(Regex("[A-Za-z0-9_-]{1,160}").matches(value)) {"记录标识无效，请重新打开页面"}}
     private fun hash(value: String)=MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString("") {"%02x".format(it)}
@@ -129,7 +135,10 @@ class PreconceptionRepository(private val db: JournalDatabase,private val clock:
         val start=Rules.date(data.startDate,today());val end=data.endDate?.takeIf {it.isNotBlank()}?.let {Rules.date(it,today())}
         Rules.period(start,end);val note=Rules.text(data.note,4000)
         return save(context,"PERIOD",json.encodeToString(data),dao::period) {s->
-            require(dao.activePeriods(context.ownerId).filter {it.id!=context.recordId}.none {
+            val others=dao.activePeriods(context.ownerId).filter {it.id!=context.recordId}
+            // Only one unfinished interval may stay open; later recording must not silently create a second one.
+            require(end!=null || others.none {it.endDate.isNullOrBlank()}) {"已有未结束的月经记录，请先记录结束日期"}
+            require(others.none {
                 Rules.overlaps(start,end,LocalDate.parse(it.startDate),it.endDate?.let(LocalDate::parse))
             }) {"日期与已有月经记录重叠，请更正日期或编辑原记录"}
             dao.putPeriod(MenstrualPeriodEntity(s.id,context.ownerId,start.toString(),end?.toString(),note,s.createdAt,s.updatedAt,s.revision))
