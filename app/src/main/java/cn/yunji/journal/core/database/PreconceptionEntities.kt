@@ -21,7 +21,9 @@ data class CareProfileEntity(@PrimaryKey val id: String,val kind: String)
 @Entity(tableName="preconception_profiles",foreignKeys=[ForeignKey(entity=CareProfileEntity::class,parentColumns=["id"],childColumns=["id"])])
 data class PreconceptionProfileEntity(@PrimaryKey val id: String,val title: String,val startDate: String,
     val note: String="",val status: String="ONGOING",val createdAt: Long,val updatedAt: Long,
-    val revision: Long=1,val deletedAt: Long?=null,val deletionBatchId: String?=null)
+    val revision: Long=1,val deletedAt: Long?=null,val deletionBatchId: String?=null,
+    /** Set only while status is CONVERTED; undo clears it and keeps the target archive untouched. */
+    val convertedPregnancyId: String?=null)
 
 @Serializable
 @Entity(tableName="preconception_stage_history",indices=[Index("ownerId")],foreignKeys=[ForeignKey(entity=PreconceptionProfileEntity::class,parentColumns=["id"],childColumns=["ownerId"])])

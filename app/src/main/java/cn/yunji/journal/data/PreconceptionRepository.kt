@@ -147,6 +147,91 @@ class PreconceptionRepository(private val db: JournalDatabase,private val clock:
         }
     }
 
+
+    /**
+     * 转入孕期：新建或关联目标孕期，并把来源档案标记为 CONVERTED。
+     * 不迁移任何备孕记录、不复制用药方案与提醒；同一请求重复确认不重复建档案。
+     */
+    suspend fun convertToPregnancy(id: String,expectedRevision: Long,targetPregnancyId: String?,lmpDate: String?,
+        title: String?,effectiveDate: String,requestId: String=UUID.randomUUID().toString()): String {
+        identifier(id);identifier(requestId)
+        val date=Rules.date(effectiveDate,today()).toString()
+        val target=targetPregnancyId?.takeIf {it.isNotBlank()}
+        val name=Rules.text(title?:"",100,false)
+        val lmp=lmpDate?.takeIf {it.isNotBlank()}?.let {Rules.date(it,today()).toString()}
+        val payload=hash(buildJsonObject {put("id",id);put("revision",expectedRevision);put("target",target?:"");
+            put("lmp",lmp?:"");put("title",name);put("date",date)}.toString())
+        return db.journalWrite {
+            dao.request(requestId)?.let {
+                require(it.ownerId==id && it.kind=="PROFILE_CONVERT" && it.payloadHash==payload) {"这次操作请求已改变，请重新打开"}
+                return@journalWrite requireNotNull(it.recordId)
+            }
+            val old=requireNotNull(dao.profile(id)) {"备孕档案不存在"}
+            require(old.deletedAt==null && journal.careProfile(id)?.kind=="PRECONCEPTION") {"备孕档案不可用"}
+            require(old.revision==expectedRevision && old.revision<Long.MAX_VALUE) {"档案状态已改变，请重新打开"}
+            require(old.status in setOf("ONGOING","PAUSED")) {"只用进行中或已暂停的档案可以转入孕期"}
+            require(!LocalDate.parse(date).isBefore(LocalDate.parse(old.startDate))) {"转入日期不能早于备孕开始日期"}
+            // 末次月经只能来自本档案已记录的实际开始，避免用点滴出血或推算日期自动填充。
+            if(lmp!=null && dao.activePeriods(id).none {it.startDate==lmp})
+                throw IllegalArgumentException("末次月经需选择本档案已记录的实际开始日期")
+            val now=clock.millis()
+            val pregnancyId=if(target==null) {
+                val newId=UUID.randomUUID().toString()
+                journal.insertCareProfile(CareProfileEntity(newId,"PREGNANCY"))
+                journal.putPregnancy(PregnancyEntity(id=newId,title=name.ifBlank {(old.title+"的孕期").take(100)},lmpDate=lmp,
+                    hospital="",note="",status="ONGOING",createdAt=now,updatedAt=now))
+                journal.recordChange(ChangeEntity(entityType="pregnancy",entityId=newId,revision=1,
+                    operation="UPSERT",createdAt=now))
+                newId
+            } else {
+                val pregnancy=requireNotNull(journal.pregnancy(target)) {"目标孕期不存在"}
+                require(pregnancy.deletedAt==null) {"目标孕期已删除"}
+                require(journal.careProfile(target)?.kind=="PREGNANCY") {"目标档案不是孕期档案"}
+                require(dao.conversionsInto(target).none {it.id!=id}) {"该孕期已被其他备孕档案关联，请先处理原关联"}
+                target
+            }
+            val updated=old.copy(status="CONVERTED",convertedPregnancyId=pregnancyId,updatedAt=now,revision=old.revision+1)
+            dao.putProfile(updated)
+            dao.insertStage(PreconceptionStageHistoryEntity(UUID.randomUUID().toString(),id,old.status,"CONVERTED",date,now,
+                note="转入孕期"))
+            journal.recordChange(ChangeEntity(entityType="preconceptionProfile",entityId=id,revision=updated.revision,
+                operation="UPSERT",createdAt=now))
+            dao.insertRequest(PreconceptionRequestEntity(requestId,id,"PROFILE_CONVERT",pregnancyId,payload,now))
+            pregnancyId
+        }
+    }
+
+    /**
+     * 撤销转孕期：只解除关联并恢复来源档案阶段，不删除目标孕期或任何已新增记录。
+     */
+    suspend fun undoConversion(id: String,expectedRevision: Long,restoreStatus: String,effectiveDate: String,
+        requestId: String=UUID.randomUUID().toString()): String {
+        identifier(id);identifier(requestId)
+        require(restoreStatus in setOf("ONGOING","PAUSED","ENDED")) {"请选择恢复后的阶段"}
+        val date=Rules.date(effectiveDate,today()).toString()
+        val payload=hash(buildJsonObject {put("id",id);put("revision",expectedRevision);
+            put("status",restoreStatus);put("date",date)}.toString())
+        return db.journalWrite {
+            dao.request(requestId)?.let {
+                require(it.ownerId==id && it.kind=="PROFILE_UNCONVERT" && it.payloadHash==payload) {"这次操作请求已改变，请重新打开"}
+                return@journalWrite id
+            }
+            val old=requireNotNull(dao.profile(id)) {"备孕档案不存在"}
+            require(old.deletedAt==null) {"备孕档案已删除"}
+            require(old.revision==expectedRevision) {"档案状态已改变，请重新打开"}
+            require(old.status=="CONVERTED") {"只有已转孕期的档案可以撤销关联"}
+            require(!LocalDate.parse(date).isBefore(LocalDate.parse(old.startDate))) {"撤销日期不能早于备孕开始日期"}
+            val now=clock.millis()
+            val updated=old.copy(status=restoreStatus,convertedPregnancyId=null,updatedAt=now,revision=old.revision+1)
+            dao.putProfile(updated)
+            dao.insertStage(PreconceptionStageHistoryEntity(UUID.randomUUID().toString(),id,old.status,restoreStatus,date,now,
+                note="撤销转孕期"))
+            journal.recordChange(ChangeEntity(entityType="preconceptionProfile",entityId=id,revision=updated.revision,
+                operation="UPSERT",createdAt=now))
+            dao.insertRequest(PreconceptionRequestEntity(requestId,id,"PROFILE_UNCONVERT",id,payload,now))
+            id
+        }
+    }
     private data class Stamp(val id: String,val createdAt: Long,val updatedAt: Long,val revision: Long)
     private suspend fun save(context: PreconceptionSave,kind: String,payload: String,
         read: suspend (String)->PreconceptionOwnedRecord?,write: suspend (Stamp)->Unit): String = db.journalWrite {

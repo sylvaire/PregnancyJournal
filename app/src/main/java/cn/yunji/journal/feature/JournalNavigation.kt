@@ -50,6 +50,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object PreconceptionTemperatureHistoryRoute : NavKey
 @Serializable data object PreconceptionCalendarRoute : NavKey
 @Serializable data class PreconceptionVisitDetailRoute(val id: String) : NavKey
+@Serializable data class PreconceptionConvertRoute(val id: String) : NavKey
+@Serializable data class PreconceptionUndoConversionRoute(val id: String) : NavKey
 @Serializable data class PreconceptionIntimateEditorRoute(val id: String?=null): NavKey
 @Serializable data class PreconceptionPregnancyTestEditorRoute(val id: String?=null): NavKey
 @Serializable data object PregnancyManagerRoute : NavKey
@@ -164,6 +166,8 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 JournalEvent.Saved -> { pop(force = true); launch { snackbar.showSnackbar("已保存到本机") } }
                 is JournalEvent.Deleted -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
                 is JournalEvent.FollowUpScheduled -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
+                is JournalEvent.Converted -> { stack.clear(); stack.add(TodayRoute); launch { snackbar.showSnackbar(event.message) } }
+                is JournalEvent.ConversionUndone -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
                 is JournalEvent.Error -> launch { snackbar.showSnackbar(event.message) }
                 is JournalEvent.Notice -> launch { snackbar.showSnackbar(event.message) }
                 is JournalEvent.RootRemoved -> {
@@ -360,8 +364,32 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 }
                 entry<PreconceptionProfileSettingsRoute> {route->
                     JournalPage(title="档案设置",back={pop()}) {
-                        PreconceptionProfileSettingsScreen(state.preconceptions.firstOrNull {it.id==route.id},busy,
-                            {push(PreconceptionProfileEditorRoute(it))},{id,target->push(PreconceptionStageRoute(id,target))},{push(CareProfilesRoute)})
+                        val profile=state.preconceptions.firstOrNull {it.id==route.id}
+                        PreconceptionProfileSettingsScreen(profile,busy,
+                            {push(PreconceptionProfileEditorRoute(it))},{id,target->push(PreconceptionStageRoute(id,target))},{push(CareProfilesRoute)},
+                            {push(PreconceptionConvertRoute(route.id))},{push(PreconceptionUndoConversionRoute(route.id))},
+                            {linked->model.select(linked);stack.clear();stack.add(TodayRoute)},
+                            profile?.convertedPregnancyId?.let {id->state.pregnancies.firstOrNull {it.id==id}?.title})
+                    }
+                }
+                entry<PreconceptionConvertRoute> {route->
+                    JournalPage(title="转入孕期",back={pop()}) {
+                        val profile=state.preconceptions.firstOrNull {it.id==route.id}
+                        val records by model.preconceptionRecords.collectAsStateWithLifecycle()
+                        if(profile==null)JournalError("备孕档案暂不可用，请返回选择其他档案")
+                        else PreconceptionConvertScreen(profile,state.pregnancies,records.periods,busy,
+                            {revision,target,lmp,title->model.convertPreconception(route.id,revision,target,lmp,title,LocalDate.now().toString())},
+                            {pop()})
+                    }
+                }
+                entry<PreconceptionUndoConversionRoute> {route->
+                    JournalPage(title="撤销转孕期关联",back={pop()}) {
+                        val profile=state.preconceptions.firstOrNull {it.id==route.id}
+                        val linkedTitle=profile?.convertedPregnancyId?.let {id->state.pregnancies.firstOrNull {it.id==id}?.title}
+                        if(profile==null)JournalError("备孕档案暂不可用，请返回选择其他档案")
+                        else PreconceptionUndoConversionScreen(profile,linkedTitle,busy,
+                            {revision,status,date->model.undoPreconceptionConversion(route.id,revision,status,date)},
+                            {pop()})
                     }
                 }
                 entry<PreconceptionStageRoute> {route->

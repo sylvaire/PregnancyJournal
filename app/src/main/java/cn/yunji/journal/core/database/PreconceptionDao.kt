@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.Flow
 interface PreconceptionDao {
     @Query("SELECT * FROM preconception_profiles ORDER BY id") suspend fun allProfiles(): List<PreconceptionProfileEntity>
     @Query("SELECT * FROM preconception_profiles WHERE id=:id") suspend fun profile(id: String): PreconceptionProfileEntity?
+
+    /** One valid conversion per target keeps two preconception archives from silently claiming it. */
+    @Query("SELECT * FROM preconception_profiles WHERE convertedPregnancyId=:targetId AND deletedAt IS NULL") suspend fun conversionsInto(targetId: String): List<PreconceptionProfileEntity>
     @Upsert suspend fun putProfile(row: PreconceptionProfileEntity)
     @Query("SELECT * FROM preconception_profiles WHERE deletedAt IS NULL ORDER BY updatedAt DESC,id") fun profiles(): Flow<List<PreconceptionProfileEntity>>
     @Query("SELECT * FROM menstrual_periods ORDER BY id") suspend fun allPeriods(): List<MenstrualPeriodEntity>

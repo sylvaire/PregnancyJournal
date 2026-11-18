@@ -112,6 +112,8 @@ sealed interface JournalEvent {
     data class Notice(val message: String) : JournalEvent
     data class Deleted(val message: String) : JournalEvent
     data class FollowUpScheduled(val message: String) : JournalEvent
+    data class Converted(val message: String) : JournalEvent
+    data class ConversionUndone(val message: String) : JournalEvent
     data class DocumentRemoved(val id: String?, val message: String) : JournalEvent
     data class RootRemoved(val batch: String, val kind: String, val rootId: String) : JournalEvent
 }
@@ -946,6 +948,20 @@ class JournalViewModel @Inject constructor(private val repository: JournalReposi
         channel.send(JournalEvent.Notice("今天不再提醒"))
     }
 
+    /** 转入孕期：成功后切换到目标孕期首页；不会复制用药方案或提醒。 */
+    fun convertPreconception(profileId: String,expectedRevision: Long,targetPregnancyId: String?,lmpDate: String?,
+        title: String,effectiveDate: String)=action {
+        val pregnancyId=repository.preconception.convertToPregnancy(profileId,expectedRevision,targetPregnancyId,
+            lmpDate,title.takeIf {it.isNotBlank()},effectiveDate)
+        select(pregnancyId)
+        channel.send(JournalEvent.Converted("已转入孕期，备孕记录保留在原档案"))
+    }
+
+    /** 撤销只解除关联并恢复来源阶段，目标孕期与转入后新增记录都不删除。 */
+    fun undoPreconceptionConversion(profileId: String,expectedRevision: Long,restoreStatus: String,effectiveDate: String)=action {
+        repository.preconception.undoConversion(profileId,expectedRevision,restoreStatus,effectiveDate)
+        channel.send(JournalEvent.ConversionUndone("已撤销关联；目标孕期与记录保留"))
+    }
     fun clearCustomReminderSkip(id: String) = action {
         repository.setCustomReminderSkipDate(id, null)
         channel.send(JournalEvent.Notice("已取消跳过"))

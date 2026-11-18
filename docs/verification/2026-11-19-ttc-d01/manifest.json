@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-11-19T03:08:24.0209852+08:00",
+  "files": [
+    {
+      "path": "device-conversion-data.txt",
+      "bytes": 90,
+      "sha256": "e291a4ce988824e178a0de625426dbfdf56a07b8bc5c0b8f8ae77d8bec9a624d"
+    },
+    {
+      "path": "device-conversion-ui.txt",
+      "bytes": 89,
+      "sha256": "e58a1a60e145fc9ee5676a31684411cbcdec58c6a7a050a043c8ea54496d80a3"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "d0192b67a42a0caa7f495d837c579ec1f65697edd987537a216b9483e643f5c8"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 1057,
+      "sha256": "d3be9bf92aafba4aa076f5ca08d5c36c250b274908a31e52b0543bdd392c48ba"
+    },
+    {
+      "path": "screens/01-convert-confirm.png",
+      "bytes": 227543,
+      "sha256": "8054632507ecbe63d9975e0331110ac2f1640acff07aa9ee72e07416122c99f8"
+    },
+    {
+      "path": "screens/02-target-pregnancy-home.png",
+      "bytes": 204529,
+      "sha256": "02613d954191387bf4cac232184349d2a998c165b09f5329aac94fa3ebe43188"
+    },
+    {
+      "path": "screens/03-undo-conversion.png",
+      "bytes": 167486,
+      "sha256": "c4e58a74651ad8397c46289114af888304b53a6ea6f5e29a655bab86e86d2007"
+    }
+  ]
+}

@@ -71,7 +71,8 @@ internal fun PreconceptionProfileEditorScreen(form: PreconceptionProfileForm,bus
 
 @Composable
 internal fun PreconceptionProfileSettingsScreen(profile: PreconceptionProfileEntity?,busy: Boolean,
-    edit: (String)->Unit,stage: (String,String)->Unit,profiles: ()->Unit) {
+    edit: (String)->Unit,stage: (String,String)->Unit,profiles: ()->Unit,convert: ()->Unit,undo: ()->Unit,
+    openLinkedPregnancy: (String)->Unit,linkedPregnancyTitle: String?) {
     if(profile==null){JournalError("备孕档案暂不可用，请返回选择其他档案");return}
     LazyColumn(Modifier.testTag("pre-profile-settings-list"),contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item("profile") {Inset {JournalCard {
@@ -80,8 +81,23 @@ internal fun PreconceptionProfileSettingsScreen(profile: PreconceptionProfileEnt
         }}}
         item("edit") {Inset {JournalSecondaryButton("编辑档案",enabled=!busy,onClick={edit(profile.id)})}}
         if(profile.status=="ONGOING")item("pause") {Inset {JournalSecondaryButton("暂停备孕",enabled=!busy,onClick={stage(profile.id,"PAUSED")})}}
-        if(profile.status in setOf("ONGOING","PAUSED"))item("end") {Inset {JournalSecondaryButton("结束本次备孕",enabled=!busy,onClick={stage(profile.id,"ENDED")})}}
+        if(profile.status in setOf("ONGOING","PAUSED")) {
+            item("end") {Inset {JournalSecondaryButton("结束本次备孕",enabled=!busy,onClick={stage(profile.id,"ENDED")})}}
+            item("convert") {Inset {JournalButton("转入孕期",Modifier.testTag("start-conversion"),enabled=!busy,onClick=convert)}}
+        }
         if(profile.status in setOf("PAUSED","ENDED"))item("resume") {Inset {JournalButton(if(profile.status=="ENDED")"重新开始本档案" else "恢复备孕",enabled=!busy,onClick={stage(profile.id,"ONGOING")})}}
+        if(profile.status=="CONVERTED") {
+            item("linked") {Inset {JournalCard(soft=true) {
+                Text("已转孕期",style=MaterialTheme.typography.titleMedium)
+                Text("备孕记录与资料保留在本档案；本档案提醒已停止。",
+                    style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                val linked=profile.convertedPregnancyId
+                if(linked!=null)JournalSecondaryButton(linkedPregnancyTitle?.let {"查看关联孕期：$it"} ?: "查看关联孕期",
+                    Modifier.testTag("open-linked-pregnancy"),enabled=!busy,onClick={openLinkedPregnancy(linked)})
+            }}}
+            item("undo") {Inset {JournalSecondaryButton("撤销转孕期关联",Modifier.testTag("start-undo-conversion"),
+                enabled=!busy,onClick=undo)}}
+        }
         item("profiles") {Inset {RecordRow("管理与切换档案","查看历史与当前选择","ic-user.svg",profiles)}}
     }
 }
