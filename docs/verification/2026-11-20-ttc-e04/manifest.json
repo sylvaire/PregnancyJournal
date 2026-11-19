@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-11-20T02:26:20.9170090+08:00",
+  "files": [
+    {
+      "path": "final-device-batch.txt",
+      "bytes": 2299,
+      "sha256": "9f80d8aa0ead232954fa8c8c6736dbddfc76a52c8a5764a15d7839273ad89dba"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "2620493c6640468a017665e648cb8f875ec4fe85648d88a9fd832a8eaf57e752"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    }
+  ]
+}
