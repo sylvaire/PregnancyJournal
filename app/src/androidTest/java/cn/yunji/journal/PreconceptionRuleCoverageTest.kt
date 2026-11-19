@@ -125,6 +125,20 @@ class PreconceptionRuleCoverageTest {
         assertNotNull(db.journalDao().attachment(attachment.id))
     }
 
+    @Test fun sharedEditorDraftsAcceptPreconceptionOwners()=runBlocking {
+        // E02 found this: shared-editor draft flush used to require a pregnancy row, so typing in the
+        // medication editor of a preconception archive dropped every draft with 「草稿暂未保存」.
+        val journal=JournalRepository(db,clock)
+        val owner=repo.createProfile("合成草稿",today().minusDays(20).toString())
+        journal.saveDraft("medicationPlan","new:$owner","{\"pregnancyId\":\"$owner\",\"name\":\"合成叶酸\"}")
+        assertNotNull(db.journalDao().draft("medicationPlan","new:$owner"))
+        journal.saveDraft("visit","new:$owner","{\"pregnancyId\":\"$owner\"}")
+        assertNotNull(db.journalDao().draft("visit","new:$owner"))
+        // Legacy contract: an id with no parent row at all stays allowed (only tombstones reject).
+        journal.saveDraft("visit","new:unknown-parent","{}")
+        assertNotNull(db.journalDao().draft("visit","new:unknown-parent"))
+    }
+
     @Test fun sharedRowsRejectForeignArchiveOwnership()=runBlocking {
         val journal=JournalRepository(db,clock)
         val a=repo.createProfile("合成备孕A",today().minusDays(30).toString())

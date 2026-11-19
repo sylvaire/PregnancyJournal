@@ -203,44 +203,52 @@ class JournalRepository constructor(private val db: JournalDatabase, private val
 
     suspend fun saveDraft(feature: String, id: String, payload: String): Unit = db.journalWrite {
         // A delayed editor flush must not repopulate content after permanent deletion.
+        // Shared editors are owned by a care root (pregnancy OR preconception): a deleted parent of either
+        // kind rejects the draft, while a parent with no row at all stays allowed (legacy contract).
+        suspend fun requireUsableRoot(parentId: String) {
+            val pregnancy=dao.pregnancy(parentId)
+            if(pregnancy!=null) {require(pregnancy.deletedAt==null) {"所属档案已删除，草稿不再保留"};return}
+            val profile=db.preconceptionDao().profile(parentId)
+            if(profile!=null) require(profile.deletedAt==null) {"所属档案已删除，草稿不再保留"}
+        }
         if (feature == "pregnancy") dao.pregnancy(id)?.let { require(it.deletedAt == null) }
         if (feature == "preconceptionProfile" && id!="new") {
             require(db.preconceptionDao().profile(id)?.let {it.deletedAt==null}==true) {"备孕档案不可用"}
         }
         if (feature == "measurement") {
             val parentId = Json.parseToJsonElement(payload).jsonObject.getValue("pregnancyId").jsonPrimitive.content
-            require(dao.pregnancy(parentId)?.let { it.deletedAt == null } == true)
+            requireUsableRoot(parentId)
             if (!id.startsWith("new:")) require(dao.measurement(id)?.let { it.deletedAt == null && it.pregnancyId == parentId } == true)
         }
         if (feature == "journalEntry") {
             val parentId = Json.parseToJsonElement(payload).jsonObject.getValue("pregnancyId").jsonPrimitive.content
-            require(dao.pregnancy(parentId)?.let {it.deletedAt==null}==true)
+            requireUsableRoot(parentId)
             if(!id.startsWith("new:")) require(dao.journalEntry(id)?.let {it.deletedAt==null && it.pregnancyId==parentId}==true)
         }
         if(feature=="drug") {
             val parentId=Json.parseToJsonElement(payload).jsonObject.getValue("pregnancyId").jsonPrimitive.content
-            require(dao.pregnancy(parentId)?.let {it.deletedAt==null}==true)
+            requireUsableRoot(parentId)
             if(!id.startsWith("new:"))require(dao.medication(id)?.let {it.deletedAt==null && it.pregnancyId==parentId}==true)
         }
         if (feature == "intake") {
             val parentId = Json.parseToJsonElement(payload).jsonObject.getValue("pregnancyId").jsonPrimitive.content
-            require(dao.pregnancy(parentId)?.let { it.deletedAt == null } == true)
+            requireUsableRoot(parentId)
             if (!id.startsWith("new:")) require(dao.intake(id)?.let { it.deletedAt == null && it.pregnancyId == parentId } == true)
         }
         if (feature == "medicationPlan") {
             val parentId = Json.parseToJsonElement(payload).jsonObject.getValue("pregnancyId").jsonPrimitive.content
-            require(dao.pregnancy(parentId)?.let { it.deletedAt == null } == true)
+            requireUsableRoot(parentId)
             if (!id.startsWith("new:")) require(dao.medicationPlan(id)?.let { it.deletedAt == null && it.pregnancyId == parentId } == true)
         }
         if (feature in setOf("visit", "actualVisit")) {
             dao.visit(id)?.let { visit ->
                 require(visit.deletedAt == null)
-                require(dao.pregnancy(visit.pregnancyId)?.deletedAt == null)
+                requireUsableRoot(visit.pregnancyId)
             }
-            if (id.startsWith("new:")) dao.pregnancy(id.removePrefix("new:"))?.let { require(it.deletedAt == null) }
+            if (id.startsWith("new:")) requireUsableRoot(id.removePrefix("new:"))
             if (id == "new") {
                 val parentId = runCatching { Json.parseToJsonElement(payload).jsonObject["pregnancyId"]?.jsonPrimitive?.content }.getOrNull()
-                parentId?.let { dao.pregnancy(it) }?.let { require(it.deletedAt == null) }
+                parentId?.let { requireUsableRoot(it) }
             }
         }
         dao.saveDraft(DraftEntity(feature, id, payload, clock.millis()))

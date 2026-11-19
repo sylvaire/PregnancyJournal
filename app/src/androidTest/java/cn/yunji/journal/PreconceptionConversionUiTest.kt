@@ -94,7 +94,8 @@ class PreconceptionConversionUiTest {
         openSettingsFromHome()
         ui.onNodeWithTag("pre-profile-settings-list").performScrollToNode(hasTestTag("start-conversion"))
         ui.onNodeWithTag("start-conversion").performClick();settle();waitTag("pre-convert-list")
-        // 末次月经只能选本档案实际记录的开始日期。
+        // 末次月经选项由档案的月经数据流驱动；等选项本身出现后再滚动。
+        ui.waitUntil(10_000){ui.onAllNodesWithTag("convert-lmp-${start}").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithTag("pre-convert-list").performScrollToNode(hasTestTag("convert-lmp-${start}"))
         ui.onNodeWithTag("convert-lmp-$start").performClick()
         ui.onNodeWithTag("pre-convert-list").performScrollToNode(hasTestTag("confirm-convert"))

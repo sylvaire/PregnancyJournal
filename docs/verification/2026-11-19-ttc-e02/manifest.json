@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-11-19T23:37:14.0980742+08:00",
+  "files": [
+    {
+      "path": "device-journey-backup.txt",
+      "bytes": 86,
+      "sha256": "2d73adc36f30bcf6c87affe202fc335f23add9ff64f549ddf5984241a9375c84"
+    },
+    {
+      "path": "device-journey-regression.txt",
+      "bytes": 597,
+      "sha256": "aede462ecbd9d4e601183fcda8587629e274d0e89e72852d8bb60484e19ec664"
+    },
+    {
+      "path": "device-journey-ui.txt",
+      "bytes": 86,
+      "sha256": "245f3f3d06b0e7edac0578b7a0701cc6b72069547d98e91b8c1ca701a5952f69"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "ef7d21effa327dd2cb1797adea40c16902d50f93f4a9f52fe8214884476f76d1"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 1403,
+      "sha256": "fafde470abba10c98402b71718a48ad839988b587594d6692b1831b9d8d15f4d"
+    },
+    {
+      "path": "screens/01-profile-editor.png",
+      "bytes": 97329,
+      "sha256": "44512c27104f45754e8e2cf759a2c3bb6366000d7eaa2f1bb20ff5d624d37c94"
+    },
+    {
+      "path": "screens/02-six-records-saved.png",
+      "bytes": 192702,
+      "sha256": "43f9382b7d59dfd37a67f0197339f749cc127279cb7451ef5f675950ed3572a0"
+    },
+    {
+      "path": "screens/03-after-edit-delete.png",
+      "bytes": 212678,
+      "sha256": "00519e512f01165e9aca1272bfd37f56f847aba3ca0ada6c56960a9f2e16967d"
+    },
+    {
+      "path": "screens/04-calendar-query.png",
+      "bytes": 151547,
+      "sha256": "9b518c37c69e5a0171fba052c8627ee3923ea2816b6efd63be60f77a4baebde9"
+    },
+    {
+      "path": "screens/05-new-visit.png",
+      "bytes": 138026,
+      "sha256": "95b0034ab5fc2a2981ac2c030b732e6f426870fedac64d99897a03afdb4de14c"
+    },
+    {
+      "path": "screens/06-medication-editor.png",
+      "bytes": 198013,
+      "sha256": "dd232781370233b9d448fa59fcfbb7aa4b498e6e7d7edae743f15927cbfd13fd"
+    },
+    {
+      "path": "screens/07-pause-confirm.png",
+      "bytes": 92671,
+      "sha256": "33d90bdf34c7d5bd39d9d9e363fb9b291b80ff2199942ce9596fe46e0861edcb"
+    },
+    {
+      "path": "screens/08-convert-confirm.png",
+      "bytes": 223579,
+      "sha256": "845ce7761d88244c0c88b98c5573845379d35c75f5ae5c6c8adf11c4ef5a200b"
+    },
+    {
+      "path": "screens/09-pregnancy-home-after-convert.png",
+      "bytes": 206161,
+      "sha256": "8218bd09dd66a22d6b4a6aa1fc55cc6e7d900c17cafff52975299b79792051ac"
+    },
+    {
+      "path": "screens/10-undo-conversion.png",
+      "bytes": 169503,
+      "sha256": "d59d015a257e7069f60da3d511447107c91570488c03a8faecedf9cc0cc0cfb6"
+    }
+  ]
+}
