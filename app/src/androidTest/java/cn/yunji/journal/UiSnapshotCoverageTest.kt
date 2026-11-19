@@ -176,6 +176,7 @@ class UiSnapshotCoverageTest : PageMatrixBaseTest() {
             ExportContent(
                 state = ExportUiState(),
                 updateRange = { _, _ -> }, toggleSection = {}, setOriginals = {}, setTrash = {},
+                setSensitive = {},
                 acknowledge = {}, preview = {}, exportData = {}, exportSummary = {}, cancel = {},
             )
         }

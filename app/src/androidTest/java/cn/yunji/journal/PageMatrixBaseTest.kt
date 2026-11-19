@@ -72,6 +72,8 @@ abstract class PageMatrixBaseTest {
     protected lateinit var repository: JournalRepository
     protected lateinit var model: JournalViewModel
     protected lateinit var pregnancyId: String
+    /** 子类可用它构建导出等依赖；null 时表示尚未创建（懒加载由 setUpFixture 完成）。 */
+    protected var fixtureImporter: DocumentImporter? = null
     private lateinit var file: File
     private lateinit var documentRoot: File
     private val documentSources = mutableListOf<File>()
@@ -80,6 +82,21 @@ abstract class PageMatrixBaseTest {
 
     /** 子类返回 true 时，非“字体200%+深色+横屏”的环境会在 @Before 里被 Assume 跳过。 */
     protected open fun requiresExtremeConfiguration(): Boolean = false
+
+    /** 子类在偏好接入模型前可再种入其它档案（例如备孕档案），返回后创建模型用的偏好。 */
+    protected open fun seedExtraArchives() {}
+
+    /** 模型用的活动档案偏好；默认沿用“仅孕期”行为，子类可改为备孕归属。 */
+    protected open fun createPreferences(): ActivePregnancyPreferences {
+        val flow = MutableStateFlow<String?>(pregnancyId)
+        return object : ActivePregnancyPreferences {
+            override val activePregnancy = flow
+            override suspend fun selectPregnancy(id: String) { flow.value = id }
+        }
+    }
+
+    /** 导出向导边界；默认保持缺省（打开导出页会提示依赖缺失），子类可接真实服务。 */
+    protected open fun createExportAccess(): dagger.Lazy<cn.yunji.journal.data.ExportAccess>? = null
 
     @Before
     fun setUpFixture() {
@@ -90,17 +107,17 @@ abstract class PageMatrixBaseTest {
         val repo = JournalRepository(db, Clock.systemDefaultZone())
         repository = repo
         pregnancyId = runBlocking { repo.savePregnancy(null, "其余页面极端孕期", null, null, "", "") }
-        val preferences = object : ActivePregnancyPreferences {
-            override val activePregnancy = MutableStateFlow<String?>(pregnancyId)
-            override suspend fun selectPregnancy(id: String) { activePregnancy.value = id }
-        }
+        // Subclasses may seed additional archives before preferences are wired to the model.
+        seedExtraArchives()
+        val preferences = createPreferences()
         documentRoot = File(context.cacheDir, "pages-documents-${UUID.randomUUID()}").apply { mkdirs() }
         val importContext = object : android.content.ContextWrapper(context) {
             override fun getNoBackupFilesDir() = documentRoot
         }
-        val fixtureImporter by lazy {
+        val localImporter by lazy {
             DocumentImporter(importContext, db, VaultMaterial(UUID.randomUUID().toString(), VaultCrypto.randomKey()), Clock.systemUTC())
         }
+        fixtureImporter = localImporter
         val fixtureReminders by lazy {
             ReminderScheduler(context, db, Clock.systemUTC(), ReminderStore(context), ReminderNotifier(context))
                 .also { it.requestRebuildEnabled = false }
@@ -120,8 +137,10 @@ abstract class PageMatrixBaseTest {
             val material = VaultMaterial(UUID.randomUUID().toString(), VaultCrypto.randomKey())
             RecoverySettings(importContext, material)
         }
-        model = JournalViewModel(repository, SavedStateHandle(), preferences, dagger.Lazy { fixtureImporter },
-            dagger.Lazy { fixtureReminders }, dagger.Lazy { fixtureCloud }, dagger.Lazy { fixtureRecovery }, dagger.Lazy { fixtureBackup })
+        val exportAccess = createExportAccess()
+        model = JournalViewModel(repository, SavedStateHandle(), preferences, dagger.Lazy { localImporter },
+            dagger.Lazy { fixtureReminders }, dagger.Lazy { fixtureCloud }, dagger.Lazy { fixtureRecovery }, dagger.Lazy { fixtureBackup },
+            exportAccess = exportAccess ?: dagger.Lazy { error("Export dependency required") })
         Log.i(MATRIX_TAG, "setUp done")
     }
 

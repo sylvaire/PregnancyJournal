@@ -83,6 +83,8 @@ class PreconceptionMedicationUiTest {
         openMine()
         ui.onNodeWithTag("profiles-root-list").performScrollToNode(hasText("用药方案"))
         ui.onNodeWithText("用药方案").performClick();settle();waitTag("medication-list")
+        // 方案列表由数据流驱动；等行文本出现再断言（全量批次下偶发慢一拍）。
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("合成叶酸", substring = true).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("合成叶酸",substring=true).assertExists()
         assertTrue(ui.onAllNodesWithText("请先创建或恢复档案",substring=true).fetchSemanticsNodes().isEmpty())
         capture("01-medication-list")

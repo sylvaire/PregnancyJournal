@@ -26,13 +26,14 @@ import cn.yunji.journal.core.designsystem.RecordRow
 fun ExportScreen(controller: ExportController) {
     val state by controller.state.collectAsStateWithLifecycle()
     ExportContent(state, controller::updateRange, controller::toggleSection, controller::setOriginals,
-        controller::setTrash, controller::acknowledgePlaintext, controller::preview,
+        controller::setTrash, controller::setSensitive, controller::acknowledgePlaintext, controller::preview,
         controller::startDataExport, controller::startSummaryPdf, controller::cancel)
 }
 
 @Composable
 internal fun ExportContent(state: ExportUiState, updateRange: (String, String) -> Unit,
     toggleSection: (String) -> Unit, setOriginals: (Boolean) -> Unit, setTrash: (Boolean) -> Unit,
+    setSensitive: (Boolean) -> Unit,
     acknowledge: (Boolean) -> Unit, preview: () -> Unit, exportData: () -> Unit, exportSummary: () -> Unit,
     cancel: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).testTag("export-screen"),
@@ -51,9 +52,11 @@ internal fun ExportContent(state: ExportUiState, updateRange: (String, String) -
         if (scopeExpanded) JournalCard {
             JournalSectionTitle("选择记录类型")
             cn.yunji.journal.core.export.ExportScope.ALL_SECTIONS.forEach { section ->
+                val sensitive = section in cn.yunji.journal.core.export.ExportScope.SENSITIVE_SECTIONS
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(sectionLabel(section), Modifier.weight(1f))
-                    JournalCheckbox(section in state.sections, { toggleSection(section) }, enabled = !state.busy,
+                    Text(sectionLabel(section) + if (sensitive) "（敏感，默认不导出）" else "", Modifier.weight(1f))
+                    JournalCheckbox(section in state.sections, { toggleSection(section) },
+                        enabled = !state.busy && (!sensitive || state.includeSensitive),
                         modifier = Modifier.testTag("export-section-$section"))
                 }
             }
@@ -63,6 +66,8 @@ internal fun ExportContent(state: ExportUiState, updateRange: (String, String) -
             switchModifier = Modifier.testTag("export-originals"))
         JournalSettingRow("包含回收站记录", state.includeTrash, setTrash, enabled = !state.busy,
             switchModifier = Modifier.testTag("export-trash"))
+        JournalSettingRow("包含同房等敏感记录", state.includeSensitive, setSensitive, enabled = !state.busy,
+            switchModifier = Modifier.testTag("export-sensitive"))
         }
 
         JournalCard(soft = state.plaintextAcknowledged) {
@@ -110,5 +115,15 @@ private fun sectionLabel(section: String) = when (section) {
     "measurement_values" -> "测量数值"
     "journal_entries" -> "日常记录"
     "custom_reminders" -> "自定义提醒"
+    "preconception_profiles" -> "备孕档案"
+    "preconception_stage_history" -> "备孕阶段历史"
+    "menstrual_periods" -> "月经记录"
+    "daily_observations" -> "日常观察"
+    "lh_tests" -> "排卵试纸"
+    "basal_temperatures" -> "基础体温"
+    "temperature_primaries" -> "体温主记录"
+    "pregnancy_tests" -> "验孕记录"
+    "preconception_attachment_links" -> "资料与记录关联"
+    "intimate_records" -> "同房记录"
     else -> section
 }

@@ -1,0 +1,5 @@
+font_scale=1.0
+night=Night mode: no
+user_rotation=0
+mCurrentRotation=ROTATION_0
+mUserRotationMode=USER_ROTATION_FREE mUserRotation=ROTATION_0 mCameraRotationMode=0 mAllowAllRotations=unknown
