@@ -78,7 +78,8 @@ internal fun TrashScreen(model: JournalViewModel) {
     val standalone = documents.filter { it.deletionBatchId == null }
     val count = batches.size + standalone.size
     val filteredBatches = batches.filter { batch ->
-        (category == "全部" || category == "孕期" && batch.kind == "PREGNANCY" || category == "产检" && batch.kind == "VISIT") &&
+        (category == "全部" || category == "孕期" && batch.kind == "PREGNANCY" || category == "产检" && batch.kind == "VISIT" ||
+            category == "备孕" && batch.kind in cn.yunji.journal.data.TrashRepository.PRECONCEPTION_KINDS) &&
             (query.isBlank() || batch.title.contains(query.trim(), ignoreCase = true))
     }
     val filteredDocuments = standalone.filter { document ->
@@ -92,7 +93,7 @@ internal fun TrashScreen(model: JournalViewModel) {
             JournalTag(showRetained, { showRetained = true }, label = { Text("保留的资料（${retained.size}）") })
         } } }
         if (!showRetained) item { Inset { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("全部", "孕期", "产检", "资料").forEach { option ->
+            listOf("全部", "孕期", "产检", "备孕", "资料").forEach { option ->
                 JournalTag(category == option, { category = option }, label = { Text(option) })
             }
         } } }
@@ -127,14 +128,14 @@ internal fun TrashScreen(model: JournalViewModel) {
                 Inset { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     RecordRow(
                         batch.title,
-                        "${when (batch.kind) { "PREGNANCY" -> "孕期"; "MEDICATION" -> "药品"; "JOURNAL" -> "日常记录"; "MEASUREMENT" -> "测量记录"; "INTAKE" -> "服药记录"; else -> "产检记录" }} · 删除于 ${deletionDate(batch.deletedAt)}",
+                        "${when (batch.kind) { "PREGNANCY" -> "孕期"; "MEDICATION" -> "药品"; "JOURNAL" -> "日常记录"; "MEASUREMENT" -> "测量记录"; "INTAKE" -> "服药记录"; "PERIOD" -> "月经记录"; "OBSERVATION" -> "日常观察"; "LH" -> "排卵试纸"; "TEMPERATURE" -> "基础体温"; "INTIMATE" -> "同房记录"; "PREGNANCY_TEST" -> "验孕记录"; else -> "产检记录" }} · 删除于 ${deletionDate(batch.deletedAt)}",
                         "ic-file-text.svg",
                         { focus.clearFocus(); keyboard?.hide(); expandedBatchId = if (expandedBatchId == batch.id) null else batch.id },
                         Modifier.testTag("trash-batch-${batch.id}"),
                     )
                     if (expandedBatchId == batch.id) JournalCard {
                     Text(batch.title, style = MaterialTheme.typography.titleMedium)
-                    Text(when (batch.kind) { "PREGNANCY" -> "孕期 · ${batch.visitCount}次产检 · ${batch.documentCount}份资料 · ${batch.planCount}项用药方案 · ${batch.intakeCount}条服药记录 · ${batch.measurementCount}条测量记录 · ${batch.entryCount}条日常记录";"MEDICATION"->"药品 · ${batch.documentCount}份照片 · ${batch.planCount}项方案 · ${batch.intakeCount}条服药记录"; "JOURNAL" -> "日常记录"; "MEASUREMENT" -> "测量记录"; "INTAKE" -> "服药记录"; else -> "产检记录 · 报告另行保留" }, style = MaterialTheme.typography.bodySmall)
+                    Text(when (batch.kind) { "PREGNANCY" -> "孕期 · ${batch.visitCount}次产检 · ${batch.documentCount}份资料 · ${batch.planCount}项用药方案 · ${batch.intakeCount}条服药记录 · ${batch.measurementCount}条测量记录 · ${batch.entryCount}条日常记录";"MEDICATION"->"药品 · ${batch.documentCount}份照片 · ${batch.planCount}项方案 · ${batch.intakeCount}条服药记录"; "JOURNAL" -> "日常记录"; "MEASUREMENT" -> "测量记录"; "INTAKE" -> "服药记录"; "PERIOD"->"月经记录 · ${batch.documentCount}份资料"; "OBSERVATION"->"日常观察 · ${batch.documentCount}份资料"; "LH"->"排卵试纸 · ${batch.documentCount}份资料"; "TEMPERATURE"->"基础体温 · ${batch.documentCount}份资料"; "INTIMATE"->"同房记录 · ${batch.documentCount}份资料"; "PREGNANCY_TEST"->"验孕记录 · ${batch.documentCount}份资料"; else -> "产检记录 · 报告另行保留" }, style = MaterialTheme.typography.bodySmall)
                     Text("删除于 ${deletionDate(batch.deletedAt)}", style = MaterialTheme.typography.bodySmall)
                     if (batch.state == "PURGING") { Text("正在彻底清理，完成前会保留此状态"); LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     else if (!restorable) Text(restoreReason.orEmpty(), style = MaterialTheme.typography.bodySmall)

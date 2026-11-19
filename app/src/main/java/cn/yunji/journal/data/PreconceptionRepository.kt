@@ -347,20 +347,32 @@ class PreconceptionRepository(private val db: JournalDatabase,private val clock:
             val owner=requireNotNull(recordOwner(kind,id)) {"记录不存在"}
             val currentRevision=requireNotNull(recordRevision(kind,id)) {"记录不存在"}
             require(currentRevision==expectedRevision && expectedRevision<Long.MAX_VALUE) {"记录已修改，请重新打开后再删除"}
+            // B08: a deleted record enters the global trash as its own batch, restorable and purgeable.
+            val batch=DeletionBatchEntity(UUID.randomUUID().toString(),kind,id,now)
+            journal.putDeletionBatch(batch)
             when(kind) {
-                "PERIOD"->{val record=requireNotNull(dao.period(id));dao.putPeriod(record.copy(deletedAt=now,revision=record.revision+1))}
+                "PERIOD"->{val record=requireNotNull(dao.period(id));dao.putPeriod(record.copy(deletedAt=now,deletionBatchId=batch.id,revision=record.revision+1))}
                 // Clearing activeDate releases the (owner,date) uniqueness so the day can be recorded again.
-                "OBSERVATION"->{val record=requireNotNull(dao.observation(id));dao.putObservation(record.copy(activeDate=null,deletedAt=now,revision=record.revision+1))}
-                "LH"->{val record=requireNotNull(dao.lhTest(id));dao.putLhTest(record.copy(deletedAt=now,revision=record.revision+1))}
+                "OBSERVATION"->{val record=requireNotNull(dao.observation(id));dao.putObservation(record.copy(activeDate=null,deletedAt=now,deletionBatchId=batch.id,revision=record.revision+1))}
+                "LH"->{val record=requireNotNull(dao.lhTest(id));dao.putLhTest(record.copy(deletedAt=now,deletionBatchId=batch.id,revision=record.revision+1))}
                 "TEMPERATURE"->{val record=requireNotNull(dao.temperature(id));dao.clearPrimaryForRecord(id)
-                    dao.putTemperature(record.copy(deletedAt=now,revision=record.revision+1))}
-                "INTIMATE"->{val record=requireNotNull(dao.intimate(id));dao.putIntimate(record.copy(deletedAt=now,revision=record.revision+1))}
-                else->{val record=requireNotNull(dao.pregnancyTest(id));dao.putPregnancyTest(record.copy(deletedAt=now,revision=record.revision+1))}
+                    dao.putTemperature(record.copy(deletedAt=now,deletionBatchId=batch.id,revision=record.revision+1))}
+                "INTIMATE"->{val record=requireNotNull(dao.intimate(id));dao.putIntimate(record.copy(deletedAt=now,deletionBatchId=batch.id,revision=record.revision+1))}
+                else->{val record=requireNotNull(dao.pregnancyTest(id));dao.putPregnancyTest(record.copy(deletedAt=now,deletionBatchId=batch.id,revision=record.revision+1))}
             }
             journal.recordChange(ChangeEntity(entityType="ttc$kind",entityId=id,revision=expectedRevision+1,operation="DELETE",createdAt=now))
             dao.insertRequest(PreconceptionRequestEntity(requestId,owner,"DELETE_$kind",id,hash("DELETE|$kind|$id|$expectedRevision"),now))
             // Deleting a record hides its own file links; the encrypted originals stay for other links.
             dao.attachmentLinks(kind,id).forEach {if(it.deletedAt==null)dao.putAttachmentLink(it.copy(deletedAt=now))}
+            // Documents exclusively owned by this record follow it into the trash; shared originals stay
+            // untouched so other records' links never lose their file.
+            journal.attachmentsForRecord(kind,id).filter {it.deletedAt==null}.forEach {document ->
+                val shared=dao.linksFor(document.id).any {it.recordId!=id && it.deletedAt==null}
+                if(!shared) {
+                    journal.putAttachment(document.copy(deletedAt=now,deletionBatchId=batch.id,revision=document.revision+1))
+                    journal.importJob(document.id)?.let {job->journal.putImportJob(job.copy(state="DELETED",phase="DONE",error=null))}
+                }
+            }
             id
         }
     }

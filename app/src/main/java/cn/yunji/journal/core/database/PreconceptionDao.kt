@@ -55,10 +55,17 @@ interface PreconceptionDao {
     @Upsert suspend fun putAttachmentLink(row: PreconceptionAttachmentLink)
     @Query("SELECT * FROM preconception_attachment_links WHERE kind=:kind AND recordId=:recordId AND deletedAt IS NULL ORDER BY ordinal")
     suspend fun attachmentLinks(kind: String,recordId: String): List<PreconceptionAttachmentLink>
+    /** Includes soft-deleted rows: restore brings back exactly the links hidden by a deletion batch. */
+    @Query("SELECT * FROM preconception_attachment_links WHERE kind=:kind AND recordId=:recordId ORDER BY ordinal,attachmentId")
+    suspend fun allLinks(kind: String,recordId: String): List<PreconceptionAttachmentLink>
     @Query("SELECT a.* FROM attachments a JOIN preconception_attachment_links l ON l.attachmentId=a.id WHERE l.kind=:kind AND l.recordId=:recordId AND l.deletedAt IS NULL AND a.deletedAt IS NULL ORDER BY l.ordinal,a.createdAt")
     fun observeAttachments(kind: String,recordId: String): Flow<List<AttachmentEntity>>
     @Query("SELECT * FROM preconception_attachment_links WHERE kind=:kind AND recordId=:recordId AND attachmentId=:attachmentId")
     suspend fun attachmentLink(kind: String,recordId: String,attachmentId: String): PreconceptionAttachmentLink?
     @Query("SELECT * FROM preconception_attachment_links ORDER BY kind,recordId,ordinal,attachmentId") suspend fun allAttachmentLinks(): List<PreconceptionAttachmentLink>
     @Query("SELECT * FROM preconception_attachment_links WHERE ownerId=:ownerId AND deletedAt IS NULL ORDER BY kind,recordId,ordinal") fun attachmentLinks(ownerId: String): Flow<List<PreconceptionAttachmentLink>>
+    /** Includes soft-deleted rows: purge needs every link of an attachment to decide sharing. */
+    @Query("SELECT * FROM preconception_attachment_links WHERE attachmentId=:attachmentId") suspend fun linksFor(attachmentId: String): List<PreconceptionAttachmentLink>
+    /** A record batch that reaches PURGED also removes its link rows permanently. */
+    @Query("DELETE FROM preconception_attachment_links WHERE kind=:kind AND recordId=:recordId") suspend fun purgeLinks(kind: String,recordId: String)
 }

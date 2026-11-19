@@ -109,7 +109,16 @@ class PreconceptionAttachmentTest {
         repo.deleteRecord("LH",first,1)
         val link=db.preconceptionDao().attachmentLink("LH",first,id)
         assertNotNull(link?.deletedAt)
+        // B08 新契约：没有其他记录关联的独占资料随记录进入回收站（批次可恢复/可清理）。
+        val batch=db.journalDao().pendingDeletionBatches().single {it.kind=="LH"}
+        assertNotNull(db.journalDao().attachment(id)?.deletedAt)
+        assertEquals(batch.id,db.journalDao().attachment(id)?.deletionBatchId)
+        // 恢复批次后记录与资料一同回到可用状态。
+        val trash=cn.yunji.journal.data.TrashRepository(db,importer,java.time.Clock.systemUTC())
+        trash.restore(batch.id)
         assertNull(db.journalDao().attachment(id)?.deletedAt)
+        assertNull(db.preconceptionDao().lhTest(first)?.deletedAt)
+        assertNotNull(importer.openPreview(id).also {it.close()})
     }
 
     @Test fun importingIntoMissingRecordOrWrongKindIsRejected()=runBlocking {

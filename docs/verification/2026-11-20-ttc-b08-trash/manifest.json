@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-11-20T01:53:24.9541162+08:00",
+  "files": [
+    {
+      "path": "device-trash-flow.txt",
+      "bytes": 84,
+      "sha256": "1d57ba8d1314acf9c07274eca2ad72c2645f9da3714ca9769c17b359b590bb5e"
+    },
+    {
+      "path": "device-trash-regression.txt",
+      "bytes": 3167,
+      "sha256": "cf5c12bed105c8302cce589c4f40fc3be6a3f97d7d2e20574f1f92af277da8d9"
+    },
+    {
+      "path": "device-trash-regression2.txt",
+      "bytes": 192,
+      "sha256": "4c6a9bd1b908add213619a9a30a4661982d4ae25350856200dd0065aab985922"
+    },
+    {
+      "path": "jvm-summary.json",
+      "bytes": 145,
+      "sha256": "10400d617211861dad7417807599a569f9d8ec5b32daac4dc03ad11e47577383"
+    },
+    {
+      "path": "lint-summary.txt",
+      "bytes": 23,
+      "sha256": "a702c06b137dc854808371c3b3dc1dfe0f5a566de69920520bef0df393acce9f"
+    },
+    {
+      "path": "regression-full-preconception.txt",
+      "bytes": 1450,
+      "sha256": "bcce3bfb9ed6de4ce1ad5822a0cf1690fe0fb174c7cfe16d9ef0bff23978df1b"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+
+cn.yunji.journal.PreconceptionAttachmentTest:....
+cn.yunji.journal.PreconceptionTrashTest:.....
+cn.yunji.journal.PreconceptionEditDeleteUiTest:......
+
+Time: 40.164
+
+OK (15 tests)
+
+

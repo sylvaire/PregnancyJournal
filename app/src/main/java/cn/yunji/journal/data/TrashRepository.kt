@@ -16,18 +16,40 @@ data class DeletionImpact(val visits: Int, val documents: Int, val pending: Int,
 /** Database flags precede every file operation. Batch ownership, not timestamps, determines restoration. */
 class TrashRepository(private val db: JournalDatabase, private val importer: DocumentImporter, private val clock: Clock) {
     private val dao = db.journalDao()
+    private val pre = db.preconceptionDao()
     private val cleanup = Mutex()
     val batches get() = dao.trashBatches()
     val retained get() = dao.retainedDocuments()
     val jobs get() = dao.observeImportJobs()
+
+    companion object {
+        /** B08: the six preconception record kinds have their own trash batches. */
+        val PRECONCEPTION_KINDS = setOf("PERIOD", "OBSERVATION", "LH", "TEMPERATURE", "INTIMATE", "PREGNANCY_TEST")
+    }
+
+    /** Shared rows are owned by a care root: an active pregnancy OR an active preconception archive. */
+    private suspend fun rootActive(ownerId: String): Boolean {
+        if (dao.pregnancy(ownerId)?.let { it.deletedAt == null } == true) return true
+        return pre.profile(ownerId)?.let { it.deletedAt == null } == true
+    }
+
+    private suspend fun preconceptionOwner(kind: String, id: String): String? = when (kind) {
+        "PERIOD"->pre.allPeriods().firstOrNull {it.id==id}?.ownerId
+        "OBSERVATION"->pre.allObservations().firstOrNull {it.id==id}?.ownerId
+        "LH"->pre.allLhTests().firstOrNull {it.id==id}?.ownerId
+        "TEMPERATURE"->pre.allTemperatures().firstOrNull {it.id==id}?.ownerId
+        "INTIMATE"->pre.allIntimates().firstOrNull {it.id==id}?.ownerId
+        else->pre.allPregnancyTests().firstOrNull {it.id==id}?.ownerId
+    }
+
     suspend fun parentAvailable(visitId: String): Boolean {
         val visit = dao.visit(visitId) ?: return false
-        return dao.pregnancy(visit.pregnancyId)?.let { it.deletedAt == null } == true
+        return rootActive(visit.pregnancyId)
     }
     suspend fun documentParentAvailable(document: AttachmentEntity): Boolean {
         document.visitId?.let {return parentAvailable(it)}
         val drug=document.medicationId?.let {dao.medication(it)} ?: return false
-        return drug.deletedAt==null && dao.pregnancy(drug.pregnancyId)?.let {it.deletedAt==null}==true
+        return drug.deletedAt==null && rootActive(drug.pregnancyId)
     }
     /** Active visits in the retained document's original pregnancy, for relinking after a visit deletion. */
     suspend fun relinkTargets(document: AttachmentEntity): List<VisitEntity> {
@@ -39,26 +61,30 @@ class TrashRepository(private val db: JournalDatabase, private val importer: Doc
     suspend fun restoreReason(batch: TrashBatchRow): String? {
         if (batch.state != "DELETED") return "正在彻底清理，无法恢复"
         if (batch.kind == "PREGNANCY") return null
+        if (batch.kind in PRECONCEPTION_KINDS) {
+            val owner = preconceptionOwner(batch.kind, batch.rootId) ?: return "记录已不存在"
+            return if (rootActive(owner)) null else "请先恢复所属备孕档案"
+        }
         if(batch.kind=="MEDICATION") {
             val drug=dao.medication(batch.rootId) ?: return "药品已不存在"
-            return if(dao.pregnancy(drug.pregnancyId)?.let {it.deletedAt==null}==true) null else "请先恢复所属孕期"
+            return if(rootActive(drug.pregnancyId)) null else "请先恢复所属档案"
         }
         if(batch.kind=="JOURNAL") {
             val record=dao.journalEntry(batch.rootId) ?: return "记录已不存在"
-            return if(dao.pregnancy(record.pregnancyId)?.let {it.deletedAt==null}==true) null else "请先恢复所属孕期"
+            return if(rootActive(record.pregnancyId)) null else "请先恢复所属档案"
         }
         if (batch.kind == "MEASUREMENT") {
             val record = dao.measurement(batch.rootId) ?: return "记录已不存在"
-            return if (dao.pregnancy(record.pregnancyId)?.let { it.deletedAt == null } == true) null else "请先恢复所属孕期"
+            return if(rootActive(record.pregnancyId)) null else "请先恢复所属档案"
         }
         if (batch.kind == "INTAKE") {
             val record = dao.intake(batch.rootId) ?: return "记录已不存在"
-            if (dao.pregnancy(record.pregnancyId)?.let { it.deletedAt == null } != true) return "请先恢复所属孕期"
+            if (!rootActive(record.pregnancyId)) return "请先恢复所属档案"
             if(dao.medicationPlan(record.planVersionId)?.deletedAt!=null) return "请先恢复所属药品"
             val other = record.sourceOccurrenceId?.let { dao.intakeByOccurrence(it) }
             return if (other != null && other.id != record.id) "同一计划已有新记录，请先处理新记录" else null
         }
-        return if (parentAvailable(batch.rootId)) null else "请先恢复所属孕期"
+        return if (parentAvailable(batch.rootId)) null else "请先恢复所属档案"
     }
     suspend fun batchRestorable(batch: TrashBatchRow) = restoreReason(batch) == null
 
@@ -83,7 +109,7 @@ class TrashRepository(private val db: JournalDatabase, private val importer: Doc
         db.journalWrite<Unit> {
             if(kind=="MEDICATION") {
                 val drug=requireNotNull(dao.medication(id))
-                require(drug.deletedAt==null && dao.pregnancy(drug.pregnancyId)?.let {it.deletedAt==null}==true)
+                require(drug.deletedAt==null && rootActive(drug.pregnancyId))
                 dao.putDeletionBatch(batch)
                 dao.updateMedication(drug.copy(deletedAt=batch.deletedAt,deletionBatchId=batch.id,revision=drug.revision+1));change("medication",id,drug.revision+1,"DELETE")
                 val plans=dao.allMedicationPlans().filter {it.medicationId==id};val planIds=plans.map {it.id}.toSet()
@@ -99,37 +125,38 @@ class TrashRepository(private val db: JournalDatabase, private val importer: Doc
             }
             if(kind=="JOURNAL") {
                 val record=requireNotNull(dao.journalEntry(id))
-                require(record.deletedAt==null && dao.pregnancy(record.pregnancyId)?.let {it.deletedAt==null}==true)
+                require(record.deletedAt==null && rootActive(record.pregnancyId))
                 dao.putDeletionBatch(batch)
                 dao.updateJournalEntry(record.copy(deletedAt=batch.deletedAt,deletionBatchId=batch.id,revision=record.revision+1))
                 change("journalEntry",id,record.revision+1,"DELETE");return@journalWrite
             }
             if (kind == "MEASUREMENT") {
                 val record = requireNotNull(dao.measurement(id))
-                require(record.deletedAt == null && dao.pregnancy(record.pregnancyId)?.let {it.deletedAt==null}==true)
+                require(record.deletedAt == null && rootActive(record.pregnancyId))
                 dao.putDeletionBatch(batch)
                 dao.updateMeasurement(record.copy(deletedAt=batch.deletedAt,deletionBatchId=batch.id,revision=record.revision+1))
                 change("measurement",id,record.revision+1,"DELETE"); return@journalWrite
             }
             if (kind == "INTAKE") {
                 val record = requireNotNull(dao.intake(id))
-                require(record.deletedAt == null && dao.pregnancy(record.pregnancyId)?.let { it.deletedAt == null } == true)
+                require(record.deletedAt == null && rootActive(record.pregnancyId))
                 dao.putDeletionBatch(batch)
                 dao.updateIntake(record.copy(deletedAt = batch.deletedAt, deletionBatchId = batch.id, occurrenceId = null, revision = record.revision + 1))
                 change("medicationIntake", id, record.revision + 1, "DELETE")
                 return@journalWrite
             }
-            val pregnancy = if (kind == "PREGNANCY") requireNotNull(dao.pregnancy(id)) else {
+            val pregnancy = if (kind == "PREGNANCY") requireNotNull(dao.pregnancy(id)).also { require(it.deletedAt == null) } else {
                 val visit = requireNotNull(dao.visit(id)); require(visit.deletedAt == null)
-                requireNotNull(dao.pregnancy(visit.pregnancyId))
+                // A visit belongs to a care root: pregnancy or preconception archive.
+                require(rootActive(visit.pregnancyId)) { "所属档案不可用" }
+                null
             }
-            require(pregnancy.deletedAt == null)
             dao.putDeletionBatch(batch)
             val visits = dao.allVisits().filter { if (kind == "PREGNANCY") it.pregnancyId == id else it.id == id }
             val ids = visits.map { it.id }.toSet()
             val medicationIds=if(kind=="PREGNANCY")dao.allMedications().filter {it.pregnancyId==id}.map {it.id}.toSet() else emptySet()
             if (kind == "PREGNANCY") {
-                val updated = pregnancy.copy(deletedAt = batch.deletedAt, deletionBatchId = batch.id, updatedAt = clock.millis(), revision = pregnancy.revision + 1)
+                val updated = requireNotNull(pregnancy).let { it.copy(deletedAt = batch.deletedAt, deletionBatchId = batch.id, updatedAt = clock.millis(), revision = it.revision + 1) }
                 dao.putPregnancy(updated); change("pregnancy", id, updated.revision, "DELETE")
                 dao.allJournalEntries().filter {it.pregnancyId==id && it.deletedAt==null}.forEach {
                     dao.updateJournalEntry(it.copy(deletedAt=batch.deletedAt,deletionBatchId=batch.id,revision=it.revision+1));change("journalEntry",it.id,it.revision+1,"DELETE")
@@ -178,19 +205,28 @@ class TrashRepository(private val db: JournalDatabase, private val importer: Doc
     suspend fun restore(id: String): Unit = withContext(Dispatchers.IO) { db.journalWrite<Unit> {
         val batch = requireNotNull(dao.deletionBatch(id))
         require(batch.state == "DELETED") { "正在彻底删除或已清理，无法恢复" }
+        if (batch.kind in PRECONCEPTION_KINDS) {
+            val owner = requireNotNull(preconceptionOwner(batch.kind, batch.rootId)) { "记录已不存在" }
+            require(rootActive(owner)) { "请先恢复所属备孕档案" }
+            if (batch.kind == "OBSERVATION") {
+                val record = pre.observation(batch.rootId)
+                require(record != null) { "记录已不存在" }
+                require(pre.observationForDay(record.ownerId, record.localDate)?.let { it.id == record.id } != false) { "这一天已有新的观察，请先处理新记录" }
+            }
+        }
         if(batch.kind=="MEDICATION") {
-            val drug=requireNotNull(dao.medication(batch.rootId));require(dao.pregnancy(drug.pregnancyId)?.let {it.deletedAt==null}==true) {"请先恢复所属孕期"}
+            val drug=requireNotNull(dao.medication(batch.rootId));require(rootActive(drug.pregnancyId)) {"请先恢复所属档案"}
         }
         if(batch.kind=="JOURNAL") {
             val record=requireNotNull(dao.journalEntry(batch.rootId))
-            require(dao.pregnancy(record.pregnancyId)?.let {it.deletedAt==null}==true) {"请先恢复所属孕期"}
+            require(rootActive(record.pregnancyId)) {"请先恢复所属档案"}
         }
         dao.allJournalEntries().filter {it.deletionBatchId==id}.forEach {
             dao.updateJournalEntry(it.copy(deletedAt=null,deletionBatchId=null,revision=it.revision+1));change("journalEntry",it.id,it.revision+1,"RESTORE")
         }
         if (batch.kind == "MEASUREMENT") {
             val record = requireNotNull(dao.measurement(batch.rootId))
-            require(dao.pregnancy(record.pregnancyId)?.let {it.deletedAt==null}==true) {"请先恢复所属孕期"}
+            require(rootActive(record.pregnancyId)) {"请先恢复所属档案"}
         }
         dao.allMetricDefinitions().filter {it.deletionBatchId==id}.forEach {
             dao.updateMetricDefinition(it.copy(deletedAt=null,deletionBatchId=null,revision=it.revision+1)); change("metricDefinition",it.id,it.revision+1,"RESTORE")
@@ -200,12 +236,38 @@ class TrashRepository(private val db: JournalDatabase, private val importer: Doc
         }
         if (batch.kind == "INTAKE") {
             val record = requireNotNull(dao.intake(batch.rootId))
-            require(dao.pregnancy(record.pregnancyId)?.let { it.deletedAt == null } == true) { "请先恢复所属孕期" }
+            require(rootActive(record.pregnancyId)) { "请先恢复所属档案" }
             require(dao.medicationPlan(record.planVersionId)?.let {it.deletedAt==null}==true) {"请先恢复所属药品"}
         }
         if (batch.kind == "VISIT") {
             val visit = requireNotNull(dao.visit(batch.rootId))
-            require(dao.pregnancy(visit.pregnancyId)?.deletedAt == null && dao.pregnancy(visit.pregnancyId) != null) { "请先恢复所属孕期" }
+            require(rootActive(visit.pregnancyId)) { "请先恢复所属档案" }
+        }
+        // B08: the six preconception record kinds come back with their hidden file links.
+        if (batch.kind in PRECONCEPTION_KINDS) {
+            val recordId = batch.rootId
+            when (batch.kind) {
+                "PERIOD"->pre.allPeriods().filter {it.deletionBatchId==id}.forEach {
+                    pre.putPeriod(it.copy(deletedAt=null,deletionBatchId=null,revision=it.revision+1));change("ttcPERIOD",it.id,it.revision+1,"RESTORE") }
+                "OBSERVATION"->pre.allObservations().filter {it.deletionBatchId==id}.forEach {
+                    // The day is retaken only when no other observation now holds it.
+                    val activeDay=if(pre.observationForDay(it.ownerId,it.localDate)==null) it.localDate else null
+                    pre.putObservation(it.copy(activeDate=activeDay,deletedAt=null,deletionBatchId=null,revision=it.revision+1));change("ttcOBSERVATION",it.id,it.revision+1,"RESTORE") }
+                "LH"->pre.allLhTests().filter {it.deletionBatchId==id}.forEach {
+                    pre.putLhTest(it.copy(deletedAt=null,deletionBatchId=null,revision=it.revision+1));change("ttcLH",it.id,it.revision+1,"RESTORE") }
+                "TEMPERATURE"->pre.allTemperatures().filter {it.deletionBatchId==id}.forEach {
+                    pre.putTemperature(it.copy(deletedAt=null,deletionBatchId=null,revision=it.revision+1))
+                    // The deletion released the day's primary; restore it when no newer measurement took it.
+                    if(pre.primary(it.ownerId,it.localDate)==null)pre.putPrimary(cn.yunji.journal.core.database.TemperaturePrimaryEntity(it.ownerId,it.localDate,it.id))
+                    change("ttcTEMPERATURE",it.id,it.revision+1,"RESTORE") }
+                "INTIMATE"->pre.allIntimates().filter {it.deletionBatchId==id}.forEach {
+                    pre.putIntimate(it.copy(deletedAt=null,deletionBatchId=null,revision=it.revision+1));change("ttcINTIMATE",it.id,it.revision+1,"RESTORE") }
+                else->pre.allPregnancyTests().filter {it.deletionBatchId==id}.forEach {
+                    pre.putPregnancyTest(it.copy(deletedAt=null,deletionBatchId=null,revision=it.revision+1));change("ttcPREGNANCY_TEST",it.id,it.revision+1,"RESTORE") }
+            }
+            // Links hidden by this deletion (same timestamp) reappear with the record.
+            pre.allLinks(batch.kind,recordId).filter {it.deletedAt==batch.deletedAt}.forEach {
+                pre.putAttachmentLink(it.copy(deletedAt=null)) }
         }
         dao.allPregnancies().filter { it.deletionBatchId == id }.forEach {
             val updated = it.copy(deletedAt = null, deletionBatchId = null, revision = it.revision + 1, updatedAt = clock.millis())
@@ -311,6 +373,47 @@ class TrashRepository(private val db: JournalDatabase, private val importer: Doc
                         change("medicationIntake", record.id, record.revision + 1, "PURGE")
                     }
                     dao.putDeletionBatch(batch.copy(state = "PURGED"))
+                }
+                continue
+            }
+            if (batch.kind in PRECONCEPTION_KINDS) {
+                // Link rows reference attachments: remove them first so exclusive documents can be deleted.
+                pre.purgeLinks(batch.kind,batch.rootId)
+                // Exclusive documents (batch-owned) are removed through the normal file purge path.
+                for (document in dao.allAttachments().filter { it.deletionBatchId == batch.id }) {
+                    importer.purge(document.id, schedule = false)
+                    importer.process(document.id)
+                }
+                db.journalWrite<Unit> {
+                    check(dao.deletionBatch(batch.id)?.state == "PURGING")
+                    check(dao.allAttachments().none { it.deletionBatchId == batch.id })
+                    val feature = when (batch.kind) {
+                        "PERIOD"->"preconceptionPeriod";"OBSERVATION"->"preconceptionObservation"
+                        "LH"->"preconceptionLh";"TEMPERATURE"->"preconceptionTemperature"
+                        "INTIMATE"->"preconceptionIntimate";else->"preconceptionPregnancyTest"
+                    }
+                    when (batch.kind) {
+                        "PERIOD"->pre.allPeriods().filter {it.deletionBatchId==batch.id}.forEach {
+                            pre.putPeriod(it.copy(startDate="1970-01-01",endDate=null,note="",revision=it.revision+1))
+                            dao.clearDraft(feature,it.id);change("ttcPERIOD",it.id,it.revision+1,"PURGE") }
+                        "OBSERVATION"->pre.allObservations().filter {it.deletionBatchId==batch.id}.forEach {
+                            pre.putObservation(it.copy(localDate="1970-01-01",activeDate=null,flow=null,pain=null,spotting=null,note="",revision=it.revision+1))
+                            dao.clearDraft(feature,it.id);change("ttcOBSERVATION",it.id,it.revision+1,"PURGE") }
+                        "LH"->pre.allLhTests().filter {it.deletionBatchId==batch.id}.forEach {
+                            pre.putLhTest(it.copy(localDate="1970-01-01",localTime="00:00",zoneId="UTC",offsetSeconds=0,testedAt=0,result="UNCERTAIN",note="",revision=it.revision+1))
+                            dao.clearDraft(feature,it.id);change("ttcLH",it.id,it.revision+1,"PURGE") }
+                        "TEMPERATURE"->pre.allTemperatures().filter {it.deletionBatchId==batch.id}.forEach {
+                            pre.clearPrimaryForRecord(it.id)
+                            pre.putTemperature(it.copy(localDate="1970-01-01",localTime="00:00",zoneId="UTC",offsetSeconds=0,measuredAt=0,decimalValue="36.00",unit="CELSIUS",factors=null,otherFactor="",note="",revision=it.revision+1))
+                            dao.clearDraft(feature,it.id);change("ttcTEMPERATURE",it.id,it.revision+1,"PURGE") }
+                        "INTIMATE"->pre.allIntimates().filter {it.deletionBatchId==batch.id}.forEach {
+                            pre.putIntimate(it.copy(localDate="1970-01-01",localTime=null,zoneId=null,offsetSeconds=null,occurredAt=null,note="",revision=it.revision+1))
+                            dao.clearDraft(feature,it.id);change("ttcINTIMATE",it.id,it.revision+1,"PURGE") }
+                        else->pre.allPregnancyTests().filter {it.deletionBatchId==batch.id}.forEach {
+                            pre.putPregnancyTest(it.copy(localDate="1970-01-01",localTime="00:00",zoneId="UTC",offsetSeconds=0,testedAt=0,method="STRIP",result=null,metric=null,comparator=null,decimalValue=null,unit=null,referenceRange=null,note="",revision=it.revision+1))
+                            dao.clearDraft(feature,it.id);change("ttcPREGNANCY_TEST",it.id,it.revision+1,"PURGE") }
+                    }
+                    dao.putDeletionBatch(batch.copy(state="PURGED"))
                 }
                 continue
             }
