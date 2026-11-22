@@ -35,12 +35,15 @@ internal fun DrugCatalogScreen(pregnancyId: String?,model: JournalViewModel,edit
     LazyColumn(Modifier.testTag("drug-catalog"),contentPadding=PaddingValues(bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {Inset {OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth().testTag("drug-search"),
             placeholder={Text("搜索药品")},singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}}
-        item {Inset {Text("药品目录",style=MaterialTheme.typography.titleMedium)}}
-        if(drugs.isEmpty())item {Inset {JournalEmptyState("还没有药品，可以先录入基本信息，再创建用药方案。")}}
-        else if(visible.isEmpty())item {Inset {JournalEmptyState("没有找到相关药品", "试试其他关键词")}}
+        if (drugs.isEmpty()) item { Inset { JournalEmptyState("还没有药品") } }
+        else if (visible.isEmpty()) item { Inset {
+            JournalEmptyState("没有找到相关药品", action = {
+                JournalTextAction("清除搜索", onClick = { query = "" })
+            })
+        } }
         items(visible,key={it.id},contentType={"drug"}) {drug ->Inset {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RecordRow(drug.name, listOf(drug.specification, drug.dosageForm).filter {it.isNotBlank()}.joinToString(" · ").ifBlank {"查看药品资料"},
+                RecordRow(drug.name, listOf(drug.specification, drug.dosageForm).filter {it.isNotBlank()}.joinToString(" · "),
                     "ic-pill.svg", {selectedId=drug.id}, Modifier.testTag("drug-${drug.id}")
                         .then(if (chosenDrug?.id == drug.id) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)) else Modifier)
                         .semantics { selected = chosenDrug?.id == drug.id })
@@ -58,7 +61,6 @@ internal fun DrugCatalogScreen(pregnancyId: String?,model: JournalViewModel,edit
             }
         }}
         item {Inset {JournalButton("新增药品",enabled=!busy,onClick={edit(null)})}}
-        item {Inset {Text("修改基础信息不改变旧方案和服药记录中的药品依据。包装照片加密保存在本机。",style=MaterialTheme.typography.bodySmall)}}
     }
     deleting?.let {id ->RootDeletionDialog("MEDICATION",id,model,{deleting=null})}
 }
@@ -82,7 +84,6 @@ internal fun DrugEditorScreen(form: DrugForm,model: JournalViewModel,busy: Boole
         RecordRow("添加到用药方案", "先保存药品，再设置剂量与时间", "ic-pill.svg")
         if (attempted && error != null) JournalError(error, Modifier.testTag("drug-validation"))
         JournalButton(if (busy) "正在保存…" else "保存药品",enabled=!busy,onClick={attempted=true;if(error==null)model.saveDrug()},modifier=Modifier.testTag("save-drug"))
-        Text("基础信息可单独保存；返回会保留草稿。修改后，已保存方案仍保留原名称、规格与剂型。",style=MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(24.dp))
     }
 }

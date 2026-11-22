@@ -94,8 +94,6 @@ internal fun PreconceptionCalendarScreen(profile: PreconceptionProfileEntity,rec
                         Modifier.weight(1f),{if(!busy)selected=day})
                 }
             }}
-            Text("标记只代表已保存的实际记录；没有标记不代表没有发生任何事，也不表示预测。",
-                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }}}
         item("filters") {Inset {FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),
             verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -108,11 +106,7 @@ internal fun PreconceptionCalendarScreen(profile: PreconceptionProfileEntity,rec
         }}}
         item("day-heading") {Inset {JournalSectionTitle(displayDate(selected.toString())+" · 实际记录")}}
         val entries=dayEntries(records,selected,filter)
-        if(entries.isEmpty())item("day-empty") {Inset {JournalCard {
-            Text("这一天没有对应记录",style=MaterialTheme.typography.bodyMedium)
-            Text("可以从「记录」页补记；已删除的记录不会出现在日历。",
-                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        }}}
+        if(entries.isEmpty())item("day-empty") {Inset {JournalEmptyState("这一天没有对应记录")}}
         items(entries.size) {index->
             val entry=entries[index]
             Inset {RecordRow(entry.title,entry.detail,entry.icon,{if(!busy)onEdit(entry.kind,entry.id)},
@@ -130,20 +124,20 @@ private fun dayEntries(records: PreconceptionRecordsState,day: LocalDate,filter:
     fun wanted(kind: String)=filter==CALENDAR_FILTER_ALL || filter==kind
     if(wanted(PRE_RECORD_PERIOD))records.periods.filter {it.startDate<=iso && (it.endDate==null || it.endDate>=iso)}
         .forEach {out+=CalendarEntry(PRE_RECORD_PERIOD,it.id,"月经 · "+periodRangeLabel(it),
-            if(it.note.isBlank())"实际开始与结束记录" else it.note,"ic-calendar-check.svg")}
+            it.note,"ic-period.svg")}
     if(wanted(PRE_RECORD_LH))records.lhTests.filter {it.localDate==iso}.forEach {
         out+=CalendarEntry(PRE_RECORD_LH,it.id,it.localTime+" · 排卵试纸","本人判读：${lhResultLabel(it.result)}",
-            "ic-check.svg")}
+            "ic-lh-strip.svg")}
     if(wanted(PRE_RECORD_TEMPERATURE))records.temperatures.filter {it.localDate==iso}.forEach {
         out+=CalendarEntry(PRE_RECORD_TEMPERATURE,it.id,it.localTime+" · 基础体温",
-            it.decimalValue+"°C · "+factorSummary(it.factors),"ic-activity.svg")}
+            it.decimalValue+"°C · "+factorSummary(it.factors),"ic-thermometer.svg")}
     if(wanted(PRE_RECORD_PREGNANCY_TEST))records.pregnancyTests.filter {it.localDate==iso}.forEach {
-        out+=CalendarEntry(PRE_RECORD_PREGNANCY_TEST,it.id,it.localTime+" · 验孕",pregnancyTestSummary(it),"ic-check.svg")}
+        out+=CalendarEntry(PRE_RECORD_PREGNANCY_TEST,it.id,it.localTime+" · 验孕",pregnancyTestSummary(it),"ic-pregnancy-test.svg")}
     if(wanted(PRE_RECORD_OBSERVATION))records.observations.filter {(it.activeDate ?: it.localDate)==iso}.forEach {
         out+=CalendarEntry(PRE_RECORD_OBSERVATION,it.id,"日常观察",observationSummary(it).let {summary->
             if(it.note.isBlank())summary else summary+" · "+it.note},"ic-notebook.svg")}
     if(wanted(PRE_RECORD_INTIMATE))records.intimates.filter {it.localDate==iso}.forEach {
-        out+=CalendarEntry(PRE_RECORD_INTIMATE,it.id,"隐私记录","点开查看或更正","ic-lock.svg")}
+        out+=CalendarEntry(PRE_RECORD_INTIMATE,it.id,"隐私记录","","ic-lock.svg")}
     return out
 
 }

@@ -41,7 +41,7 @@ internal fun CareProfilesScreen(state: JournalState,busy: Boolean,onNewPre: ()->
         }}
         item("create-preg") {Inset {JournalSecondaryButton("创建孕期档案",enabled=!busy,onClick=onNewPregnancy)}}
         if(state.pregnancies.isNotEmpty())item("preg-management") {Inset {
-            RecordRow("管理孕期","日期依据、归档与回收","ic-history.svg",onPregnancyManagement)
+            RecordRow("管理孕期","日期依据、归档与回收","ic-user.svg",onPregnancyManagement)
         }}
     }
 }
@@ -89,8 +89,6 @@ internal fun PreconceptionProfileSettingsScreen(profile: PreconceptionProfileEnt
         if(profile.status=="CONVERTED") {
             item("linked") {Inset {JournalCard(soft=true) {
                 Text("已转孕期",style=MaterialTheme.typography.titleMedium)
-                Text("备孕记录与资料保留在本档案；本档案提醒已停止。",
-                    style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 val linked=profile.convertedPregnancyId
                 if(linked!=null)JournalSecondaryButton(linkedPregnancyTitle?.let {"查看关联孕期：$it"} ?: "查看关联孕期",
                     Modifier.testTag("open-linked-pregnancy"),enabled=!busy,onClick={openLinkedPregnancy(linked)})
@@ -98,7 +96,7 @@ internal fun PreconceptionProfileSettingsScreen(profile: PreconceptionProfileEnt
             item("undo") {Inset {JournalSecondaryButton("撤销转孕期关联",Modifier.testTag("start-undo-conversion"),
                 enabled=!busy,onClick=undo)}}
         }
-        item("profiles") {Inset {RecordRow("管理与切换档案","查看历史与当前选择","ic-user.svg",profiles)}}
+        item("profiles") {Inset {RecordRow("管理与切换档案","","ic-user.svg",profiles)}}
     }
 }
 
@@ -112,39 +110,12 @@ internal fun PreconceptionStageScreen(profile: PreconceptionProfileEntity?,targe
     val label=when(target){"PAUSED"->"暂停";"ENDED"->"结束";else->"恢复"}
     val valid=runCatching {LocalDate.parse(date).let {!it.isAfter(LocalDate.now()) && !it.isBefore(LocalDate.parse(profile.startDate))}}.getOrDefault(false)
     LazyColumn(Modifier.testTag("pre-stage-list"),contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("impact") {Inset {JournalCard {
-            Text(if(target=="ONGOING")"历史记录继续保留" else "${label}后保留全部记录",style=MaterialTheme.typography.titleMedium)
-            Text(if(target=="ONGOING")"不补发暂停期间的提醒。需要提醒时，请重新选择。" else "本阶段未来提醒将停止，仍可查看、更正和补记。")
-        }}}
         item("date") {Inset {DateField("${label}日期",date,{date=it},required=true,maxDate=LocalDate.now(),enabled=!busy)}}
+        item("reminder-impact") {Inset {
+            JournalKeyValue("备孕提醒", if(target=="ONGOING") "需要手动开启" else "停止")
+        }}
         if(revision!=profile.revision)item("stale") {Inset {JournalError("档案状态已改变，请返回后重新打开")}}
         item("confirm") {Inset {JournalButton("确认$label",Modifier.testTag("confirm-pre-stage"),enabled=!busy && valid && revision==profile.revision,onClick={confirm(revision,date,request)})}}
         item("cancel") {Inset {JournalSecondaryButton("取消",enabled=!busy,onClick=cancel)}}
-    }
-}
-
-@Composable
-internal fun PreconceptionOverviewScreen(profile: PreconceptionProfileEntity,onSettings: ()->Unit,onProfiles: ()->Unit) {
-    LazyColumn(Modifier.testTag("preconception-home-list"),contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("header") {PageHeader("今天",profile.title)}
-        item("profile") {Inset {JournalCard {
-            JournalContentHeading(profile.title,preconceptionStageLabel(profile.status))
-            JournalKeyValue("开始备孕",displayDate(profile.startDate))
-        }}}
-        item("settings") {Inset {JournalButton("档案设置",onClick=onSettings)}}
-        item("profiles") {Inset {JournalSecondaryButton("我的档案",onClick=onProfiles)}}
-    }
-}
-
-@Composable
-internal fun PreconceptionVisitsOverview(profile: PreconceptionProfileEntity,visits: List<VisitEntity>) {
-    val owned=visits.filter {it.pregnancyId==profile.id}
-    LazyColumn(Modifier.testTag("preconception-visits-overview"),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("header") {PageHeader("就诊",profile.title)}
-        if(owned.isEmpty())item("empty") {Inset {JournalCard {Text("暂无就诊记录")}}}
-        items(owned,key={it.id},contentType={"pre-visit"}) {visit->Inset {JournalCard {
-            Text(visit.items.ifBlank {"就诊"},style=MaterialTheme.typography.titleMedium)
-            JournalKeyValue("日期",displayDate(visit.scheduledDate));Text(visit.hospital)
-        }}}
     }
 }

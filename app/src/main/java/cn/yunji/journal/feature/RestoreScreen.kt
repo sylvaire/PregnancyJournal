@@ -36,23 +36,17 @@ val LocalRestoreLaunch=androidx.compose.runtime.staticCompositionLocalOf<(() -> 
         verticalArrangement=Arrangement.spacedBy(16.dp)) {
         when(state.stage) {
             "SELECT"->{
-                JournalCard(soft = true) {
-                    Text("从加密备份找回资料",style=MaterialTheme.typography.titleLarge)
-                    Text("选择孕迹导出的 .yunji 文件，并输入与备份对应的恢复密钥。",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("恢复会整体替换当前记录，不会合并。确认恢复前，会为当前资料制作并校验本机安全副本。",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
                 JournalButton("选择加密备份",Modifier.testTag("restore-choose"),enabled=!hostBusy,onClick=chooseFile)
                 JournalButton("从云端备份恢复",Modifier.testTag("restore-cloud"),enabled=!hostBusy,secondary=true,onClick=startCloud)
+                Text("恢复会替换当前记录，并先保留一份本机安全副本。",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             "KEY"->{
                 JournalCard {
-                    JournalSectionTitle("输入恢复密钥")
                     JournalKeyValue("已选备份", state.documentName ?: "已选择的加密备份")
                     Text(state.documentSize?.let {android.text.format.Formatter.formatFileSize(androidx.compose.ui.platform.LocalContext.current,it)} ?: "文件大小暂不可用",
                         style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("请输入完整的 YJ1: 恢复密钥，区分大小写。离开页面后需要重新输入。",
+                    Text("使用完整的 YJ1: 密钥，区分大小写。离开后需重新输入。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     JournalField(state.key, keyChanged, "恢复密钥",
                         visualTransformation=PasswordVisualTransformation(),
@@ -64,9 +58,6 @@ val LocalRestoreLaunch=androidx.compose.runtime.staticCompositionLocalOf<(() -> 
             }
             "CLOUD"->{
                 JournalCard {
-                    JournalSectionTitle("从云端备份恢复")
-                    Text("输入该备份对应的恢复密钥，应用只会列出这个密钥能够打开的云端资料库。",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     JournalField(state.key, keyChanged, "恢复密钥", enabled=!state.finding,
                         visualTransformation=PasswordVisualTransformation(),
                         keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,autoCorrectEnabled=false),
@@ -74,16 +65,12 @@ val LocalRestoreLaunch=androidx.compose.runtime.staticCompositionLocalOf<(() -> 
                 }
                 if(state.finding)JournalLoading(Modifier.testTag("restore-cloud-progress"))
                 JournalButton(if(state.finding)"正在查找…" else "查找云端备份",Modifier.testTag("restore-cloud-find"),enabled=state.key.isNotBlank() && !state.finding,onClick=findCloud)
-                Text("需要已保存且通过校验的云盘连接。下载过程中不会替换当前资料。",style=MaterialTheme.typography.bodySmall,
+                Text("需要已保存且通过校验的云盘连接。",style=MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 JournalTextAction("返回", Modifier.testTag("restore-cloud-cancel"), onClick=cancel)
             }
             "CLOUD_LIST"->{
-                JournalCard(soft = true) {
-                    Text("选择要恢复的云端备份",style=MaterialTheme.typography.titleLarge)
-                    Text("显示的是这个恢复密钥能打开的云端快照。恢复会整体替换当前记录。",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                JournalSectionTitle("选择云端备份")
                 state.cloudSnapshots.forEach {snapshot->
                     val date=displayInstant(snapshot.createdAt, ZoneId.systemDefault().id)
                     JournalButton(if(state.snapshotId==snapshot.snapshotId)"已选择：$date（序号 ${snapshot.capturedSequence}）" else "$date（序号 ${snapshot.capturedSequence}）",
@@ -91,16 +78,12 @@ val LocalRestoreLaunch=androidx.compose.runtime.staticCompositionLocalOf<(() -> 
                 }
                 JournalButton("下载并校验",Modifier.testTag("restore-cloud-download"),
                     enabled=state.snapshotId!=null && state.key.isNotBlank() && !hostBusy,onClick=prepare)
-                Text("下载完成后仍需在下一步确认才会替换资料。",style=MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 JournalTextAction("返回", Modifier.testTag("restore-cloud-back"), onClick=cancel)
             }
             "VERIFYING"->{
                 JournalCard {
                     JournalLoading(Modifier.testTag("restore-progress"))
                     JournalSectionTitle("正在检查备份和原件")
-                    Text("此时不会替换当前资料。文件较大时请稍候。",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     JournalTextAction("取消校验", Modifier.testTag("restore-cancel"), onClick=cancel)
                 }
             }

@@ -41,12 +41,12 @@ import androidx.compose.ui.unit.dp
  * 行内小操作（如「删除」「重试」）请用 `JournalTextAction`。
  */
 @Composable fun JournalSecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true,
-    onClick: () -> Unit) {
+    icon: String? = null, onClick: () -> Unit) {
     OutlinedButton(onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled,
         shape = RoundedCornerShape(26.dp),
         border = BorderStroke(1.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)) {
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        JournalButtonLabel(text, icon)
     }
 }
 

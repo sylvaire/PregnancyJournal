@@ -32,24 +32,41 @@ internal fun MedicationListScreen(pregnancyId: String?, model: JournalViewModel,
     val busy by model.busy.collectAsStateWithLifecycle()
     var statusChange by remember { mutableStateOf<Pair<String,String>?>(null) }
     LazyColumn(modifier = Modifier.testTag("medication-list"), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Inset { Text("记录医生交代的方案，可在服药记录中确认、跳过或补记。用药提醒按方案时刻生成，受通知权限与系统省电策略影响。", style = MaterialTheme.typography.bodySmall) } }
         item { Inset { JournalButton("新增用药方案", enabled = !busy, onClick = add) } }
         item {Inset {JournalButton("管理药品",secondary=true,onClick=catalog)}}
-        if (plans.isEmpty()) item { Inset { JournalCard { JournalSectionTitle("还没有用药方案"); Text("药品名称、用量和医嘱都可以在这里留存。") } } }
+        if (plans.isEmpty()) item { Inset { JournalCard { JournalSectionTitle("还没有用药方案") } } }
         items(plans, key = { it.logicalPlanId }, contentType = { "medication-plan" }) { plan ->
             val drug = drugs.firstOrNull { it.id == plan.medicationId }
+            var showingActions by remember { mutableStateOf(false) }
             Inset { JournalCard {
                 JournalContentHeading(plan.medicationName.ifBlank {drug?.name ?: "药品"},"${medicationStatusLabel(plan.status)} · 第${plan.version}版")
                 Text(listOf(plan.medicationSpecification,plan.medicationDosageForm).filter {it.isNotBlank()}.joinToString(" · "))
                 PlanSummary(plan)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (plan.status != "ENDED") JournalTextAction("修改方案", enabled = !busy, onClick = { edit(plan.id) })
-                    JournalTextAction("历史版本", onClick = { history(plan.logicalPlanId) })
-                    if (plan.status != "ENDED") JournalTextAction(if (plan.status == "ACTIVE") "暂停" else "恢复方案",
-                        enabled = !busy,
-                        onClick = { statusChange = plan.id to if (plan.status == "ACTIVE") "PAUSED" else "ACTIVE" })
+                    if (plan.status == "ENDED") {
+                        JournalTextAction("历史版本", onClick = { history(plan.logicalPlanId) })
+                    } else Box {
+                        JournalTextAction("更多操作", Modifier.testTag("medication-more-${plan.logicalPlanId}"),
+                            onClick = { showingActions = true })
+                        DropdownMenu(showingActions, { showingActions = false }) {
+                            DropdownMenuItem(text = { Text("历史版本") }, onClick = {
+                                showingActions = false
+                                history(plan.logicalPlanId)
+                            })
+                            DropdownMenuItem(text = { Text(if (plan.status == "ACTIVE") "暂停" else "恢复方案") },
+                                enabled = !busy, onClick = {
+                                    showingActions = false
+                                    statusChange = plan.id to if (plan.status == "ACTIVE") "PAUSED" else "ACTIVE"
+                                })
+                            DropdownMenuItem(text = { Text("结束方案", color = MaterialTheme.colorScheme.error) },
+                                enabled = !busy, onClick = {
+                                    showingActions = false
+                                    statusChange = plan.id to "ENDED"
+                                })
+                        }
+                    }
                 }
-                if (plan.status != "ENDED") JournalTextAction("结束方案", enabled = !busy, danger = true, onClick = { statusChange = plan.id to "ENDED" })
             } }
         }
     }
@@ -71,7 +88,6 @@ internal fun MedicationEditorScreen(form: MedicationForm, model: JournalViewMode
     fun update(value: MedicationForm) { model.updateMedication(value) }
     val error = runCatching { MedicationRules.normalize(form); null }.getOrElse { it.message ?: "请检查填写内容" }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("按医嘱记录，不提供药品或剂量建议。返回会保留草稿。", style = MaterialTheme.typography.bodySmall)
         if (form.id == null && drugs.isNotEmpty()) Box {
             JournalSecondaryButton(if (form.medicationId == null) "选择已有药品" else "更换药品", onClick = { chooseDrug = true })
             DropdownMenu(chooseDrug, { chooseDrug = false }) {
@@ -84,28 +100,24 @@ internal fun MedicationEditorScreen(form: MedicationForm, model: JournalViewMode
         JournalCard {
             JournalField(form.name, { update(form.copy(name = it.take(100))) }, "药品名称",
                 readOnly = form.medicationId != null, modifier = Modifier.testTag("medication-name"))
-            JournalField(form.specification, { update(form.copy(specification = it.take(120))) }, "规格（选填）",
+            JournalField(form.specification, { update(form.copy(specification = it.take(120))) }, "规格",
                 readOnly = form.medicationId != null)
-            JournalField(form.dosageForm, { update(form.copy(dosageForm = it.take(40))) }, "剂型（选填）",
+            JournalField(form.dosageForm, { update(form.copy(dosageForm = it.take(40))) }, "剂型",
                 readOnly = form.medicationId != null)
         }
-        if (form.medicationId != null) Text("本次方案保留当前药品信息，旧方案与服药依据不会被改写。基础信息可在管理药品中编辑。", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             JournalField(form.dose, { update(form.copy(dose = it.take(20))) }, "每次剂量",
                 modifier = Modifier.weight(1f).testTag("medication-dose"))
             JournalField(form.unit, { update(form.copy(unit = it.take(20))) }, "单位",
                 modifier = Modifier.weight(1f).testTag("medication-unit"))
         }
-        Text("剂量和单位需同时填写，也可同时留空。", style = MaterialTheme.typography.bodySmall)
         Box {
             JournalSecondaryButton(MEDICATION_FREQUENCIES.getValue(form.frequency), onClick = { chooseFrequency = true })
             DropdownMenu(chooseFrequency, { chooseFrequency = false }) { MEDICATION_FREQUENCIES.forEach { (key, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { chooseFrequency = false; update(form.copy(frequency = key)) }) } }
         }
         if (form.frequency in setOf("DAILY_TIMES", "WEEKLY_TIMES", "ONCE")) {
-            RecordTimeField(form.times, { update(form.copy(times = it)) }, "固定时刻，例如08:00,20:00", enabled=!busy, appendToList=form.frequency!="ONCE")
-            Text(if(form.frequency=="ONCE") "点击时钟选择用药时刻，也可直接输入。" else "点击时钟添加时刻；多个时刻用英文逗号分隔，可直接修改或删除。",style=MaterialTheme.typography.bodySmall)
+            RecordTimeField(form.times, { update(form.copy(times = it)) }, "固定时刻", enabled=!busy, appendToList=form.frequency!="ONCE")
         }
-        else Text("此类方案仅记录内容，不生成固定服药时刻。", style = MaterialTheme.typography.bodySmall)
         if (form.frequency == "WEEKLY_TIMES") Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (1..7).forEach { day ->
                 val selected = day.toString() in form.weekdays.split(',')
@@ -114,12 +126,12 @@ internal fun MedicationEditorScreen(form: MedicationForm, model: JournalViewMode
         }
         DateField(if (form.frequency == "ONCE") "用药日期" else "开始日期", form.startDate, { update(form.copy(startDate = it)) }, required = true)
         if (form.frequency != "ONCE") {
-            DateField("结束日期（选填）", form.endDate, { update(form.copy(endDate = it)) })
+            DateField("结束日期", form.endDate, { update(form.copy(endDate = it)) })
             if (form.endDate.isNotEmpty()) JournalTextAction("清除结束日期", onClick = { update(form.copy(endDate = "")) })
         }
-        FormField("医嘱来源（选填）", form.source, { update(form.copy(source = it)) }, 240)
+        FormField("医嘱来源", form.source, { update(form.copy(source = it)) }, 240)
         FormField("医嘱原文与备注", form.instructions, { update(form.copy(instructions = it)) }, 10_000, false)
-        Text("录入时区：${form.zoneId} · 用药提醒按本机时区计算", style = MaterialTheme.typography.bodySmall)
+        Text("按当前设备时区记录", style = MaterialTheme.typography.bodySmall)
         if (attempted && error != null) JournalError(error, Modifier.testTag("medication-validation"))
         JournalButton(if (busy) "正在保存…" else "保存用药方案", enabled = !busy, onClick = { attempted = true; if (error == null) model.saveMedication() })
         Spacer(Modifier.height(24.dp))
@@ -132,20 +144,22 @@ internal fun MedicationHistoryScreen(id: String, model: JournalViewModel,version
     val pregnancyId = history.firstOrNull()?.pregnancyId
     val drugs by remember(pregnancyId, model) { pregnancyId?.let { model.medications.medications(it) } ?: flowOf(emptyList<MedicationEntity>()) }.collectAsStateWithLifecycle(emptyList())
     val drug = drugs.firstOrNull { it.id == history.firstOrNull()?.medicationId }
+    val currentDrugSummary = drug?.let { listOf(it.name, it.specification).filter(String::isNotBlank).joinToString(" · ") }.orEmpty()
+    val latestDrugSummary = history.firstOrNull()?.let { listOf(it.medicationName, it.medicationSpecification).filter(String::isNotBlank).joinToString(" · ") }.orEmpty()
+    val showCurrentDrug = currentDrugSummary.isNotBlank() && currentDrugSummary != latestDrugSummary
     val list=rememberLazyListState()
-    LaunchedEffect(versionId,history,drug?.id) {
+    LaunchedEffect(versionId,history,drug?.id,showCurrentDrug) {
         val index=history.indexOfFirst {it.id==versionId}
-        if(versionId!=null && index>=0) list.scrollToItem(index+if(drug!=null)2 else 1)
+        if(versionId!=null && index>=0) list.scrollToItem(index+if(showCurrentDrug)1 else 0)
     }
     LazyColumn(state=list,contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (drug != null) item { Inset { Text("当前药品信息：${listOf(drug.name, drug.specification).filter { it.isNotBlank() }.joinToString(" · ")}", style = MaterialTheme.typography.titleLarge) } }
-        item { Inset { Text("每次修改或状态变更单独留存，旧版内容不会被覆盖。下方每版保留当时的药品名称、规格与剂型。", style = MaterialTheme.typography.bodySmall) } }
+        if (showCurrentDrug) item { Inset { JournalCard(soft = true) { JournalKeyValue("当前药品", currentDrugSummary) } } }
         items(history, key = { it.id }, contentType = { "plan-version" }) { plan -> Inset { Column(Modifier.testTag("plan-version-${plan.id}")) { JournalCard(soft=plan.id==versionId) {
             JournalContentHeading(plan.medicationName.ifBlank {drug?.name ?: "药品"},"第${plan.version}版 · ${medicationStatusLabel(plan.status)}")
             if(plan.medicationSpecification.isNotBlank() || plan.medicationDosageForm.isNotBlank())Text(listOf(plan.medicationSpecification,plan.medicationDosageForm).filter {it.isNotBlank()}.joinToString(" · "))
             Text("记录生效于 ${displayInstant(plan.effectiveAt, plan.zoneId)}", style = MaterialTheme.typography.bodySmall)
             PlanSummary(plan)
-            Text("录入时区：${plan.zoneId}", style = MaterialTheme.typography.bodySmall)
+            Text("录入时区：${displayZoneName(plan.zoneId)}", style = MaterialTheme.typography.bodySmall)
         } } } }
     }
 }

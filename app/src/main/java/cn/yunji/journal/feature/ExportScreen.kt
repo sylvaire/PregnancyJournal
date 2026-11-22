@@ -6,14 +6,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.yunji.journal.core.designsystem.JournalButton
 import cn.yunji.journal.core.designsystem.JournalError
-import cn.yunji.journal.core.designsystem.JournalCheckbox
 import cn.yunji.journal.core.designsystem.JournalCheckboxRow
 import cn.yunji.journal.core.designsystem.JournalField
 import cn.yunji.journal.core.designsystem.JournalSectionTitle
@@ -39,7 +37,6 @@ internal fun ExportContent(state: ExportUiState, updateRange: (String, String) -
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).testTag("export-screen"),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         var scopeExpanded by rememberSaveable { mutableStateOf(false) }
-        Text("导出的文件为明文，请自行妥善保管。", style = MaterialTheme.typography.bodySmall)
 
         JournalField(state.from, { updateRange(it, state.to) }, "开始日期（选填）",
             placeholder = "不限", enabled = !state.busy, modifier = Modifier.testTag("export-from"))
@@ -48,17 +45,17 @@ internal fun ExportContent(state: ExportUiState, updateRange: (String, String) -
         if (!state.rangeValid) JournalError("日期范围无效，请检查起止日期。")
         JournalSectionTitle("导出范围")
         RecordRow("已选择 ${state.sections.size} 类资料", if (state.sections.isEmpty()) "请选择要导出的记录" else state.sections.take(3).joinToString("、", transform = ::sectionLabel),
-            "ic-file-text.svg", { scopeExpanded = !scopeExpanded }, Modifier.testTag("export-scope-toggle"))
+            "ic-filter.svg", { scopeExpanded = !scopeExpanded }, Modifier.testTag("export-scope-toggle"))
         if (scopeExpanded) JournalCard {
-            JournalSectionTitle("选择记录类型")
             cn.yunji.journal.core.export.ExportScope.ALL_SECTIONS.forEach { section ->
                 val sensitive = section in cn.yunji.journal.core.export.ExportScope.SENSITIVE_SECTIONS
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(sectionLabel(section) + if (sensitive) "（敏感，默认不导出）" else "", Modifier.weight(1f))
-                    JournalCheckbox(section in state.sections, { toggleSection(section) },
-                        enabled = !state.busy && (!sensitive || state.includeSensitive),
-                        modifier = Modifier.testTag("export-section-$section"))
-                }
+                JournalCheckboxRow(
+                    checked = section in state.sections,
+                    onCheckedChange = { toggleSection(section) },
+                    label = sectionLabel(section) + if (sensitive) "（敏感，默认不导出）" else "",
+                    enabled = !state.busy && (!sensitive || state.includeSensitive),
+                    modifier = Modifier.testTag("export-section-$section"),
+                )
             }
         }
         JournalCard {
@@ -70,33 +67,30 @@ internal fun ExportContent(state: ExportUiState, updateRange: (String, String) -
             switchModifier = Modifier.testTag("export-sensitive"))
         }
 
-        JournalCard(soft = state.plaintextAcknowledged) {
-        JournalCheckboxRow(state.plaintextAcknowledged, acknowledge, "我了解导出内容为明文，将自行妥善保管",
-            enabled = !state.busy, modifier = Modifier.testTag("export-ack"))
+        JournalTextAction(if (state.loading) "正在统计…" else "统计当前范围",
+            Modifier.testTag("export-preview"), enabled = !state.loading && !state.busy, onClick = preview)
+        if (state.preview.isNotEmpty()) {
+            JournalCard {
+                val total = state.preview.values.sum()
+                Text("当前范围共 $total 条记录", Modifier.testTag("export-preview-total"))
+                state.preview.filterValues { it > 0 }.forEach { (name, count) ->
+                    Text("$name：$count", style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
-        state.message?.let { Text(it, color = if (state.lastResult != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-            modifier = Modifier.testTag("export-message")) }
-        state.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("export-detail")) }
-
+        JournalCard(soft = state.plaintextAcknowledged) {
+            JournalCheckboxRow(state.plaintextAcknowledged, acknowledge, "我了解导出内容为明文，将自行妥善保管",
+                enabled = !state.busy, modifier = Modifier.testTag("export-ack"))
+        }
+        JournalButton("导出数据包 ZIP", Modifier.testTag("export-data"), enabled = state.canStart, icon = "ic-export.svg", onClick = exportData)
+        JournalButton("生成就诊摘要 PDF", Modifier.testTag("export-summary"), enabled = state.canStart, secondary = true, icon = "ic-file-text.svg", onClick = exportSummary)
         if (state.busy) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             JournalButton("取消导出", secondary = true, onClick = cancel)
         }
-        JournalSectionTitle("导出方式")
-        Text("数据包为 ZIP 文件，内含 JSON 记录和字段说明，便于自行整理；就诊摘要 PDF 便于阅读和打印。", style = MaterialTheme.typography.bodySmall)
-        JournalButton("导出结构化数据包", Modifier.testTag("export-data"), enabled = state.canStart, onClick = exportData)
-        JournalButton("生成就诊摘要 PDF", Modifier.testTag("export-summary"), enabled = state.canStart, secondary = true, onClick = exportSummary)
-        JournalTextAction(if (state.loading) "正在统计…" else "统计当前范围",
-            Modifier.testTag("export-preview"), enabled = !state.loading && !state.busy, onClick = preview)
-        if (state.preview.isNotEmpty()) {
-            val total = state.preview.values.sum()
-            Text("当前范围共 $total 条记录", Modifier.testTag("export-preview-total"))
-            state.preview.filterValues { it > 0 }.forEach { (name, count) ->
-                Text("$name：$count", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        Text("摘要包含范围、生成时间与“用户整理记录”标记，缺失的字段显示为“未填写”；不会包含草稿、云盘凭据或恢复密钥。",
-            style = MaterialTheme.typography.bodySmall)
+        state.message?.let { Text(it, color = if (state.lastResult != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("export-message")) }
+        state.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("export-detail")) }
     }
 }
 

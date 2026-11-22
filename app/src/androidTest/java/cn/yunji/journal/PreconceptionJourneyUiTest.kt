@@ -195,7 +195,11 @@ class PreconceptionJourneyUiTest {
         capture("04-calendar-query")
     }
 
-    @Test fun visitMedicationPauseResumeConvertAndUndoJourney() {
+    @Test fun visitMedicationPauseResumeConvertAndUndoJourney() = pregnancyJourney(endPregnancy = false)
+
+    @Test fun convertedPregnancyEndsAndKeepsVisit() = pregnancyJourney(endPregnancy = true)
+
+    private fun pregnancyJourney(endPregnancy: Boolean) {
         val owner=runBlocking {
             val id=repo.preconception.createProfile("合成旅程B",LocalDate.now().minusDays(30).toString())
             repo.preconception.savePeriod(PreconceptionSave(id),PeriodData(LocalDate.now().toString(),null))
@@ -218,7 +222,7 @@ class PreconceptionJourneyUiTest {
         ui.onNodeWithText("新增用药方案").performClick();settle()
         ui.waitUntil(10_000){ui.onAllNodesWithTag("medication-name").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithTag("medication-name").performScrollTo().performTextInput("合成叶酸");closeSoftKeyboard();settle()
-        ui.onNodeWithText("固定时刻，例如08:00,20:00").performScrollTo().performTextInput("08:00");closeSoftKeyboard();settle()
+        ui.onNodeWithText("固定时刻").performScrollTo().performTextInput("08:00");closeSoftKeyboard();settle()
         capture("06-medication-editor")
         clickWithImeClosed("保存用药方案")
         ui.waitUntil(10_000){runBlocking {db.journalDao().allMedicationPlans().count {it.pregnancyId==owner}==1}}
@@ -259,6 +263,32 @@ class PreconceptionJourneyUiTest {
         assertEquals(LocalDate.now().toString(),runBlocking {db.journalDao().pregnancy(pregnancyId)?.lmpDate})
         // 备孕记录不被复制：孕期侧只有新档案本身
         assertTrue(runBlocking {db.preconceptionDao().allPeriods().single {it.ownerId==owner}.id.isNotEmpty()})
+
+        if (endPregnancy) {
+            val visitId = runBlocking {
+                repo.saveVisit(null, pregnancyId, LocalDate.now(), null, "", "合成孕期检查", "")
+            }
+            afterSave()
+            ui.onNodeWithText("我的", substring = false).performClick()
+            settle()
+            waitTag("profiles-root-list")
+            clickIn("profiles-root-list", "我的档案")
+            waitTag("care-profiles-list")
+            clickIn("care-profiles-list", "管理孕期")
+            waitTag("profiles-list")
+            clickIn("profiles-list", "结束本次孕期")
+            ui.onNodeWithText("取消").performClick()
+            assertEquals("ONGOING", runBlocking { db.journalDao().pregnancy(pregnancyId)?.status })
+            clickIn("profiles-list", "结束本次孕期")
+            ui.onNodeWithText("确认结束").performClick()
+            ui.waitUntil(10_000) {
+                runBlocking { db.journalDao().pregnancy(pregnancyId)?.status == "ENDED" }
+            }
+            assertEquals(pregnancyId, runBlocking { db.preconceptionDao().profile(owner)?.convertedPregnancyId })
+
+            assertTrue(runBlocking { db.journalDao().allVisits().any { it.id == visitId && it.pregnancyId == pregnancyId } })
+            return
+        }
 
         // 撤销转孕期关联：恢复阶段，目标孕期与就诊保留
         selectPreconceptionThenOpenSettings(owner)

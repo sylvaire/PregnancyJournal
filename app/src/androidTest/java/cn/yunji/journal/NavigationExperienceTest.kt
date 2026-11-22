@@ -38,6 +38,8 @@ import java.io.File
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 
 /** All UI tests use a private throwaway database and in-memory preferences, including on real phones. */
@@ -111,7 +113,7 @@ class NavigationExperienceTest {
         }
         model = JournalViewModel(repo, SavedStateHandle(), preferences, dagger.Lazy { fixtureImporter }, dagger.Lazy { fixtureReminders },dagger.Lazy {fixtureCloud},dagger.Lazy {fixtureRecovery},dagger.Lazy {fixtureBackup},dagger.Lazy {fixtureExport},dagger.Lazy {fixtureCleanupAccess},dagger.Lazy {fixtureCleanupStatus})
         ui.setContent { PregnancyTheme { JournalApp(model) } }
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("今天，慢慢来").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasTestTag("home-profile-switch")).fetchSemanticsNodes().isNotEmpty() }
         settle()
     }
 
@@ -178,15 +180,15 @@ class NavigationExperienceTest {
         val journalId=runBlocking {
             repository.savePregnancy(pregnancyId,"导航测试孕期",null,LocalDate.now().plusDays(120),"","")
             repository.journalEntries.save(cn.yunji.journal.data.JournalEntryForm(
-                pregnancyId=pregnancyId,date=today,time="09:30",zoneId="Asia/Shanghai",
+                pregnancyId=pregnancyId,date=today,time="",zoneId=java.time.ZoneId.systemDefault().id,
                 symptom="合成时间线症状",mood="平静",text="合成时间线正文"))
         }
         ui.onNodeWithText("记录",substring=false).performClick();settle()
         ui.onNodeWithText("孕期时间线").performClick();settle()
         ui.waitUntil(10_000){ui.onAllNodes(hasTestTag("timeline-list")).fetchSemanticsNodes().isNotEmpty()}
         ui.waitUntil(10_000){ui.onAllNodesWithText("写一条日常备注").fetchSemanticsNodes().isNotEmpty()}
-        // 头部 tagline（返回键保留，副标题按设计改为 tagline）
-        ui.onNodeWithText("把一次次记录，连成自己的故事").assertExists()
+        // 标题仍可见，时间线操作由原有标签定位。
+        ui.onNodeWithText("孕期时间线").assertIsDisplayed()
         // 3 个筛选保留；旧类型专属筛选移除
         listOf("","VISIT","JOURNAL").forEach { key ->
             ui.onNodeWithTag("timeline-list").performScrollToNode(hasTestTag("timeline-filter-$key"))
@@ -337,8 +339,8 @@ class NavigationExperienceTest {
         ui.onNodeWithText("用药方案", substring = false).assertExists()
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
         ui.onNodeWithTag("intake-day-search").performTextReplacement("不匹配的药名")
-        ui.onNodeWithText("没有匹配的服药计划").assertExists()
-        ui.onNodeWithTag("intake-day-search").performTextReplacement("")
+        ui.onNodeWithText("没有匹配的服药记录").assertExists()
+        ui.onNodeWithText("清除搜索").performScrollTo().performClick()
         // Wait for the asynchronous list refresh, then expand the planned row.
         ui.waitUntil(10_000) {
             runCatching {
@@ -410,7 +412,7 @@ class NavigationExperienceTest {
         ui.onNodeWithTag("medication-name").assertTextContains("合成测试药品")
         ui.onNodeWithTag("medication-dose").performScrollTo().performTextInput("0.125")
         ui.onNodeWithTag("medication-unit").performTextInput("片")
-        ui.onNodeWithText("固定时刻，例如08:00,20:00").performScrollTo().performTextInput("08:00,20:00")
+        ui.onNodeWithText("固定时刻").performScrollTo().performTextInput("08:00,20:00")
         clickSaveAfterKeyboardSettles("保存用药方案")
         // 全量矩阵负载下数据库写入可能晚于 5s；这里等待产品结果而非固定时长。
         ui.waitUntil(20_000) { runBlocking { db.journalDao().allMedicationPlans().size == 1 } }
@@ -420,7 +422,8 @@ class NavigationExperienceTest {
         ui.onNodeWithTag("medication-dose").assertTextContains("0.25")
         clickSaveAfterKeyboardSettles("保存用药方案")
         ui.waitUntil(20_000) { runBlocking { db.journalDao().allMedicationPlans().size == 2 } }
-        ui.onNodeWithText("历史版本").performScrollTo().performClick(); settle()
+        ui.onNodeWithText("更多操作").performScrollTo().performClick()
+        ui.onNodeWithText("历史版本").performClick(); settle()
         ui.onNodeWithText("每次 0.25 片").assertExists()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("每次 0.125 片"))
         ui.onNodeWithText("每次 0.125 片").assertExists()
@@ -428,9 +431,11 @@ class NavigationExperienceTest {
         val shot = File(context.getExternalFilesDir(null), "verification/c01-history.png").apply { parentFile!!.mkdirs() }
         shot.outputStream().use { ui.onNodeWithTag("用药历史版本").captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
-        ui.onNodeWithText("暂停", substring = false).performScrollTo().performClick(); settle()
+        ui.onNodeWithText("更多操作").performScrollTo().performClick()
+        ui.onNodeWithText("暂停", substring = false).performClick(); settle()
         ui.onNodeWithTag("confirm-medication-status").performClick(); settle()
         ui.waitUntil(5_000) { runBlocking { db.journalDao().allMedicationPlans().any { it.version == 3 && it.status == "PAUSED" } } }
+        ui.onNodeWithText("更多操作").performScrollTo().performClick()
         ui.onNodeWithText("恢复方案").assertExists()
         assertTrue(runBlocking { db.journalDao().allMedicationPlans().first { it.version == 1 }.dose == "0.125" })
     }
@@ -468,7 +473,8 @@ class NavigationExperienceTest {
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
         ui.onNodeWithText("合成原药品").assertExists()
         ui.onNodeWithText("原规格").assertExists()
-        ui.onNodeWithText("历史版本").performScrollTo().performClick(); settle()
+        ui.onNodeWithText("更多操作").performScrollTo().performClick()
+        ui.onNodeWithText("历史版本").performClick(); settle()
         ui.onNodeWithText("合成原药品").assertExists()
         ui.onNodeWithText("原规格").assertExists()
         val shot = File(context.getExternalFilesDir(null), "verification/c01left-history.png").apply { parentFile!!.mkdirs() }
@@ -542,6 +548,10 @@ class NavigationExperienceTest {
         ui.onNodeWithText("我的").performClick(); settle()
         ui.onNodeWithText("全局回收站").performClick(); settle()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("trash-document-$id").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("孕期", substring = false).performClick()
+        ui.onNodeWithText("没有匹配的项目").assertIsDisplayed()
+        ui.onNodeWithText("清除搜索与筛选").performClick()
+        ui.onNodeWithTag("trash-document-$id").assertIsDisplayed()
         val standaloneShot = File(context.getExternalFilesDir(null), "verification/trash-standalone.png").apply { parentFile!!.mkdirs() }
         standaloneShot.outputStream().use { ui.onNodeWithTag("全局回收站").captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         ui.onNodeWithTag("trash-document-$id").performClick(); settle()
@@ -567,7 +577,8 @@ class NavigationExperienceTest {
         ui.onNodeWithText("产检").performClick(); settle()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("月末测试", substring = true))
         ui.onNodeWithText("月末测试", substring = true).performClick(); settle()
-        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("删除产检记录"))
+        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("visit-more-actions"))
+        ui.onNodeWithTag("visit-more-actions").performClick()
         ui.onNodeWithText("删除产检记录").performClick(); settle()
         ui.onNodeWithTag("confirm-root-deletion").assertIsEnabled().performClick(); settle()
         ui.waitUntil(5_000) { runBlocking { db.journalDao().visit(visit.id)?.deletedAt != null } }
@@ -683,14 +694,21 @@ class NavigationExperienceTest {
         val firstPage = File(context.getExternalFilesDir(null), "verification/b05-pdf-first-page.png").apply { parentFile!!.mkdirs() }
         captureNode(firstPage, "document-preview")
         ui.onNodeWithText("上一页").assertIsNotEnabled()
+        ui.onNodeWithText("放大").performClick(); settle()
         ui.onNodeWithText("下一页").performClick(); settle()
         ui.onNodeWithText("2 / 3").assertExists()
+        ui.onNodeWithText("200% · 复位").assertExists()
         ui.onNodeWithTag("pdf-page-count").performClick(); settle()
+        ui.onNodeWithTag("pdf-page-input").performTextReplacement("1-2")
+        ui.onNodeWithText("请输入 1 至 3 的整数").assertIsDisplayed()
+        ui.onNodeWithText("跳转", substring = false).assertIsNotEnabled()
         ui.onNodeWithTag("pdf-page-input").performTextReplacement("3")
         ui.onNodeWithText("跳转", substring = false).performClick(); settle()
         ui.onNodeWithText("下一页").assertIsNotEnabled()
-        ui.onNodeWithText("放大").performClick(); settle()
         ui.onNodeWithText("200% · 复位").assertExists()
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("document-pdf").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("document-pdf").assert(SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "200%"))
         val screenshot = File(context.getExternalFilesDir(null), "verification/b05-pdf.png").apply { parentFile!!.mkdirs() }
         captureNode(screenshot, "document-preview")
         ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
@@ -698,6 +716,7 @@ class NavigationExperienceTest {
         ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("document-pdf").fetchSemanticsNodes().isNotEmpty() }; settle()
         ui.onNodeWithText("3 / 3").assertExists()
+        ui.onNodeWithTag("preview-more-actions").performClick()
         ui.onNodeWithTag("preview-delete").performClick(); settle()
         ui.onNodeWithTag("confirm-document-removal").performClick(); settle()
         ui.waitUntil(5_000) { File(documentRoot, "document-viewers").listFiles().orEmpty().isEmpty() }
@@ -740,6 +759,11 @@ class NavigationExperienceTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("document-image").fetchSemanticsNodes().isNotEmpty() }; settle()
         ui.onNodeWithText("复位").performClick(); settle()
         ui.onNodeWithTag("document-image").assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "100%"))
+        ui.onNodeWithTag("image-zoom-out").assertIsNotEnabled()
+        ui.onNodeWithTag("image-zoom-in").performClick(); settle()
+        ui.onNodeWithTag("document-image").assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "150%"))
+        ui.onNodeWithTag("image-zoom-out").performClick(); settle()
+        ui.onNodeWithTag("document-image").assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "100%"))
         ui.onNodeWithTag("document-image").performTouchInput {
             pinch(center + androidx.compose.ui.geometry.Offset(-70f, 0f), center + androidx.compose.ui.geometry.Offset(70f, 0f),
                 center + androidx.compose.ui.geometry.Offset(-150f, 0f), center + androidx.compose.ui.geometry.Offset(150f, 0f))
@@ -753,20 +777,21 @@ class NavigationExperienceTest {
             val afterPan = ui.onNodeWithTag("document-image").captureToImage().asAndroidBitmap()
             assertTrue("拖动应改变可见报告区域", !beforePan.sameAs(afterPan))
         }
+        ui.onNodeWithTag("preview-more-actions").performClick()
         ui.onNodeWithTag("preview-delete").performClick(); settle()
         ui.onNodeWithText("移入回收站").performClick(); settle()
         ui.onNodeWithText("撤销").performClick(); settle()
         ui.waitUntil(5_000) { runBlocking { db.journalDao().attachment(id)?.deletedAt == null } }
         ui.onNodeWithText("删除").performScrollTo().performClick(); settle()
         ui.onNodeWithText("移入回收站").performClick(); settle()
-        ui.onNodeWithText("回收站（1）").performClick(); settle()
+        ui.onNodeWithTag("document-trash-tab").assertTextContains("回收站 (1)").performClick(); settle()
         ui.onNodeWithText("恢复").performClick(); settle()
         ui.onNodeWithText("本次资料").performClick(); settle()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("查看大图"))
         ui.onNodeWithText("查看大图").assertIsDisplayed()
         ui.onNodeWithText("删除").performScrollTo().performClick(); settle()
         ui.onNodeWithTag("confirm-document-removal").performClick(); settle()
-        ui.onNodeWithText("回收站（1）").performClick(); settle()
+        ui.onNodeWithTag("document-trash-tab").assertTextContains("回收站 (1)").performClick(); settle()
         ui.onNodeWithText("彻底删除").performClick(); settle()
         ui.onNodeWithTag("confirm-document-removal").performClick(); settle()
         ui.waitUntil(10_000) { runBlocking { db.journalDao().importJob(id)?.state == "PURGED" } }
@@ -783,8 +808,10 @@ class NavigationExperienceTest {
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("产检资料"))
         ui.onNodeWithText("产检资料").performClick(); settle()
         ui.onNodeWithText("还没有产检资料").assertIsDisplayed()
+        ui.onNodeWithText("图片或 PDF · 单份最多 100 MiB · 一次最多 20 项").assertDoesNotExist()
         ui.onNodeWithTag("document-list").performScrollToNode(hasTestTag("document-add"))
         ui.onNodeWithTag("document-add").performClick(); settle()
+        ui.onNodeWithText("图片或 PDF · 单份最多 100 MiB · 一次最多 20 项").assertIsDisplayed()
         ui.onNodeWithText("选图片").assertIsDisplayed()
         ui.onNodeWithText("选 PDF").assertIsDisplayed()
         ui.onNodeWithText("拍照").assertIsDisplayed()
@@ -852,12 +879,23 @@ class NavigationExperienceTest {
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("visit-reminder-set"))
         ui.onNodeWithTag("visit-reminder-set").performClick(); settle()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("confirm-visit-reminder").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription("选择提醒时间").assertIsDisplayed()
+        ui.onNodeWithContentDescription("选择提醒时间").performClick()
+        setTime(10, 15)
+        androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(android.R.id.button1))
+            .perform(androidx.test.espresso.action.ViewActions.click())
+        ui.onNodeWithTag("visit-reminder-time").assertTextContains("10:15")
+        ui.onNodeWithContentDescription("选择提醒时间").performClick()
+        setTime(11, 20)
+        androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(android.R.id.button2))
+            .perform(androidx.test.espresso.action.ViewActions.click())
+        ui.onNodeWithTag("visit-reminder-time").assertTextContains("10:15")
         ui.onNodeWithTag("confirm-visit-reminder").performClick(); settle()
         ui.waitUntil(5_000) { runBlocking { db.journalDao().visit(visit.id)?.reminderDate != null } }
         ui.waitUntil(10_000) { ui.onAllNodesWithText("提醒已设置").fetchSemanticsNodes().isEmpty() }
         val saved = runBlocking { requireNotNull(db.journalDao().visit(visit.id)) }
         assertEquals(visit.scheduledDate, saved.reminderDate?.let { java.time.LocalDate.parse(it).plusDays(1).toString() })
-        assertEquals(visit.scheduledTime ?: "09:00", saved.reminderTime)
+        assertEquals("10:15", saved.reminderTime)
         val reminderShot = File(context.getExternalFilesDir(null), "verification/c05-visit-reminder.png").apply { parentFile!!.mkdirs() }
         reminderShot.outputStream().use { ui.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("clear-visit-reminder"))
@@ -969,8 +1007,8 @@ class NavigationExperienceTest {
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
         ui.onNodeWithTag("管理孕期").assertIsDisplayed()
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }; settle()
-        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("今天，慢慢来"))
-        ui.onNodeWithText("今天，慢慢来").assertIsDisplayed()
+        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
+        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
         ui.onNodeWithTag("管理孕期").assertDoesNotExist()
     }
 
@@ -995,8 +1033,8 @@ class NavigationExperienceTest {
         ui.onNodeWithText("医院（选填）").assertExists()
         ui.runOnIdle { assertTrue(model.hasVisitEditor(null, pregnancyId)) }
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
-        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("今天，慢慢来"))
-        ui.onNodeWithText("今天，慢慢来").assertIsDisplayed()
+        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
+        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
         assertTrue(runBlocking { repository.draft("visit", "new:$pregnancyId") } == null)
     }
 
@@ -1009,8 +1047,8 @@ class NavigationExperienceTest {
         ui.onNodeWithText("检查项目（选填）").performScrollTo()
         ui.onNodeWithText("检查项目（选填）").performTextInput("导航草稿")
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
-        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("今天，慢慢来"))
-        ui.onNodeWithText("今天，慢慢来").assertIsDisplayed()
+        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
+        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("新建产检预约"))
         ui.onNodeWithText("新建产检预约").performClick(); settle()
         ui.waitUntil(10_000) { ui.onAllNodesWithText("导航草稿").fetchSemanticsNodes().isNotEmpty() }
@@ -1037,8 +1075,8 @@ class NavigationExperienceTest {
             val leavingMore = ui.onNodeWithTag("管理孕期").fetchSemanticsNode().boundsInRoot.left
             assertTrue("返回页面应向右移出", leavingMore > leaving && leaving >= 0f)
             ui.mainClock.advanceTimeBy(400)
-            ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("今天，慢慢来"))
-        ui.onNodeWithText("今天，慢慢来").assertIsDisplayed()
+            ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
+        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
         } finally { ui.mainClock.autoAdvance = true }
     }
 
@@ -1051,6 +1089,20 @@ class NavigationExperienceTest {
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("月末测试", substring = true))
         ui.onNodeWithText("月末测试", substring = true).assertExists()
         ui.onNodeWithText("下月测试", substring = true).assertDoesNotExist()
+        val firstDay = YearMonth.now().atDay(1)
+            .format(DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.CHINA))
+        ui.onNodeWithTag("visits-list").performScrollToNode(hasContentDescription(firstDay))
+        ui.onNodeWithContentDescription(firstDay).performClick(); settle()
+        ui.onNodeWithTag("visits-list").performScrollToNode(hasText("查看整月"))
+        ui.onNodeWithText("查看整月").performClick(); settle()
+        ui.onNodeWithTag("visits-list").performScrollToNode(hasText("月末测试", substring = true))
+        ui.onNodeWithText("月末测试", substring = true).assertIsDisplayed()
+        ui.onNodeWithTag("visits-list").performScrollToNode(hasText("已取消", substring = false))
+        ui.onNodeWithText("已取消", substring = false).performClick(); settle()
+        ui.onNodeWithTag("visits-list").performScrollToNode(hasText("查看全部状态"))
+        ui.onNodeWithText("查看全部状态").performClick(); settle()
+        ui.onNodeWithTag("visits-list").performScrollToNode(hasText("月末测试", substring = true))
+        ui.onNodeWithText("月末测试", substring = true).assertIsDisplayed()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("切换月份", substring = false))
         ui.onNodeWithText("切换月份", substring = false).performClick(); settle()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("下月", substring = false))
@@ -1060,7 +1112,8 @@ class NavigationExperienceTest {
         ui.onNodeWithText("下月测试", substring = true).performClick(); settle()
         captureUiReview("calendar-after-open")
         ui.onNodeWithTag("visit-detail-list").assertIsDisplayed()
-        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("取消这次预约"))
+        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("visit-more-actions"))
+        ui.onNodeWithTag("visit-more-actions").performClick()
         ui.onNodeWithText("取消这次预约").performClick()
         ui.onNodeWithText("确认取消").performClick(); settle()
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("已取消", substring = false))
@@ -1122,8 +1175,8 @@ class NavigationExperienceTest {
             ui.mainClock.advanceTimeByFrame()
             ui.runOnUiThread { dispatcher.dispatchOnBackProgressed(BackEventCompat(300f, 300f, .7f, BackEventCompat.EDGE_LEFT)); dispatcher.onBackPressed() }
             ui.mainClock.advanceTimeBy(600)
-            ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("今天，慢慢来"))
-        ui.onNodeWithText("今天，慢慢来").assertIsDisplayed()
+            ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
+        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
             ui.onNodeWithTag("管理孕期").assertDoesNotExist()
         } finally { ui.mainClock.autoAdvance = true }
     }

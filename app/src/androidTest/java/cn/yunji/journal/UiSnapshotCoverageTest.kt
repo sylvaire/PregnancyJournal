@@ -217,6 +217,12 @@ class UiSnapshotCoverageTest : PageMatrixBaseTest() {
             ui.onAllNodesWithText("复合维生素片（孕妇型）").fetchSemanticsNodes().isNotEmpty()
         }
         captureRoot("drug-catalog")
+        ui.onNodeWithText("修改基础信息不改变旧方案和服药记录中的药品依据。", substring = true).assertDoesNotExist()
+        ui.onNodeWithTag("drug-search").performTextInput("无匹配测试词")
+        hideKeyboard()
+        ui.onNodeWithText("没有找到相关药品").assertIsDisplayed()
+        ui.onNodeWithText("清除搜索").performClick()
+        ui.onNodeWithText("复合维生素片（孕妇型）").assertIsDisplayed()
     }
 
     @Test
@@ -225,6 +231,8 @@ class UiSnapshotCoverageTest : PageMatrixBaseTest() {
         showPage("新增药品") { DrugEditorScreen(form, model, false) }
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("drug-name").fetchSemanticsNodes().isNotEmpty() }
         captureRoot("drug-editor")
+        ui.onNodeWithText("基础信息可单独保存", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("返回会保留草稿", substring = true).assertDoesNotExist()
     }
 
     // ---------- 10. 健康指标编辑器 ----------
@@ -275,6 +283,14 @@ class UiSnapshotCoverageTest : PageMatrixBaseTest() {
 
     @Test
     fun snap14VisitDetail() {
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        if (androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("matrixLandscape") == "true") {
+            ui.activityRule.scenario.onActivity {
+                it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            ui.waitUntil(10_000) { extremeConfig() }
+            assertExtreme()
+        }
         val visitId = seedShortVisit(items = "常规产检")
         val visit = runBlocking { db.journalDao().visit(visitId) }
         showPage("产检详情") {
@@ -282,14 +298,20 @@ class UiSnapshotCoverageTest : PageMatrixBaseTest() {
         }
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("visit-detail-list").fetchSemanticsNodes().isNotEmpty() }
         captureRoot("visit-detail")
-        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("visit-delete"))
-        ui.onNodeWithTag("visit-delete").assertIsDisplayed()
+        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("visit-more-actions"))
+        ui.onNodeWithTag("visit-delete").assertDoesNotExist()
         captureRoot("visit-detail-actions")
-        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("visit-cancel"))
+        ui.onNodeWithTag("visit-more-actions").performClick()
+        ui.onNodeWithTag("visit-actions-menu").assertIsDisplayed()
+        ui.onNodeWithTag("visit-delete").assertIsDisplayed()
+        ui.onNodeWithText("修改预约").assertIsDisplayed()
+        assertNoTruncation(hasText("修改预约") or hasText("取消这次预约") or hasText("删除产检记录"), "产检操作菜单")
+        settle()
+        saveBitmap(requireNotNull(instrumentation.uiAutomation.takeScreenshot()), "visit-detail-menu")
         ui.onNodeWithTag("visit-cancel").assertIsDisplayed().performClick()
         ui.onNodeWithText("预约资料会保留，之后仍可恢复。").assertIsDisplayed()
         ui.onNodeWithText("暂不取消").performClick()
-        ui.onNodeWithTag("visit-delete").assertExists()
+        ui.onNodeWithTag("visit-more-actions").assertExists()
     }
 
     @Test
@@ -323,7 +345,7 @@ class UiSnapshotCoverageTest : PageMatrixBaseTest() {
                 LocalDate.now().minusDays(1).toString(), "市妇幼保健院", "3张图片 · 已关联本次产检")
         }
         val pregnancy = runBlocking { db.journalDao().pregnancy(pregnancyId) }
-        showPage("孕期时间线", subtitle = "把一次次记录，连成自己的故事") { TimelineScreen(pregnancy, "", model, {}, {}) }
+        showPage("孕期时间线") { TimelineScreen(pregnancy, "", model, {}, {}) }
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("timeline-list").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("timeline-list").performScrollToNode(hasText("今天状态平稳，晚饭后散步二十分钟。", substring = true))
         ui.waitUntil(10_000) {
@@ -356,6 +378,13 @@ class UiSnapshotCoverageTest : PageMatrixBaseTest() {
         showPage("日期依据历史") { PregnancyHistoryScreen(JournalState(dateRevisions = revisions), pregnancyId) }
         ui.onNodeWithText("当前日期依据").assertExists()
         captureRoot("dating-history")
+        ui.onNodeWithText("预产期").performClick()
+        ui.onNodeWithTag("dating-history-search").performTextInput("无匹配测试词")
+        hideKeyboard()
+        ui.onNodeWithText("没有找到相关依据").assertIsDisplayed()
+        ui.onNodeWithText("清除搜索与筛选").performClick()
+        ui.onNodeWithText("全部").assertIsSelected()
+        ui.onNodeWithText("当前日期依据").assertIsDisplayed()
     }
 
     @Test

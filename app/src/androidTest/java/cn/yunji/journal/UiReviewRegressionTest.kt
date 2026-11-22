@@ -136,12 +136,17 @@ class UiReviewRegressionTest : PageMatrixBaseTest() {
         largeType { JournalPage("用药方案", back = {}) { MedicationListScreen(pregnancyId, model, {}, {}, {}, {}) } }
         ui.waitUntil(10_000) { ui.onAllNodesWithText("修改方案").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("medication-list").performScrollToNode(hasText("修改方案"))
-        listOf("修改方案", "历史版本", "暂停").forEach {
+        ui.onNodeWithText("历史版本").assertDoesNotExist()
+        listOf("修改方案", "更多操作").forEach {
             ui.onNodeWithText(it).performScrollTo().assertIsDisplayed()
             assertNoTruncation(hasText(it), "方案操作 $it")
             assertSingleLine(it)
         }
         capture("medication-actions-large")
+        ui.onNodeWithText("更多操作").performClick()
+        ui.onNodeWithText("历史版本").assertIsDisplayed()
+        ui.onNodeWithText("暂停").assertIsDisplayed()
+        ui.onNodeWithText("结束方案").assertIsDisplayed()
     }
 
     @Test fun trashTabsKeepWordsTogetherWithLargeType() {

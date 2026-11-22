@@ -1,5 +1,6 @@
 <resources>
     <style name="JournalTimePickerDialog" parent="android:style/Theme.Material.Dialog.Alert">
         <item name="android:timePickerStyle">@style/JournalTimePickerSpinner</item>
+        <item name="android:colorAccent">#A5D0B3</item>
     </style>
 </resources>

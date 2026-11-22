@@ -84,6 +84,9 @@ class PreconceptionVisitUiTest {
         ui.waitUntil(10_000){runBlocking {db.journalDao().allVisits().count {it.status=="SCHEDULED"}==1}}
         // Saving a new appointment returns to the list, not to a detail page.
         waitTag("preconception-visits-list")
+        ui.waitUntil(10_000) { !model.busy.value }
+        ui.mainClock.advanceTimeBy(10_000)
+        settle()
         val id=runBlocking {db.journalDao().allVisits().single().id}
         ui.onNodeWithTag("preconception-visits-list").performScrollToNode(hasTestTag("pre-visit-$id"))
         ui.onNodeWithTag("pre-visit-$id").performClick();waitTag("pre-visit-detail")
@@ -103,14 +106,19 @@ class PreconceptionVisitUiTest {
     @Test fun completedVisitCanScheduleFollowUpAppointment() {
         val owner=seedProfile()
         val visit=runBlocking {
-            val id=repo.saveVisit(null,owner,LocalDate.now().minusDays(1),null,"合成医院","孕前咨询","")
+            val id=repo.saveVisit(null,owner,LocalDate.now().minusDays(1),java.time.LocalTime.of(8, 15),"合成医院","孕前咨询","")
             repo.completeVisit(id,LocalDate.now(),"三个月后复查",null,"合成医院","结果正常")
             id
         }
         openVisits()
         ui.waitUntil(10_000){model.state.value.visits.any {it.id==visit && it.status=="COMPLETED"}}
         ui.onNodeWithTag("preconception-visits-list").performScrollToNode(hasTestTag("pre-visit-$visit"))
+        ui.onNodeWithText("08:15", substring = true).assertDoesNotExist()
         ui.onNodeWithTag("pre-visit-$visit").performClick();waitTag("pre-visit-detail")
+        ui.onNodeWithText("预约时间").assertExists()
+        ui.onNodeWithText("08:15", substring = true).assertExists()
+        ui.onNodeWithTag("pre-visit-detail").performScrollToNode(hasText("实际就诊", substring = false))
+        ui.onNodeWithText("实际就诊", substring = false).assertIsDisplayed()
         ui.onNodeWithTag("pre-visit-detail").performScrollToNode(hasText("安排复查"))
         ui.onNodeWithText("安排复查").performClick()
         ui.waitUntil(10_000){ui.onAllNodesWithTag("confirm-follow-up").fetchSemanticsNodes().isNotEmpty()}
@@ -148,7 +156,10 @@ class PreconceptionVisitUiTest {
         ui.waitUntil(10_000){model.state.value.visits.any {it.id==visit && it.status=="SCHEDULED"}}
         ui.onNodeWithTag("preconception-visits-list").performScrollToNode(hasTestTag("pre-visit-$visit"))
         ui.onNodeWithTag("pre-visit-$visit").performClick();waitTag("pre-visit-detail")
-        ui.onNodeWithTag("pre-visit-detail").performScrollToNode(hasTestTag("cancel-pre-visit"))
+        ui.onNodeWithTag("pre-visit-detail").performScrollToNode(hasTestTag("pre-visit-more"))
+        ui.onNodeWithTag("cancel-pre-visit").assertDoesNotExist()
+        ui.onNodeWithTag("pre-visit-more").performClick()
+        ui.onNodeWithTag("edit-pre-visit").assertIsDisplayed()
         ui.onNodeWithTag("cancel-pre-visit").performClick()
         ui.waitUntil(10_000){runBlocking {db.journalDao().visit(visit)?.status=="CANCELLED"}}
         ui.onNodeWithTag("pre-visit-detail").performScrollToNode(hasTestTag("restore-pre-visit"))

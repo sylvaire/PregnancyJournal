@@ -179,8 +179,9 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                 } } }
             }
             if (error != null) item { Inset { JournalError(error!!, retry = { attempt++ }) } }
-            if (active.isEmpty() && error == null) item { Inset { Text(if (versions.isEmpty()) "请先在用药方案中录入方案。" else "这一天没有固定服药计划；按需或原文方案可使用补记。") } }
-            if (active.isNotEmpty() && visibleToday.isEmpty() && dayQuery.isNotBlank()) item { Inset { Text("没有匹配的服药计划") } }
+            if (active.isEmpty() && error == null) item { Inset {
+                JournalEmptyState(if (versions.isEmpty()) "还没有用药方案" else "这一天没有固定服药计划")
+            } }
             items(visibleToday, key = { it.id }, contentType = { "intake-point" }) { point ->
                 val plan = versions.firstOrNull { it.id == point.planVersionId }
                 val drug = drugs.firstOrNull { it.id == plan?.medicationId }
@@ -197,7 +198,7 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                         JournalKeyValue("计划时间",displayDateTime(point.plannedDate,point.localTime))
                         JournalKeyValue("方案版本","第${plan?.version ?: "?"}版")
                         if (plan?.dose != null) JournalKeyValue("方案用量",intakeDose(plan.dose,plan.unit))
-                        JournalKeyValue("计划时区",point.zoneId)
+                        JournalKeyValue("计划时区", displayZoneName(point.zoneId))
                         if (record == null) FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
                             JournalTextAction("已服用", Modifier.testTag("take-${point.id}"), onClick = { open(point.id, null, "TAKEN", date) })
                             JournalTextAction("跳过", onClick = { open(point.id, null, "SKIPPED", date) })
@@ -218,6 +219,11 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                 record.sourceOccurrenceId == null && record.eventDate == date &&
                     (dayQuery.isBlank() || name.contains(dayQuery.trim(), ignoreCase = true))
             }
+            if (versions.isNotEmpty() && error == null && visibleToday.isEmpty() && manualForDate.isEmpty() && dayQuery.isNotBlank()) item { Inset {
+                JournalEmptyState("没有匹配的服药记录", action = {
+                    JournalTextAction("清除搜索", onClick = { dayQuery = "" })
+                })
+            } }
             if (manualForDate.isNotEmpty()) item { Inset { Text("当天补记", style = MaterialTheme.typography.titleLarge) } }
             items(manualForDate, key = { "manual:${it.id}" }, contentType = { "manual-intake" }) { record ->
                 val plan = versions.firstOrNull { it.id == record.planVersionId }
@@ -238,15 +244,26 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                     }
                 }
             }
-            item { Inset { Text("补记实际用药；跳过请点开对应计划。",style=MaterialTheme.typography.bodySmall) } }
-            item { Inset { Text("未记录不等于漏服；请按实际情况记录，不提供补服或剂量建议。计划提醒按方案时刻与通知设置发送。", style = MaterialTheme.typography.bodySmall) } }
         } else {
             item { Inset { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("服药历史", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
                 JournalTag(manualOnly, { manualOnly = !manualOnly }, modifier = Modifier.align(Alignment.CenterVertically), label = { Text("仅看补记") })
             } } }
             item { Inset { OutlinedTextField(historyQuery, { historyQuery = it }, modifier = Modifier.fillMaxWidth().testTag("intake-history-search"), label = { Text("搜索服药记录") }, placeholder = { Text("输入日期或药品名称") }, singleLine = true, shape=RoundedCornerShape(16.dp)) } }
-            if (visibleHistory.isEmpty()) item { Inset { JournalEmptyState(if (records.isEmpty()) "还没有服药记录" else "没有匹配的服药记录") } }
+            if (visibleHistory.isEmpty()) item { Inset {
+                val clearLabel = when {
+                    historyQuery.isNotBlank() && manualOnly -> "清除搜索与筛选"
+                    historyQuery.isNotBlank() -> "清除搜索"
+                    manualOnly -> "清除筛选"
+                    else -> null
+                }
+                JournalEmptyState(
+                    if (records.isEmpty()) "还没有服药记录" else "没有匹配的服药记录",
+                    action = clearLabel?.let { label ->
+                        { JournalTextAction(label, onClick = { historyQuery = ""; manualOnly = false }) }
+                    },
+                )
+            } }
             items(visibleHistory, key = { it.id }, contentType = { "intake-history" }) { record ->
                 val plan = versions.firstOrNull { it.id == record.planVersionId }
                 val point = allPoints.firstOrNull { it.id == record.sourceOccurrenceId }
@@ -270,11 +287,13 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                     }
                 }
             }
-            item { Inset { Text("未记录不等于漏服；请按实际情况记录，不提供补服或剂量建议。计划提醒按方案时刻与通知设置发送。", style = MaterialTheme.typography.bodySmall) } }
         }
     }
     Box(Modifier.fillMaxWidth().padding(horizontal=24.dp,vertical=8.dp)) {
-        JournalButton("补记服药", enabled=versions.isNotEmpty(),onClick={open(null,null,"TAKEN",date)})
+        JournalButton(
+            if (versions.isEmpty()) "添加用药方案" else "补记服药",
+            onClick = { if (versions.isEmpty()) openPlans() else open(null, null, "TAKEN", date) },
+        )
     }
     }
     removing?.let { id -> AlertDialog(onDismissRequest = { removing = null }, title = { Text("删除这条服药记录？") },
@@ -286,7 +305,7 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
 @Composable private fun IntakeSummary(record: MedicationIntakeEntity) {
     if (record.actualAt != null) JournalKeyValue("实际时间",displayInstant(record.actualAt,record.zoneId))
     if (record.dose != null) JournalKeyValue("实际用量",intakeDose(record.dose,record.unit))
-    JournalKeyValue("记录时区",record.zoneId)
+    JournalKeyValue("记录时区", displayZoneName(record.zoneId))
     if (record.note.isNotBlank()) {JournalSectionTitle("备注");Text(record.note)}
 }
 
@@ -339,17 +358,25 @@ internal fun IntakeEditorScreen(form: IntakeForm, model: JournalViewModel, busy:
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!manual) {
             Text(medicineName, style = MaterialTheme.typography.titleLarge)
-            Text("依据：第${plan?.version ?: ""}版方案。这里只记录实际情况，不提供用药建议。", style = MaterialTheme.typography.bodySmall)
+            plan?.let { Text("第${it.version}版方案", style = MaterialTheme.typography.bodySmall) }
         }
-        if (form.plannedDate != null) Text("原计划 ${displayDateTime(form.plannedDate!!, form.plannedTime)} · ${form.plannedZoneId}")
+        form.plannedDate?.let { plannedDate ->
+            val plannedTime = displayDateTime(plannedDate, form.plannedTime)
+            Text(listOfNotNull("原计划 $plannedTime", form.plannedZoneId?.let(::displayZoneName)).joinToString(" · "))
+        }
         if (form.occurrenceId != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             JournalTag(form.status == "TAKEN", { update(form.copy(status = "TAKEN")) }, label = { Text("已服用") })
             JournalTag(form.status == "SKIPPED", { update(form.copy(status = "SKIPPED")) }, label = { Text("跳过") })
         }
         if (form.status == "TAKEN") {
             DateField("实际服药日期", form.actualDate, { update(form.copy(actualDate = it)) }, required = true, maxDate = LocalDate.now())
-            RecordTimeField(form.actualTime, { update(form.copy(actualTime = it)) }, "实际时间（24小时制）",
+            RecordTimeField(form.actualTime, { update(form.copy(actualTime = it)) }, "实际时间",
                 modifier = Modifier.testTag("intake-actual-time"), enabled=!busy)
+            Text(
+                if (form.zoneId == ZoneId.systemDefault().id) "按当前设备时区记录"
+                else "记录时区：${displayZoneName(form.zoneId)}",
+                style = MaterialTheme.typography.bodySmall,
+            )
             if (manual) {
                 if (form.recordId == null) Box {
                     JournalSecondaryButton("药品：$medicineName · 第${plan?.version ?: "?"}版") { expanded = true }
@@ -368,19 +395,15 @@ internal fun IntakeEditorScreen(form: IntakeForm, model: JournalViewModel, busy:
                 } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                JournalField(form.dose, { update(form.copy(dose = it.take(20))) }, "实际剂量",
+                JournalField(form.dose, { update(form.copy(dose = it.take(20))) }, "实际剂量（选填）",
                     modifier = Modifier.weight(1f).testTag("intake-dose"))
-                JournalField(form.unit, { update(form.copy(unit = it.take(20))) }, "单位",
+                JournalField(form.unit, { update(form.copy(unit = it.take(20))) }, "单位（选填）",
                     modifier = Modifier.weight(1f).testTag("intake-unit"))
             }
             if (manual) JournalField("已服用", {}, "状态", readOnly = true)
-            Text(if (form.recordId == null) "用量按所选方案预填，可按实际情况修改；剂量与单位也可同时留空。" else "这里保留的是原实际记录，请按实际情况修改；剂量与单位也可同时留空。", style = MaterialTheme.typography.bodySmall)
-        } else Text("仅记录此计划已跳过，不会自动推断实际服药时间或用量。")
-        Text(if (form.occurrenceId == null) "补记说明" else "记录说明", style = MaterialTheme.typography.titleLarge)
+        }
         FormField("备注（选填）", form.note, { update(form.copy(note = it)) }, 10_000, false)
-        if (form.occurrenceId == null) RecordRow("按实际情况保存", "补记已服用；跳过请选对应计划", "ic-check.svg")
         JournalButton(if (busy) "正在保存…" else "保存服药记录", enabled = !busy, onClick = model::saveIntake)
-        Text("实际记录时区：${form.zoneId} · 返回保留加密草稿。这里只记录实际情况，不提供用药建议。", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(32.dp))
     }
 }

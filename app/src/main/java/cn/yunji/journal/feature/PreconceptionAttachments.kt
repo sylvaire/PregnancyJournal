@@ -33,7 +33,8 @@ internal fun PreconceptionAttachmentSection(kind: String,recordId: String,model:
             style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
     attachments.forEach {attachment->RecordRow(attachment.name,
-        if(attachment.mime=="application/pdf")"PDF · 点开预览" else "图片 · 点开预览","ic-image.svg",
+        if (attachment.mime == "application/pdf") "PDF · 点开预览" else "图片 · 点开预览",
+        if (attachment.mime == "application/pdf") "ic-file-text.svg" else "ic-image.svg",
         {if(!busy)preview=attachment},Modifier.testTag("record-attachment-${attachment.id}"))
     }
     JournalSecondaryButton("添加照片或报告",Modifier.testTag("add-record-attachment"),enabled=!busy,

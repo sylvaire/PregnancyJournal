@@ -70,8 +70,8 @@ class PreconceptionHomeUiTest {
 
     @Test fun homeWithoutMenstrualRecordNeverShowsACycleDay() {
         seedProfile();openHome()
-        ui.onNodeWithTag("preconception-home-list").performScrollToNode(hasText("还没有记录月经开始",substring=true))
-        ui.onNodeWithText("还没有记录月经开始，不推算周期天数或排卵日。").assertExists()
+        ui.onNodeWithTag("preconception-home-list").performScrollToNode(hasText("还没有月经记录"))
+        ui.onNodeWithText("还没有月经记录").assertExists()
         assertTrue(ui.onAllNodesWithText("周期第",substring=true).fetchSemanticsNodes().isEmpty())
         assertTrue(ui.onAllNodesWithText("排卵日",substring=true).fetchSemanticsNodes().isEmpty() ||
             ui.onAllNodesWithText("排卵日",substring=true).fetchSemanticsNodes().size==1)
@@ -90,7 +90,7 @@ class PreconceptionHomeUiTest {
         ui.onNodeWithTag("preconception-home-list").performScrollToNode(hasText("周期第",substring=true))
         ui.onNodeWithText("周期第${18}天").assertExists()
         ui.onNodeWithText("上次周期长度").assertExists()
-        ui.onNodeWithText("28 天 · 仅按两次实际开始").assertExists()
+        ui.onNodeWithText("28 天").assertExists()
         capture("02-home-cycle")
         // Open a new unfinished period and the home switches to "intermenstrual day n".
         runBlocking {repo.preconception.savePeriod(PreconceptionSave(owner),PeriodData(LocalDate.now().minusDays(2).toString()))}

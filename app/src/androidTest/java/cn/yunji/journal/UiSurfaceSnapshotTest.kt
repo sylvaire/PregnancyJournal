@@ -63,7 +63,8 @@ class UiSurfaceSnapshotTest : PageMatrixBaseTest() {
         ui.onNodeWithTag("visits-list").performScrollToNode(hasText("常规产检", substring = true))
         ui.onNodeWithText("常规产检", substring = true).performClick(); settle()
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("visit-detail-list").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasText("删除产检记录"))
+        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("visit-more-actions"))
+        ui.onNodeWithTag("visit-more-actions").performClick()
         ui.onNodeWithText("删除产检记录").performClick(); settle()
         ui.onNodeWithTag("confirm-root-deletion").assertIsEnabled().performClick(); settle()
         ui.waitUntil(5_000) { ui.onAllNodesWithText("已移入全局回收站").fetchSemanticsNodes().isNotEmpty() }

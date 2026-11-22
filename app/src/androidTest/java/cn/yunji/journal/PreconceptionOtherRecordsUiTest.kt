@@ -91,7 +91,7 @@ class PreconceptionOtherRecordsUiTest {
         ui.onNodeWithTag("temperature-value").performTextInput("36.51")
         closeSoftKeyboard();settle()
         clickIn("temperature-editor-list","无干扰")
-        ui.onNodeWithText("设为当天趋势主记录（同日只保留一条主记录）").performScrollTo().performClick();settle()
+        ui.onNodeWithText("设为当天趋势主记录").performScrollTo().performClick();settle()
         clickIn("temperature-editor-list","保存体温记录")
         ui.waitUntil(10_000){runBlocking {db.preconceptionDao().allTemperatures().size==2}}
         val all=runBlocking {db.preconceptionDao().allTemperatures()}

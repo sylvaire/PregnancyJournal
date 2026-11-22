@@ -70,7 +70,9 @@ internal fun MeasurementScreen(pregnancy: PregnancyEntity?, model: JournalViewMo
         if (loading) item { Inset { JournalLoading() } }
         failure?.let { message -> item { Inset { JournalError(message) } } }
         if (!trends) {
-            if (records.isEmpty() && !loading && failure == null) item { Inset { JournalCard { JournalSectionTitle("还没有测量记录"); Text("体重、血压、血糖及自定义指标均可记录。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+            if (records.isEmpty() && !loading && failure == null) item {
+                Inset { JournalEmptyState("还没有测量记录", icon = "ic-activity.svg") }
+            }
             items(records,key={it.id},contentType={"measurement"}) { row ->
                 val def = definitions.firstOrNull { it.id==row.definitionId }
                 Inset { JournalCard {
@@ -88,8 +90,13 @@ internal fun MeasurementScreen(pregnancy: PregnancyEntity?, model: JournalViewMo
                 onClick = { definitionEditorId = def.id }) } }
         } else {
             item { Inset { Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(7,30,0).forEach { range -> JournalTag(days==range,{days=range},{Text(if(range==0) "全部" else "近${range}天")}) } } } }
-            item { Inset { Text("按指标、单位、测量场景及餐后分钟分别呈现。点之间不补零、不推断诊断。", style=MaterialTheme.typography.bodySmall) } }
-            if(groups.isEmpty() && !loading && failure == null) item { Inset {Text("此范围没有测量数据。") } }
+            if (groups.isEmpty() && !loading && failure == null) item { Inset {
+                JournalEmptyState("此范围没有测量数据。", action = {
+                    if (days != 0 && records.size > filtered.size) {
+                        JournalTextAction("查看全部日期", onClick = { days = 0 })
+                    }
+                })
+            } }
             item { Inset { Column { groups.forEach { (key,points) -> JournalTag(group?.key==key,{selectedGroup=groupId(key)},{Text("${points.last().definition.name} · ${if(key.key=="pulse") "次/分" else key.unit} · ${measurementKeyLabel(key.key)} ${scenarioLabel(points.last().measurement)}")}) } } } }
             group?.let { entry ->
                 val points=entry.value
@@ -98,7 +105,6 @@ internal fun MeasurementScreen(pregnancy: PregnancyEntity?, model: JournalViewMo
                     MeasurementPlot(points,if(entry.key.key=="pulse") "次/分" else entry.key.unit){selected=it}
                     JournalTag(gestational,{gestational=!gestational},{Text(if(gestational) "按当前孕期依据显示孕周" else "按日期显示")})
                     Text("最小 ${points.minOf { it.value.toBigDecimal() }.toPlainString()} · 最大 ${points.maxOf { it.value.toBigDecimal() }.toPlainString()} ${if(entry.key.key=="pulse") "次/分" else entry.key.unit}")
-                    Text("图上展示最近最多120条，下面保留范围内全部读数；同一时刻多次测量均保留。",style=MaterialTheme.typography.bodySmall)
                 } } }
                 items(points.asReversed(),key={"point-${it.measurement.id}"},contentType={"trend-value"}) { point ->
                     val date=Instant.ofEpochMilli(point.measurement.measuredAt).atZone(ZoneId.of(point.measurement.zoneId)).toLocalDate()
@@ -112,7 +118,7 @@ internal fun MeasurementScreen(pregnancy: PregnancyEntity?, model: JournalViewMo
     selected?.let { recordId -> records.firstOrNull {it.id==recordId}?.let { row ->
         val def=definitions.firstOrNull {it.id==row.definitionId}
         AlertDialog(onDismissRequest={selected=null},title={Text(def?.name ?: "测量详情")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text(measuredLabel(row)); Text("时区：${row.zoneId}"); if(scenarioLabel(row).isNotBlank()) Text(scenarioLabel(row))
+            Text(measuredLabel(row)); Text("时区：${displayZoneName(row.zoneId)}"); if(scenarioLabel(row).isNotBlank()) Text(scenarioLabel(row))
             values.filter {it.measurementId==row.id}.forEach {Text("${measurementKeyLabel(it.valueKey)}：${it.decimalValue} ${if(it.valueKey=="pulse") "次/分" else def?.unit.orEmpty()}")}
             Text("原指标第${def?.version ?: 1}版 · 来源：${row.source.ifBlank {"未填写"}}")
             if(row.note.isNotBlank()) Text(row.note)
@@ -139,7 +145,7 @@ private fun MeasurementPlot(all: List<MeasurementRules.Point>, unit: String, sel
         val rounded=value.round(java.math.MathContext(5)).stripTrailingZeros()
         return (if(rounded.compareTo(value)!=0) "约" else "")+rounded.toEngineeringString()
     }
-    Text("纵轴：数值（$unit） · 横轴：测量时间",style=MaterialTheme.typography.bodySmall)
+    Text("数值（$unit）",style=MaterialTheme.typography.bodySmall)
     Row(Modifier.fillMaxWidth().height(160.dp)) {
     Column(Modifier.fillMaxHeight().widthIn(max=96.dp).padding(end=8.dp),verticalArrangement=Arrangement.SpaceBetween) {
         Text(axisLabel(points.maxOf {it.value.toBigDecimal()}),style=MaterialTheme.typography.bodySmall)
@@ -152,8 +158,13 @@ private fun MeasurementPlot(all: List<MeasurementRules.Point>, unit: String, sel
     }
     }
     Text("最近一条：${points.last().value} $unit · ${measuredLabel(points.last().measurement)}",style=MaterialTheme.typography.bodySmall)
-    Text("纵轴按本组读数范围缩放；点按圆点查看原始数值和时间。",style=MaterialTheme.typography.bodySmall)
-    Text("${measuredLabel(points.first().measurement)} 至 ${measuredLabel(points.last().measurement)}",style=MaterialTheme.typography.bodySmall)
+    Text("纵轴随读数范围缩放",style=MaterialTheme.typography.bodySmall)
+    if (start != end) {
+        Text("${measuredLabel(points.first().measurement)} 至 ${measuredLabel(points.last().measurement)}",style=MaterialTheme.typography.bodySmall)
+    }
+    if (all.size > points.size) {
+        Text("图中显示最近 ${points.size} 条，下方列出全部读数",style=MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable
@@ -198,7 +209,7 @@ internal fun MeasurementEditorScreen(form: MeasurementForm, model: JournalViewMo
             }
             DateField("测量日期",form.date,{model.updateMeasurement(form.copy(date=it))},required=true,maxDate=LocalDate.now())
             RecordTimeField(form.time,{model.updateMeasurement(form.copy(time=it))}, "测量时间（时:分:秒）", enabled=!busy, seconds=true)
-            Text("测量时区：${if(form.zoneId==ZoneId.systemDefault().id)"本机当前时区" else form.zoneId}",style=MaterialTheme.typography.bodySmall,
+            Text("测量时区：${if(form.zoneId==ZoneId.systemDefault().id)"本机当前时区" else displayZoneName(form.zoneId)}",style=MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             val offsets=runCatching {ZoneId.of(form.zoneId).rules.getValidOffsets(LocalDate.parse(form.date).atTime(LocalTime.parse(form.time)))}.getOrDefault(emptyList())
             if(offsets.size>1) Column {Text("该时刻重复出现，请选择："); offsets.forEachIndexed { index,offset -> JournalTag(offset.totalSeconds==(form.offsetSeconds?.takeIf {seconds->offsets.any {it.totalSeconds==seconds}} ?: offsets.first().totalSeconds),{model.updateMeasurement(form.copy(offsetSeconds=offset.totalSeconds))},{Text("第${index+1}次（UTC$offset）")})} }

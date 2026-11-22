@@ -16,6 +16,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -41,10 +42,20 @@ import coil.decode.SvgDecoder
     AsyncImage(model = request, contentDescription = description, modifier = Modifier.size(size), colorFilter = ColorFilter.tint(tint))
 }
 
-@Composable fun JournalButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, secondary: Boolean = false, onClick: () -> Unit) {
+@Composable fun JournalButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, secondary: Boolean = false, icon: String? = null, onClick: () -> Unit) {
     val buttonModifier = modifier.fillMaxWidth().heightIn(min = 52.dp)
-    if (secondary) JournalSecondaryButton(text, modifier, enabled, onClick)
-    else Button(onClick, buttonModifier, enabled, shape = RoundedCornerShape(26.dp)) { Text(text, style = MaterialTheme.typography.labelLarge) }
+    if (secondary) JournalSecondaryButton(text, modifier, enabled, icon, onClick)
+    else Button(onClick, buttonModifier, enabled, shape = RoundedCornerShape(26.dp)) {
+        JournalButtonLabel(text, icon)
+    }
+}
+
+@Composable internal fun JournalButtonLabel(text: String, icon: String?) {
+    if (icon != null) {
+        DesignIcon(icon, size = 18.dp, tint = LocalContentColor.current)
+        Spacer(Modifier.width(8.dp))
+    }
+    Text(text, style = MaterialTheme.typography.labelLarge)
 }
 
 @Composable fun JournalDangerButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
@@ -96,6 +107,7 @@ import coil.decode.SvgDecoder
  */
 @Composable fun JournalTag(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit,
     modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val shape = RoundedCornerShape(12.dp)
     val contentAlpha = if (enabled) 1f else 0.38f
     val fill by animateColorAsState(
         targetValue = if (!enabled && selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
@@ -113,8 +125,9 @@ import coil.decode.SvgDecoder
         animationSpec = tween(durationMillis = 160), label = "tagBorder")
     Surface(
         modifier = modifier.heightIn(min = 48.dp).defaultMinSize(minWidth = 64.dp)
+            .clip(shape)
             .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = shape,
         color = fill,
         contentColor = content,
         border = if (borderWidth > 0.dp) BorderStroke(borderWidth, MaterialTheme.colorScheme.outline.copy(alpha = contentAlpha)) else null,
@@ -125,8 +138,10 @@ import coil.decode.SvgDecoder
     }
 }
 
+internal val JournalCardShape = RoundedCornerShape(20.dp)
+
 @Composable fun JournalCard(soft: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(20.dp), color = if (soft) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+    Surface(shape = JournalCardShape, color = if (soft) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
         Column(
             // 卡片内容变化（如展开"操作"、显示进度）时平滑过渡，避免高度瞬间跳变。
             Modifier.fillMaxWidth().animateContentSize(tween(durationMillis = 180))
@@ -175,7 +190,7 @@ import coil.decode.SvgDecoder
 @Composable fun PageHeader(title: String, subtitle: String, onSubtitleClick: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.headlineMedium)
-        Text(subtitle, modifier = if(onSubtitleClick!=null)Modifier.heightIn(min = 48.dp)
+        if (subtitle.isNotEmpty() || onSubtitleClick != null) Text(subtitle, modifier = if(onSubtitleClick!=null)Modifier.heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClickLabel = "切换孕期", onClick=onSubtitleClick)
             .wrapContentHeight(Alignment.CenterVertically) else Modifier,
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -31,14 +31,20 @@ class UiStateMatrixTest : PageMatrixBaseTest() {
         scrollListTo("records-hub-list", "日常记录")
         ui.onNodeWithText("日常记录").assertIsDisplayed().performClick(); settle()
         ui.waitUntil(10_000) { ui.onAllNodes(hasTestTag("timeline-list")).fetchSemanticsNodes().isNotEmpty() }
-        scrollListTo("timeline-list", "还没有这类记录")
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("还没有这类记录").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("还没有这类记录").assertIsDisplayed()
-        ui.onNodeWithText("可写一条日常记录，或从产检、用药和健康指标录入。").assertExists()
+        scrollListTo("timeline-list", "还没有记录")
+        ui.onNodeWithText("还没有记录").assertIsDisplayed()
+        ui.onNodeWithText("查看全部记录").assertDoesNotExist()
         // 方案 A：底部主 CTA 文案按设计为「写一条日常备注」
         ui.onNodeWithText("写一条日常备注").assertExists().assert(hasClickAction())
         // 三个筛选保留（日常记录路由默认选中「日常」）
         ui.onNodeWithTag("timeline-filter-JOURNAL").assertIsSelected()
+        val visitId = runBlocking {
+            repository.saveVisit(null, pregnancyId, java.time.LocalDate.now().plusDays(1), null, "", "合成预约", "")
+        }
+        scrollListTo("timeline-list", "还没有这类记录")
+        ui.onNodeWithText("查看全部记录").performClick()
+        ui.onNodeWithTag("timeline-list").performScrollToNode(hasTestTag("source-VISIT:$visitId"))
+        ui.onNodeWithTag("source-VISIT:$visitId").assertIsDisplayed()
     }
 
     // ---------- 3. 用药方案空态 + 服药记录空态 ----------
@@ -52,9 +58,10 @@ class UiStateMatrixTest : PageMatrixBaseTest() {
         ui.onNodeWithContentDescription("返回上一级").performClick(); settle()
         openProfileRow("服药记录")
         ui.waitUntil(10_000) { ui.onAllNodes(hasTestTag("intake-list")).fetchSemanticsNodes().isNotEmpty() }
-        scrollListTo("intake-list", "请先在用药方案中录入方案。")
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("请先在用药方案中录入方案。").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("请先在用药方案中录入方案。").assertIsDisplayed()
+        scrollListTo("intake-list", "还没有用药方案")
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("还没有用药方案").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("还没有用药方案").assertIsDisplayed()
+        ui.onNodeWithText("添加用药方案").assertIsEnabled()
     }
 
     // ---------- 4. 健康指标空态 ----------
@@ -158,13 +165,13 @@ class UiStateMatrixTest : PageMatrixBaseTest() {
         }
         launchApp()
         openVisitDocuments("常规产检")
-        ui.onNodeWithText("回收站（2）").performClick()
+        ui.onNodeWithTag("document-trash-tab").assertTextContains("回收站 (2)").performClick()
         ui.onNodeWithTag("document-list").performScrollToNode(hasTestTag("document-trash-more-$first"))
         ui.onNodeWithTag("document-trash-more-$first").assertIsDisplayed()
         screenshot("n22-multiple-trash.png", "document-list")
         ui.onNodeWithTag("document-trash-more-$first").performClick()
         ui.onNodeWithTag("document-list").performScrollToNode(hasText("恢复"))
         ui.onNodeWithText("恢复").assertIsDisplayed().performClick()
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("回收站（1）").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("回收站 (1)").fetchSemanticsNodes().isNotEmpty() }
     }
 }

@@ -40,8 +40,7 @@ private val TIMELINE_FILTERS = linkedMapOf("" to "全部", "VISIT" to "产检", 
 private val TIMELINE_TYPE_LABELS = mapOf("VISIT" to "产检", "JOURNAL" to "日常", "DOCUMENT" to "资料",
     "PLAN" to "方案变更", "INTAKE" to "服药", "MEASUREMENT" to "健康记录")
 private val TIMELINE_ROW_ICONS = mapOf("VISIT" to "ic-calendar-check.svg", "DOCUMENT" to "ic-file-text.svg",
-    "MEASUREMENT" to "ic-activity.svg", "PLAN" to "ic-pill.svg", "INTAKE" to "ic-notebook.svg")
-internal const val TIMELINE_TAGLINE = "把一次次记录，连成自己的故事"
+    "MEASUREMENT" to "ic-activity.svg", "PLAN" to "ic-pill.svg", "INTAKE" to "ic-pill-check.svg")
 private data class TimelineLoad(val loading: Boolean=true,val snapshot: TimelineSnapshot?=null,val events: List<TimelineEvent> = emptyList(),val failed: Boolean=false)
 
 @Composable
@@ -53,23 +52,30 @@ private fun timelineState(pregnancyId: String,model: JournalViewModel): State<Ti
     }.collectAsStateWithLifecycle(TimelineLoad())
 }
 
+private data class RecordsDestination(
+    val title: String,
+    val searchTerms: String,
+    val category: String,
+    val icon: String,
+    val open: () -> Unit,
+)
+
 @Composable
 internal fun RecordsHub(title: String?,canCreate: Boolean,timeline: ()->Unit,journal: ()->Unit,medications: ()->Unit,intakes: ()->Unit,health: ()->Unit,documents: ()->Unit,newJournal: ()->Unit) {
     var category by rememberSaveable { mutableStateOf("全部") }
     var query by rememberSaveable { mutableStateOf("") }
     val destinations = listOf(
-        Triple("日常记录", "症状、心情与日常备注", "日常") to journal,
-        Triple("孕期时间线", "按发生日期查看全部记录", "全部") to timeline,
-        Triple("健康指标", "测量记录与分组趋势", "健康") to health,
-        Triple("全部资料", "查看报告日期与原件", "全部") to documents,
-        Triple("用药方案", "药品、方案与历史版本", "用药") to medications,
-        Triple("服药记录", "按日计划、确认与补记", "用药") to intakes,
+        RecordsDestination("日常记录", "症状、心情与日常备注", "日常", "ic-notebook.svg", journal),
+        RecordsDestination("孕期时间线", "按发生日期查看全部记录", "全部", "ic-history.svg", timeline),
+        RecordsDestination("健康指标", "测量记录与分组趋势", "健康", "ic-activity.svg", health),
+        RecordsDestination("全部资料", "查看报告日期与原件", "全部", "ic-file-text.svg", documents),
+        RecordsDestination("用药方案", "药品、方案与历史版本", "用药", "ic-pill.svg", medications),
+        RecordsDestination("服药记录", "按日计划、确认与补记", "用药", "ic-pill-check.svg", intakes),
     )
-    val icons = mapOf("孕期时间线" to "ic-history.svg", "日常记录" to "ic-notebook.svg", "全部资料" to "ic-file-text.svg",
-        "用药方案" to "ic-pill.svg", "服药记录" to "ic-notebook.svg", "健康指标" to "ic-activity.svg")
-    val visible = destinations.filter { (entry, _) ->
-        (category == "全部" || entry.third == category) &&
-            (query.isBlank() || entry.first.contains(query.trim(), ignoreCase = true) || entry.second.contains(query.trim(), ignoreCase = true))
+    val keyword = query.trim()
+    val visible = destinations.filter { entry ->
+        (category == "全部" || entry.category == category) &&
+            (entry.title.contains(keyword, ignoreCase = true) || entry.searchTerms.contains(keyword, ignoreCase = true))
     }
     LazyColumn(modifier=Modifier.testTag("records-hub-list"),contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {PageHeader("记录",title ?: "创建孕期后，记录会按档案分别整理")}
@@ -78,18 +84,15 @@ internal fun RecordsHub(title: String?,canCreate: Boolean,timeline: ()->Unit,jou
         } }
         item { Inset { OutlinedTextField(query, { query = it }, modifier=Modifier.fillMaxWidth().testTag("records-search"),
             placeholder={Text("搜索记录分类")}, singleLine=true, shape=RoundedCornerShape(16.dp)) } }
-        item { Inset { Text("记录分类", style=MaterialTheme.typography.titleMedium) } }
-        if (visible.isEmpty()) item { Inset { JournalEmptyState("没有找到相关分类", "试试其他关键词或切换分类") } }
-        items(visible.take(4), key={it.first.first}) { (entry, open) -> Inset {
-            RecordRow(entry.first, entry.second, icons.getValue(entry.first), open)
-        } }
         if (query.isBlank() && category == "全部") item { Inset { JournalButton("写一条日常备注",enabled=canCreate,onClick=newJournal) } }
-        if (visible.size > 4) {
-            item { Inset { Text("更多分类", style=MaterialTheme.typography.titleMedium) } }
-            items(visible.drop(4), key={it.first.first}) { (entry, open) -> Inset {
-                RecordRow(entry.first, entry.second, icons.getValue(entry.first), open)
-            } }
-        }
+        if (visible.isEmpty()) item { Inset {
+            JournalEmptyState("没有找到相关分类", action = {
+                JournalTextAction("清除搜索与筛选", onClick = { query = ""; category = "全部" })
+            })
+        } }
+        items(visible, key = { it.title }, contentType = { "records-destination" }) { entry -> Inset {
+            RecordRow(entry.title, "", entry.icon, entry.open)
+        } }
     }
 }
 
@@ -122,7 +125,16 @@ internal fun TimelineScreen(pregnancy: PregnancyEntity?,initialType: String,mode
             if(state.loading) item {JournalLoading()}
             else if(state.failed) item {Inset { JournalError("时间线暂时无法读取，请返回后重试。原记录未改变。") }}
             else if(state.snapshot==null) item {Text("所属孕期已删除或不可用。")}
-            else if(events.isEmpty()) item {JournalEmptyState("还没有这类记录","可写一条日常记录，或从产检、用药和健康指标录入。")}
+            else if (events.isEmpty()) item {
+                JournalEmptyState(
+                    if (state.events.isEmpty()) "还没有记录" else "还没有这类记录",
+                    action = {
+                        if (type.isNotEmpty() && state.events.isNotEmpty()) {
+                            JournalTextAction("查看全部记录", onClick = { type = "" })
+                        }
+                    },
+                )
+            }
             if(upcoming.isNotEmpty()) item(key="upcoming-heading") {JournalSectionTitle("即将到来的预约")}
             upcoming.groupBy {it.date}.forEach {(date,rows)->
                 item(key="upcoming-$date",contentType="day") {DateGroupHeader(date,gestationalLabel(pregnancy,date))}
@@ -191,7 +203,7 @@ internal fun TimelineRecordRow(title: String,subtitle: String,icon: String,onCli
                 Box(Modifier.size(44.dp),contentAlignment=Alignment.Center) {DesignIcon(icon,size=24.dp)}
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                Text(title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)
             }
             DesignIcon("cfd63.svg",size=20.dp)
@@ -259,11 +271,12 @@ internal fun AllDocumentsScreen(pregnancyId: String?,model: JournalViewModel,ope
         contentPadding=PaddingValues(horizontal=24.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         if(state.loading) item {JournalLoading()}
         else if(state.failed) item {Inset { JournalError("资料列表暂时无法读取，请返回后重试。") }}
-        else if(documents.isEmpty()) item {JournalEmptyState("还没有产检资料","把这次产检的报告放在一起，之后更容易找到。")}
+        else if(state.snapshot==null) item {JournalError("所属孕期已删除或不可用。")}
+        else if(documents.isEmpty()) item {JournalEmptyState("还没有资料")}
         else documents.groupBy {it.date}.forEach {(date,rows)->
             item(key="day-$date",contentType="day") {DateGroupHeader(date,null)}
             items(rows,key={it.key},contentType={it.type}) {event ->
-                TimelineRecordRow(title=event.title,subtitle=timelineSubtitle(event),icon="ic-info.svg",
+                TimelineRecordRow(title=event.title,subtitle=timelineSubtitle(event),icon=TIMELINE_ROW_ICONS.getValue("DOCUMENT"),
                     onClick={open(event.id)},modifier=Modifier.testTag("source-${event.key}"))
             }
         }
@@ -276,10 +289,10 @@ internal fun JournalEntryEditorScreen(form: JournalEntryForm,model: JournalViewM
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         JournalCard {
             DateField("发生日期",form.date,{update(form.copy(date=it))},required=true,maxDate=LocalDate.now(ZoneId.of(form.zoneId)),enabled=!busy)
-            RecordTimeField(form.time,{update(form.copy(time=it))}, "发生时间（选填，24小时制）", enabled=!busy,
+            RecordTimeField(form.time,{update(form.copy(time=it))}, "发生时间（选填）", enabled=!busy,
                 modifier=Modifier.testTag("journal-time"))
             if(form.time.isNotBlank()) JournalTextAction("设为时间未记录", enabled=!busy, onClick={update(form.copy(time="",offsetSeconds=null))})
-            Text("记录时区：${form.zoneId}",style=MaterialTheme.typography.bodySmall,
+            Text("记录时区：${displayZoneName(form.zoneId)}",style=MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             val offsets=runCatching {ZoneId.of(form.zoneId).rules.getValidOffsets(LocalDate.parse(form.date).atTime(LocalTime.parse(form.time)))}.getOrDefault(emptyList())
             if(offsets.size>1) Column {Text("该时刻出现两次，请选择实际时段。");offsets.forEachIndexed {index,offset->JournalTag((offsets.firstOrNull {it.totalSeconds==form.offsetSeconds} ?: offsets.first())==offset,{update(form.copy(offsetSeconds=offset.totalSeconds))},{Text("第${index+1}次（UTC$offset）")})}}

@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * P1-7：展示层日期/时间格式统一（表单输入/选择器/导出/备份等数据层仍使用 ISO 字符串，不在本文件处理）。
@@ -40,3 +41,9 @@ fun displayInstant(epochMillis: Long, zoneId: String): String {
     val value = Instant.ofEpochMilli(epochMillis).atZone(zone)
     return value.format(if (value.year == LocalDate.now().year) dateTimeSameYear else dateTimeOtherYear)
 }
+
+/** 展示层时区名称；底层仍保存 IANA ID，界面不直接暴露技术路径。 */
+fun displayZoneName(zoneId: String): String = runCatching {
+    ZoneId.of(zoneId)
+    TimeZone.getTimeZone(zoneId).getDisplayName(false, TimeZone.LONG, Locale.CHINA)
+}.getOrDefault(zoneId)

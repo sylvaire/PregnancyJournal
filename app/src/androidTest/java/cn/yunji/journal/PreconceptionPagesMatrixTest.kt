@@ -100,7 +100,7 @@ class PreconceptionPagesMatrixTest : PageMatrixBaseTest() {
         openPreTab("记录", "preconception-records-list")
         assertNoTruncationOnAllTexts("记录页首屏")
         // 六个分区标题与每条种子记录都可读、可达（顺序与列表一致，保证惰性向前滚动可达）。
-        listOf("月经记录", "排卵试纸", "基础体温", "同房记录（隐私）", "验孕记录", "日常观察").forEach { heading ->
+        listOf("月经记录", "排卵试纸", "基础体温", "同房记录", "验孕记录", "日常观察").forEach { heading ->
             scrollListTo("preconception-records-list", heading, substring = true)
             assertNoTruncation(hasText(heading, substring = true), "记录分区“$heading”")
         }

@@ -53,8 +53,11 @@ class MainRestorePickerTest {
     @Test fun actualSystemSelectionValidatesThenCancellationKeepsCurrentVault()=runBlocking {journey(false)}
     @Test fun recreationKeepsSelectedFileButNeverRestoresEnteredKey()=runBlocking {journey(true)}
     private suspend fun journey(recreate: Boolean) {
-        assumeTrue(Build.MODEL in setOf("sdk_gphone64_x86_64","sdk_gphone16k_x86_64") && Build.VERSION.SDK_INT in 34..36)
         val context=ApplicationProvider.getApplicationContext<Context>()
+        val isolatedDevice=context.packageName=="cn.yunji.journal.restorecheck" &&
+            InstrumentationRegistry.getArguments().getString("isolatedRestorePackage")==context.packageName
+        assumeTrue(isolatedDevice ||
+            Build.MODEL in setOf("sdk_gphone64_x86_64","sdk_gphone16k_x86_64") && Build.VERSION.SDK_INT in 34..36)
         val keys=DeviceKeyStore(context)
         assumeTrue(!keys.strict() && !cn.yunji.journal.data.SecurityStore(context).lockEnabled())
         val handoff=FileHandoff(context);assumeTrue(handoff.read()==null)
@@ -86,7 +89,6 @@ class MainRestorePickerTest {
                 find {it.text?.toString() in setOf("Downloads","下载")}?.let {click(it)}
             }
             clickText(name)
-            waitFor("recovery key page"){it.text?.toString()=="输入恢复密钥"}
             waitFor("selected backup name"){it.text?.toString()==name}
             fun assertMetadata() {
                 requireNotNull(scenario).onActivity {activity ->
@@ -96,20 +98,19 @@ class MainRestorePickerTest {
                     assertEquals(archive.length(),state.documentSize)
                 }
             }
-            assertMetadata()
             val field=waitFor("password field"){it.className?.toString()=="android.widget.EditText" && it.isPassword}
+            assertMetadata()
             assertTrue(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,Bundle().apply {putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,recovery)}))
             if(recreate) {
                 requireNotNull(scenario).recreate()
-                waitFor("recreated key page"){it.text?.toString()=="输入恢复密钥"}
                 waitFor("recreated backup name"){it.text?.toString()==name}
+                val recreated=waitFor("fresh password field"){it.className?.toString()=="android.widget.EditText" && it.isPassword}
                 assertMetadata()
                 requireNotNull(scenario).onActivity {activity->
                     val property=MainActivity::class.java.getDeclaredField("restoreController").apply {isAccessible=true}
                     val controller=property.get(activity) as cn.yunji.journal.feature.RestoreController
                     assertTrue("Entered key must not survive Activity recreation",controller.state.value.key.isEmpty())
                 }
-                val recreated=waitFor("fresh password field"){it.className?.toString()=="android.widget.EditText" && it.isPassword}
                 assertTrue(recreated.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,Bundle().apply {putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,recovery)}))
             }
             clickText("校验备份")

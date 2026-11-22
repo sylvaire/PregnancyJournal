@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -133,16 +133,20 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
         cameraFile = null
     }
     LazyColumn(state = if (showTrash) trashScroll else activeScroll, contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("document-list")) {
-        item { Inset { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Inset { FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             JournalTag(selected = !showTrash && kind == "ALL", onClick = { showTrash = false; kind = "ALL" }, label = { Text(if(medication)"包装照片" else "本次资料") })
             if (!medication) {
                 JournalTag(selected = !showTrash && kind == "IMAGE", onClick = { showTrash = false; kind = "IMAGE" }, label = { Text("图片") })
                 JournalTag(selected = !showTrash && kind == "PDF", onClick = { showTrash = false; kind = "PDF" }, label = { Text("PDF") })
             }
-            JournalTag(selected = showTrash, onClick = { showTrash = true }, label = { Text("回收站（${trash.size}）") })
+            JournalTag(selected = showTrash, onClick = { showTrash = true },
+                modifier = Modifier.testTag("document-trash-tab"),
+                label = { Text("回收站 (${trash.size})", textAlign = androidx.compose.ui.text.style.TextAlign.Center) })
         } } }
         if (!showTrash) {
-            item { Inset { Text(if(medication)"包装照片仅支持图片 · 单份最多100 MiB · 一次最多20项" else "图片或 PDF · 单份最多 100 MiB · 一次最多 20 项", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             if (pickerError != null) item { Inset { JournalError(pickerError!!) } }
             if (shareError != null) item { Inset { JournalError(shareError!!) } }
             item { Inset { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -158,7 +162,6 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
             if (visibleJobs.isEmpty()) item { Inset {
                 JournalEmptyState(
                     title = if (hasActive) "没有匹配的${if(medication)"包装照片" else "资料"}" else if(medication)"还没有包装照片" else "还没有产检资料",
-                    subtitle = if (hasActive) "试试其他名称。" else if(medication)"拍下药盒或说明书，加密保存在本机，之后可与方案一起核对。" else "把这次产检的报告放在一起，之后更容易找到。",
                     action = if (hasActive) ({ TextButton({ query = ""; category = ""; kind = "ALL" }) { Text("清除搜索与筛选") } }) else null,
                 )
             } }
@@ -166,7 +169,8 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
                 val attachment = attachments.firstOrNull { it.id == job.id && it.deletedAt == null }
                 val canOpen = attachment != null && (attachment.mime.startsWith("image/") || attachment.mime == "application/pdf")
                 val openLabel = if (attachment?.mime == "application/pdf") "查看 PDF" else "查看大图"
-                Inset { Column(Modifier.testTag("document-${job.id}").clickable(enabled = canOpen, onClickLabel = openLabel) { openDocument(job.id) }) { JournalCard {
+                Inset { Column(Modifier.testTag("document-${job.id}").clip(JournalCardShape)
+                    .clickable(enabled = canOpen, onClickLabel = openLabel) { openDocument(job.id) }) { JournalCard {
                     val status = when {
                         job.state == "READY" && job.phase == "THUMBNAIL" -> "已加密保存 · 正在生成缩略图…"
                         job.state == "READY" -> "已加密保存"
@@ -301,6 +305,12 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
         onDismissRequest = { showImportOptions = false },
         title = { Text(if (medication) "添加包装照片" else "添加检查资料") },
         text = { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (medication) "图片 · 单份最多 100 MiB · 一次最多 20 项"
+                else "图片或 PDF · 单份最多 100 MiB · 一次最多 20 项",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             TextButton({ showImportOptions = false; if(fileLaunch!=null)fileLaunch(FileRequest("IMAGES",visitId,medication),null) else runCatching { images.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.onFailure { pickerError = "无法打开图片选择器" } }, Modifier.fillMaxWidth()) { Text("选图片") }
             if (!medication) TextButton({ showImportOptions = false; if(fileLaunch!=null)fileLaunch(FileRequest("PDF",visitId),null) else runCatching { pdfs.launch(arrayOf("application/pdf")) }.onFailure { pickerError = "无法打开文件选择器" } }, Modifier.fillMaxWidth()) { Text("选 PDF") }
             TextButton({
@@ -337,8 +347,8 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
     }
     replacePending?.let { request ->
         AlertDialog(onDismissRequest = { replacePending = null }, modifier = Modifier.testTag("replace-dialog"),
-            title = { Text("替换这份资料的原件？") },
-            text = { Text("新文件会重新加密并校验，名称、分类、报告日期、备注和所在产检保持不变；当前原件会从本应用删除。手机相册或原文件不受影响。") },
+            title = { Text(REPLACE_ORIGINAL_TITLE) },
+            text = { Text(REPLACE_ORIGINAL_MESSAGE) },
             confirmButton = { TextButton({ replacePending = null; model.replaceDocument(request.id, request.uri, request.revision) }, Modifier.testTag("confirm-replace-original")) { Text("替换并重新加密") } },
             dismissButton = { TextButton({ replacePending = null }) { Text("取消") } })
     }

@@ -25,6 +25,7 @@ import cn.yunji.journal.core.database.VisitEntity
 import cn.yunji.journal.core.designsystem.*
 import java.time.*
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 internal fun visitStatus(visit: VisitEntity): String = when (visit.status) {
@@ -45,13 +46,20 @@ internal fun VisitsScreen(state: JournalState, onAdd: () -> Unit, onSelect: (Str
     val visits = state.visits.filter { it.pregnancyId == state.active?.id }
     val shown = visits.filter { (status == "ALL" || it.status == status) &&
         (!calendar || it.scheduledDate.startsWith(monthText) && (day.isBlank() || it.scheduledDate == day)) }
+    val today = rememberHomeDate()
+    val featured = if (calendar) null else shown.asSequence()
+        .filter { it.status == "SCHEDULED" && it.scheduledDate >= today.toString() }
+        .minWithOrNull(compareBy<VisitEntity> { it.scheduledDate }
+            .thenBy { it.scheduledTime?.takeIf(String::isNotBlank) ?: "24:00" }
+            .thenBy { it.id })
+    val featuredDate = featured?.let { runCatching { LocalDate.parse(it.scheduledDate) }.getOrNull() }
     Column(Modifier.fillMaxSize()) {
     LazyColumn(modifier = Modifier.weight(1f).testTag("visits-list"), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { PageHeader(if (calendar) "产检日历" else "产检", if (calendar) "按预约日期查看产检安排" else "预约、实际就诊和取消记录，清楚留存") }
+        item { PageHeader(if (calendar) "产检日历" else "产检", "") }
         if (!calendar) item { Inset { JournalButton("新建产检预约", enabled = state.active != null, onClick = onAdd) } }
         item { Inset { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            JournalTag(selected = !calendar, onClick = { calendar = false }, label = { Text("列表") })
-            JournalTag(selected = calendar, onClick = { calendar = true }, label = { Text("日历") })
+            JournalTag(selected = !calendar, onClick = { calendar = false }, label = { VisitViewLabel("列表", "ic-list.svg") })
+            JournalTag(selected = calendar, onClick = { calendar = true }, label = { VisitViewLabel("日历", "42641.svg") })
         } } }
         item { Inset { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("ALL" to "全部", "SCHEDULED" to "待进行", "COMPLETED" to "已完成", "CANCELLED" to "已取消").forEach { (key, label) ->
@@ -98,19 +106,43 @@ internal fun VisitsScreen(state: JournalState, onAdd: () -> Unit, onSelect: (Str
                     }
                 }
             }
-            Text(if (day.isBlank()) "按预约日期显示 · 圆点表示未取消的产检" else "$day · 再点一次日期可查看整月", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (day.isNotBlank()) {
+                JournalTextAction("查看整月", onClick = { day = "" })
+            }
             }
         } } }
-        if (shown.isEmpty()) item { Inset {
+        if (shown.isEmpty()) item { Inset { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             JournalEmptyState(
-                title = if (visits.isEmpty()) "还没有产检记录" else "当前筛选下没有记录",
-                subtitle = if (visits.isEmpty()) "添加下一次预约，或补录之前的产检。" else "试试其他日期或查看全部状态。",
+                title = when {
+                    visits.isEmpty() -> "还没有产检记录"
+                    status != "ALL" -> "当前筛选下没有记录"
+                    calendar && day.isNotBlank() -> "当天没有产检记录"
+                    else -> "本月没有产检记录"
+                },
             )
-        } }
-        items(shown, key = { it.id }, contentType = { "visit" }) { v -> Inset {
-            Surface(onClick={onSelect(v.id)},shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surface) {
-                Column(Modifier.fillMaxWidth().padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                    JournalContentHeading("${displayDate(v.scheduledDate)} · ${v.items.ifBlank { "产检预约" }}","${v.scheduledTime ?: "时间待定"} · ${visitStatus(v)}")
+            if (visits.isNotEmpty() && status != "ALL") {
+                JournalTextAction("查看全部状态", onClick = { status = "ALL" })
+            }
+        } } }
+        if (featured != null && featuredDate != null) {
+            item("featured-month") { Inset {
+                JournalSectionTitle("${featuredDate.year}年${featuredDate.monthValue}月")
+            } }
+            item("featured-visit:${featured.id}") { Inset {
+                FeaturedVisitCard(featured, featuredDate, today) { onSelect(featured.id) }
+            } }
+        }
+        items(shown.filterNot { featuredDate != null && it.id == featured.id }, key = { it.id }, contentType = { "visit" }) { v -> Inset {
+            val title = "${displayDate(v.scheduledDate)} · ${v.items.ifBlank { "产检预约" }}"
+            val summary = "${v.scheduledTime?.takeIf(String::isNotBlank) ?: "时间待定"} · ${visitStatus(v)}"
+            if (!calendar && v.status == "SCHEDULED") {
+                RecordRow(title, summary, "ic-calendar-check.svg", { onSelect(v.id) },
+                    Modifier.testTag("visit-appointment-${v.id}"))
+            } else {
+                Surface(onClick = { onSelect(v.id) }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        JournalContentHeading(title, summary)
+                    }
                 }
             }
         } }
@@ -119,6 +151,62 @@ internal fun VisitsScreen(state: JournalState, onAdd: () -> Unit, onSelect: (Str
         .padding(horizontal = 24.dp, vertical = 8.dp)) {
         JournalButton("新建产检预约", enabled = state.active != null, onClick = onAdd)
     }
+    }
+}
+
+@Composable
+private fun VisitViewLabel(label: String, icon: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        DesignIcon(icon, size = 18.dp, tint = LocalContentColor.current)
+        Text(label)
+    }
+}
+
+@Composable
+private fun FeaturedVisitCard(visit: VisitEntity, date: LocalDate, today: LocalDate, onOpen: () -> Unit) {
+    val days = ChronoUnit.DAYS.between(today, date)
+    val colors = MaterialTheme.colorScheme
+    val styles = MaterialTheme.typography
+    val time = visit.scheduledTime?.takeIf(String::isNotBlank) ?: "时间待定"
+    val reminderDate = visit.reminderDate?.takeIf(String::isNotBlank)
+    val reminderTime = visit.reminderTime?.takeIf(String::isNotBlank)
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().testTag("visit-appointment-${visit.id}"),
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surface,
+        contentColor = colors.onSurface,
+    ) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val relativeDate = when (days) { 0L -> "今天"; 1L -> "明天"; else -> "$days 天后" }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(relativeDate, style = styles.labelLarge, color = colors.primary)
+                DesignIcon("cfd63.svg", size = 20.dp)
+            }
+            Text(date.format(DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.CHINA)), style = styles.titleLarge)
+            Text("$time · ${visit.items.ifBlank { "产检预约" }}", style = styles.headlineMedium, color = colors.primary)
+            if (visit.hospital.isNotBlank()) {
+                Text(visit.hospital, style = styles.bodyLarge, color = colors.onSurfaceVariant)
+            }
+            if (visit.preparation.isNotBlank()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DesignIcon("ic-notebook.svg", size = 18.dp, tint = colors.onSurfaceVariant)
+                    Text("准备事项：${visit.preparation}", Modifier.weight(1f), style = styles.bodyMedium, color = colors.onSurfaceVariant)
+                }
+            }
+            if (reminderDate != null && reminderTime != null) {
+                val day = when (reminderDate) {
+                    visit.scheduledDate -> "当天"
+                    date.minusDays(1).toString() -> "前一天"
+                    else -> displayDate(reminderDate)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    DesignIcon("ic-bell.svg", size = 18.dp)
+                    Text("提醒：$day $reminderTime", Modifier.weight(1f), style = styles.bodySmall, color = colors.primary)
+                }
+            }
+        }
     }
 }
 
@@ -145,7 +233,6 @@ internal fun ActualVisitEditor(form: VisitForm, busy: Boolean, update: (VisitFor
         item { Inset { RecordRow(form.items.ifBlank { "本次产检预约" },
             "原预约 ${displayDate(form.date)}${form.hospital.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()}", "ic-calendar-check.svg") } }
         item { Inset { JournalButton(if (busy) "正在保存…" else "保存就诊记录", enabled = !busy && form.actualDate.isNotBlank(), onClick = save) } }
-        item { Inset { Text("以医院正式检查结果为准；原预约信息保持不变，返回会保留草稿。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     }
 }
 
@@ -166,9 +253,15 @@ internal fun PregnancyHistoryScreen(state: JournalState, id: String) {
         } } }
         item { Inset { OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().testTag("dating-history-search"),
             placeholder = { Text("搜索日期或依据说明") }, singleLine = true, shape=RoundedCornerShape(16.dp)) } }
-        item { Inset { Text("当前与历史依据", style = MaterialTheme.typography.titleMedium) } }
-        if (history.isEmpty()) item { Inset { JournalEmptyState("暂无日期修订记录", "日期变更后会保留原始依据") } }
-        else if (visible.isEmpty()) item { Inset { JournalEmptyState("没有找到相关依据", "试试其他关键词或分类") } }
+        if (history.isEmpty()) item { Inset { JournalEmptyState("暂无日期修订记录") } }
+        else if (visible.isEmpty()) item { Inset {
+            JournalEmptyState("没有找到相关依据", action = {
+                JournalTextAction(
+                    if (filter == "全部") "清除搜索" else if (query.isBlank()) "清除筛选" else "清除搜索与筛选",
+                    onClick = { query = ""; filter = "全部" },
+                )
+            })
+        } }
         items(visible, key = { it.id }, contentType = { "dating" }) { revision -> Inset {
             val current = revision.id == history.firstOrNull()?.id
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -122,12 +122,14 @@ class CustomReminderUiTest : PageMatrixBaseTest() {
         ui.waitUntil(10_000) { ui.onAllNodesWithText("提醒已保存").fetchSemanticsNodes().isEmpty() }
         settle()
 
-        ui.onNodeWithTag("custom-reminder-delete-$id").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithTag("custom-reminder-more-$id").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithTag("custom-reminder-delete-$id").assertDoesNotExist()
         settle()
         val evidence=java.io.File(context.getExternalFilesDir(null),"verification/ux-next-reminder").apply {mkdirs()}
         java.io.File(evidence,"before-delete.txt").writeText(ui.onRoot().printToString())
         val bitmap=ui.onRoot().captureToImage()
         java.io.File(evidence,"before-delete.png").outputStream().use {bitmap.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
+        ui.onNodeWithTag("custom-reminder-more-$id").performClick()
         ui.onNodeWithTag("custom-reminder-delete-$id").assertIsDisplayed().performClick()
         // The confirmation dialog is a separate composition; under cold/loaded emulators it may take a
         // frame or two to appear, so wait for it instead of clicking immediately.

@@ -35,11 +35,6 @@ internal fun PreconceptionConvertScreen(profile: PreconceptionProfileEntity,preg
     }
     LazyColumn(Modifier.testTag("pre-convert-list"),contentPadding=PaddingValues(bottom=24.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("intro") {Inset {JournalCard {
-            Text("转入孕期",style=MaterialTheme.typography.titleMedium)
-            Text("备孕记录会保留在原档案；本档案提醒停止；用药方案不默认沿用，需要在目标孕期重新确认。",
-                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        }}}
         item("mode") {Inset {Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             JournalSectionTitle("目标孕期")
             JournalTag(mode=="CREATE",{mode="CREATE"},label={Text("新建孕期档案")},enabled=!busy,modifier=Modifier.testTag("convert-mode-create"))
@@ -56,19 +51,17 @@ internal fun PreconceptionConvertScreen(profile: PreconceptionProfileEntity,preg
             }
         }}}
         item("lmp") {Inset {Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            JournalSectionTitle("末次月经（选填）")
-            Text("只能选择本档案已记录的实际开始日期，不自动推算。",
-                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            JournalSectionTitle("末次月经")
             JournalTag(lmp.isEmpty(),{lmp=""},label={Text("不填写")},enabled=!busy,modifier=Modifier.testTag("convert-lmp-none"))
             starts.forEach {start->
                 JournalTag(lmp==start,{lmp=start},label={Text(displayDate(start))},enabled=!busy,
                     modifier=Modifier.testTag("convert-lmp-$start"))
             }
         }}}
-        item("impact") {Inset {JournalCard(soft=true) {
-            Text("确认后",style=MaterialTheme.typography.titleMedium)
-            Text("本档案标记为已转孕期，可更正与补记；原备孕记录不移动；目标孕期已有数据不会被覆盖。",
-                style=MaterialTheme.typography.bodySmall)
+        item("impact") {Inset {JournalCard {
+            JournalKeyValue("备孕记录", "保留在原档案")
+            JournalKeyValue("备孕提醒", "停止")
+            JournalKeyValue("用药方案", "在孕期档案重新确认")
         }}}
         item("confirm") {Inset {JournalButton("确认转入孕期",Modifier.testTag("confirm-convert"),
             enabled=!busy && valid,onClick={confirm(revision,if(mode=="LINK")target else null,lmp.takeIf {it.isNotBlank()},title.trim())})}}
@@ -85,21 +78,18 @@ internal fun PreconceptionUndoConversionScreen(profile: PreconceptionProfileEnti
     val revision=rememberSaveable(profile.id) {profile.revision}
     LazyColumn(Modifier.testTag("pre-undo-conversion-list"),contentPadding=PaddingValues(bottom=24.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("intro") {Inset {JournalCard {
-            Text("撤销转孕期",style=MaterialTheme.typography.titleMedium)
-            Text("只解除与本档案的关联并恢复阶段。${targetTitle?.let {"目标孕期「$it」"} ?: "目标孕期"}及其转入后新增的记录都会保留，不会自动结束。",
-                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        }}}
         item("restore") {Inset {Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             JournalSectionTitle("恢复为")
             listOf("ONGOING" to "进行中","PAUSED" to "已暂停","ENDED" to "已结束").forEach {(status,label)->
                 JournalTag(restore==status,{restore=status},label={Text(label)},enabled=!busy,
                     modifier=Modifier.testTag("undo-status-$status"))
             }
-            Text("提醒不会自动恢复；需要时请在提醒设置中重新打开。",
-                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }}}
         item("date") {Inset {DateField("撤销日期",date,{date=it},required=true,maxDate=LocalDate.now(),enabled=!busy)}}
+        item("impact") {Inset {JournalCard {
+            JournalKeyValue(targetTitle ?: "孕期档案", "保留档案和全部记录")
+            JournalKeyValue("备孕提醒", "需要手动开启")
+        }}}
         item("confirm") {Inset {JournalButton("确认撤销关联",Modifier.testTag("confirm-undo-conversion"),
             enabled=!busy,onClick={confirm(revision,restore,date)})}}
         item("cancel") {Inset {JournalSecondaryButton("取消",Modifier.testTag("cancel-undo-conversion"),enabled=!busy,onClick=cancel)}}

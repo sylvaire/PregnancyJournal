@@ -15,8 +15,8 @@ android {
         applicationId = "cn.yunji.journal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "0.28.0"
+        versionCode = 31
+        versionName = "0.29.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Only the explicit verification build disables FLAG_SECURE to capture real-device screenshots;
         // release/performance and normal debug builds keep the secure flag.

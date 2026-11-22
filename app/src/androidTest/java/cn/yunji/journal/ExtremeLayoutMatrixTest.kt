@@ -107,7 +107,7 @@ class ExtremeLayoutMatrixTest {
         }
         model = JournalViewModel(repo, SavedStateHandle(), preferences, dagger.Lazy { fixtureImporter }, dagger.Lazy { fixtureReminders },dagger.Lazy {fixtureCloud},dagger.Lazy {fixtureRecovery},dagger.Lazy {fixtureBackup})
         ui.setContent { PregnancyTheme { JournalApp(model) } }
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("今天，慢慢来").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasTestTag("home-profile-switch")).fetchSemanticsNodes().isNotEmpty() }
         settle()
         Log.i("ExtremeMatrix", "setUp done")
     }
@@ -135,7 +135,7 @@ class ExtremeLayoutMatrixTest {
             tab.assertIsDisplayed()
             assertNoTruncation(hasText(label), "底部导航/页面标题“$label”")
             // 首页大标题只在“今天”tab 下存在，必须在该 tab 内检查，否则切到其它 tab 后节点已不存在。
-            if (pageTag == "home-list") assertNoTruncation(hasText("今天，慢慢来"), "首页标题")
+            if (pageTag == "home-list") assertNoTruncation(hasTestTag("pregnancy-home-title"), "首页标题")
             screenshot("t1-$pageTag.png", pageTag)
         }
         // 任意子页面返回根页后仍应回到同一 tab。

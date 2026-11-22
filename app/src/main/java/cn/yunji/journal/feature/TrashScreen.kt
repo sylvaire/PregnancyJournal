@@ -99,17 +99,21 @@ internal fun TrashScreen(model: JournalViewModel) {
         } } }
         item { Inset { OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().testTag("global-trash-search"),
-            label = { Text("搜索回收站") }, placeholder = { Text("输入项目名称") }, singleLine = true,
+            label = { Text("搜索回收站") }, singleLine = true,
             shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
         ) } }
         if (showRetained) {
-            if (filteredRetained.isEmpty()) item { Inset { JournalEmptyState(if (query.isBlank()) "暂无保留的资料" else "没有匹配的资料") } }
+            if (filteredRetained.isEmpty()) item { Inset {
+                if (retained.isEmpty()) JournalEmptyState("暂无保留的资料")
+                else JournalEmptyState("没有匹配的资料", action = {
+                    JournalTextAction("清除搜索", onClick = { query = "" })
+                })
+            } }
             items(filteredRetained, key = { it.id }, contentType = { "retained" }) { document -> Inset { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecordRow(document.name, if (document.mime == "application/pdf") "PDF · 原产检已删除" else "图片 · 原产检已删除", "cdc29.svg",
                     { focus.clearFocus(); keyboard?.hide(); expandedRetainedId = if (expandedRetainedId == document.id) null else document.id },
                     Modifier.testTag("trash-retained-${document.id}"))
                 if (expandedRetainedId == document.id) JournalCard {
-                    Text("原产检已删除，资料仍加密保存在本机。", style = MaterialTheme.typography.bodySmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         JournalTextAction("查看资料", onClick = { selected = document.id })
                         JournalTextAction("重新关联产检", onClick = { relinking = document })
@@ -117,10 +121,16 @@ internal fun TrashScreen(model: JournalViewModel) {
                     }
                 }
             } } }
-            item { Inset { Text("删除产检后保留的报告仍加密保存在本机。恢复产检后会重新出现在原产检中。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+            if (filteredRetained.isNotEmpty()) item { Inset {
+                Text("恢复产检后，保留的资料会回到原产检。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } }
         } else {
-            item { Inset { Text("删除的项目", style = MaterialTheme.typography.titleLarge) } }
-            if (filteredBatches.isEmpty() && filteredDocuments.isEmpty()) item { Inset { JournalEmptyState(if (count == 0) "全局回收站为空" else "没有匹配的项目") } }
+            if (filteredBatches.isEmpty() && filteredDocuments.isEmpty()) item { Inset {
+                if (count == 0) JournalEmptyState("全局回收站为空")
+                else JournalEmptyState("没有匹配的项目", action = {
+                    JournalTextAction("清除搜索与筛选", onClick = { query = ""; category = "全部" })
+                })
+            } }
             items(filteredBatches, key = { "batch:${it.id}" }, contentType = { "batch" }) { batch ->
                 val restoreReason by produceState<String?>("正在核对恢复条件", batch, batches) { value = trash.restoreReason(batch) }
                 val restorable = restoreReason == null
@@ -134,9 +144,7 @@ internal fun TrashScreen(model: JournalViewModel) {
                         Modifier.testTag("trash-batch-${batch.id}"),
                     )
                     if (expandedBatchId == batch.id) JournalCard {
-                    Text(batch.title, style = MaterialTheme.typography.titleMedium)
                     Text(when (batch.kind) { "PREGNANCY" -> "孕期 · ${batch.visitCount}次产检 · ${batch.documentCount}份资料 · ${batch.planCount}项用药方案 · ${batch.intakeCount}条服药记录 · ${batch.measurementCount}条测量记录 · ${batch.entryCount}条日常记录";"MEDICATION"->"药品 · ${batch.documentCount}份照片 · ${batch.planCount}项方案 · ${batch.intakeCount}条服药记录"; "JOURNAL" -> "日常记录"; "MEASUREMENT" -> "测量记录"; "INTAKE" -> "服药记录"; "PERIOD"->"月经记录 · ${batch.documentCount}份资料"; "OBSERVATION"->"日常观察 · ${batch.documentCount}份资料"; "LH"->"排卵试纸 · ${batch.documentCount}份资料"; "TEMPERATURE"->"基础体温 · ${batch.documentCount}份资料"; "INTIMATE"->"同房记录 · ${batch.documentCount}份资料"; "PREGNANCY_TEST"->"验孕记录 · ${batch.documentCount}份资料"; else -> "产检记录 · 报告另行保留" }, style = MaterialTheme.typography.bodySmall)
-                    Text("删除于 ${deletionDate(batch.deletedAt)}", style = MaterialTheme.typography.bodySmall)
                     if (batch.state == "PURGING") { Text("正在彻底清理，完成前会保留此状态"); LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     else if (!restorable) Text(restoreReason.orEmpty(), style = MaterialTheme.typography.bodySmall)
                     purgeReason?.let {Text(it,style=MaterialTheme.typography.bodySmall)}
@@ -173,7 +181,9 @@ internal fun TrashScreen(model: JournalViewModel) {
                     }
                 } }
             }
-            item { Inset { Text("保留30天，到期后由系统安排清理。整体恢复不会恢复此前单独删除的项目；本机删除不清理历史云端备份。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+            if (filteredBatches.isNotEmpty() || filteredDocuments.isNotEmpty()) item { Inset {
+                Text("保留30天，到期后由系统安排清理。整体恢复不会恢复此前单独删除的项目；本机删除不清理历史云端备份。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } }
         }
     }
     retained.firstOrNull { it.id == selected }?.let { document ->

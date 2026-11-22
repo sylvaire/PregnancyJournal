@@ -158,12 +158,24 @@ internal fun DocumentPreviewDialog(attachment: AttachmentEntity, model: JournalV
                         if (fileLaunch != null) fileLaunch(FileRequest("EXPORT", medication = row.medicationId != null, targetId = row.id, revision = row.revision), exportName(row))
                         else runCatching { exporter.launch(exportName(row)) }
                     })
-                    JournalTextAction("替换", onClick = {
-                        val row = latest ?: attachment
-                        if (fileLaunch != null) fileLaunch(FileRequest("REPLACE", medication = row.medicationId != null, targetId = row.id, revision = row.revision), null)
-                        else runCatching { replacer.launch(if (row.medicationId != null) arrayOf("image/*") else arrayOf("image/*", "application/pdf")) }
-                    })
-                    JournalTextAction("删除", Modifier.testTag("preview-delete"), danger = true, onClick = remove)
+                    var showingActions by remember(attachment.id) { mutableStateOf(false) }
+                    Box {
+                        JournalTextAction("更多操作", Modifier.testTag("preview-more-actions"),
+                            onClick = { showingActions = true })
+                        DropdownMenu(showingActions, { showingActions = false }) {
+                            DropdownMenuItem(text = { Text("替换") }, onClick = {
+                                showingActions = false
+                                val row = latest ?: attachment
+                                if (fileLaunch != null) fileLaunch(FileRequest("REPLACE", medication = row.medicationId != null, targetId = row.id, revision = row.revision), null)
+                                else runCatching { replacer.launch(if (row.medicationId != null) arrayOf("image/*") else arrayOf("image/*", "application/pdf")) }
+                            })
+                            DropdownMenuItem(text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                                modifier = Modifier.testTag("preview-delete"), onClick = {
+                                    showingActions = false
+                                    remove()
+                                })
+                        }
+                    }
                 }
                 if (attachment.mime == "application/pdf") PdfDocumentView(attachment.id, model, Modifier.weight(1f).fillMaxWidth(),compact=compact)
                 else ZoomableDocument(attachment.id, model, Modifier.weight(1f).fillMaxWidth())
@@ -172,12 +184,15 @@ internal fun DocumentPreviewDialog(attachment: AttachmentEntity, model: JournalV
     }
     replacePending?.let { uri ->
         AlertDialog(onDismissRequest = { replacePending = null }, modifier = Modifier.testTag("replace-dialog"),
-            title = { Text("替换这份资料的原件？") },
-            text = { Text("新文件会重新加密并校验，名称、分类、报告日期、备注和所在产检保持不变；当前原件会从本应用删除。") },
+            title = { Text(REPLACE_ORIGINAL_TITLE) },
+            text = { Text(REPLACE_ORIGINAL_MESSAGE) },
             confirmButton = { TextButton({ replacePending = null; model.replaceDocument(attachment.id, uri, (latest ?: attachment).revision) }, Modifier.testTag("confirm-replace-original")) { Text("替换并重新加密") } },
             dismissButton = { TextButton({ replacePending = null }) { Text("取消") } })
     }
 }
+
+internal const val REPLACE_ORIGINAL_TITLE = "替换资料原件？"
+internal const val REPLACE_ORIGINAL_MESSAGE = "新文件会加密并校验，然后替换应用内原件。资料信息和手机原文件保持不变。"
 
 @Composable
 private fun ZoomableDocument(id: String, model: JournalViewModel, modifier: Modifier) {
@@ -265,9 +280,19 @@ private fun ZoomableDocument(id: String, model: JournalViewModel, modifier: Modi
             } else if (foreground && (current == null || tile == null)) CircularProgressIndicator()
             else if (!foreground) Text("返回应用后重新加载图片")
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("双指缩放 · 双击放大 · 拖动查看", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            TextButton({ zoom = 1f; pan = Offset.Zero }) { Text("复位") }
+        if (current != null) Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val center = Offset(viewport.width / 2f, viewport.height / 2f)
+            TextButton({ transform(center, Offset.Zero, 1f / 1.5f) }, enabled = zoom > 1f,
+                modifier = Modifier.testTag("image-zoom-out")) { Text("缩小") }
+            TextButton({ zoom = 1f; pan = Offset.Zero }, modifier = Modifier
+                .testTag("image-zoom-reset")
+                .semantics { stateDescription = "${(zoom * 100).roundToInt()}%" }) { Text("复位") }
+            TextButton({ transform(center, Offset.Zero, 1.5f) }, enabled = zoom < 20f,
+                modifier = Modifier.testTag("image-zoom-in")) { Text("放大") }
         }
     }
 }

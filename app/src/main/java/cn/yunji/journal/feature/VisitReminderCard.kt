@@ -41,8 +41,7 @@ internal fun VisitReminderCard(date: String?, time: String?, busy: Boolean,
         if (!configured && date == null) {
             JournalSecondaryButton("设置提醒", Modifier.testTag("visit-reminder-set"), enabled = !busy, onClick = onEdit)
         } else {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column {
                 JournalTextAction(if (configured) "修改提醒" else "设置提醒", Modifier.testTag("visit-reminder-set"),
                     enabled = !busy, onClick = onEdit)
                 TextButton(onClear, Modifier.heightIn(min = 48.dp).testTag("clear-visit-reminder"), enabled = !busy,

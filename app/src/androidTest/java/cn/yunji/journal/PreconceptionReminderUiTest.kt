@@ -86,17 +86,20 @@ class PreconceptionReminderUiTest {
         ui.onNodeWithTag("custom-reminder-row-$id").assertExists()
         // No pregnancy archive exists, so the list must come from the preconception owner.
         assertNull(runBlocking {db.journalDao().allPregnancies()}.firstOrNull())
-        ui.onNodeWithTag("reminder-settings").performScrollToNode(hasTestTag("custom-reminder-skip-$id"))
+        ui.onNodeWithTag("reminder-settings").performScrollToNode(hasTestTag("custom-reminder-more-$id"))
+        ui.onNodeWithTag("custom-reminder-more-$id").performClick()
         ui.onNodeWithTag("custom-reminder-skip-$id").performClick()
         ui.waitUntil(10_000){runBlocking {db.journalDao().customReminder(id)?.skipDate==LocalDate.now().toString()}}
         ui.onNodeWithText("今天已跳过",substring=true).assertExists()
         capture("01-reminder-skipped-today")
-        ui.onNodeWithTag("reminder-settings").performScrollToNode(hasTestTag("custom-reminder-toggle-$id"))
+        ui.onNodeWithTag("reminder-settings").performScrollToNode(hasTestTag("custom-reminder-more-$id"))
+        ui.onNodeWithTag("custom-reminder-more-$id").performClick()
         ui.onNodeWithTag("custom-reminder-toggle-$id").performClick()
         ui.waitUntil(10_000){runBlocking {db.journalDao().customReminder(id)?.enabled==false}}
         ui.onNodeWithText("已暂停",substring=true).assertExists()
         capture("02-reminder-paused")
-        ui.onNodeWithTag("reminder-settings").performScrollToNode(hasTestTag("custom-reminder-toggle-$id"))
+        ui.onNodeWithTag("reminder-settings").performScrollToNode(hasTestTag("custom-reminder-more-$id"))
+        ui.onNodeWithTag("custom-reminder-more-$id").performClick()
         ui.onNodeWithTag("custom-reminder-toggle-$id").performClick()
         ui.waitUntil(10_000){runBlocking {db.journalDao().customReminder(id)?.enabled==true}}
         ui.onNodeWithText("已暂停",substring=true).assertDoesNotExist()

@@ -60,7 +60,8 @@ class ExportUiTest {
         val state = ExportUiState(plaintextAcknowledged = true)
         ui.setContent { PregnancyTheme { ExportContent(state, { _, _ -> }, { toggled = it }, {}, {}, {}, {}, {}, {}, {}, {}) } }
         ui.onNodeWithTag("export-scope-toggle").performScrollTo().performClick()
-        ui.onNodeWithTag("export-section-visits").performScrollTo().performClick()
+        ui.onNodeWithTag("export-section-visits").performScrollTo()
+            .assert(hasText("产检记录")).assertIsOn().performClick()
         assertEquals("visits", toggled)
     }
 }

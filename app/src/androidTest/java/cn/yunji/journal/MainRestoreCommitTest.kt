@@ -21,7 +21,7 @@ import org.junit.Test
 import java.io.File
 import java.util.UUID
 
-/** Real DocumentsUI selection and production Main; dedicated emulator, destructive commits require an explicit secondary test user. */
+/** Real DocumentsUI selection and production Main in an explicitly selected test user or a fresh restore-check package. */
 class MainRestoreCommitTest {
     private val automation get()=InstrumentationRegistry.getInstrumentation().uiAutomation
     private fun find(predicate: (AccessibilityNodeInfo)->Boolean): AccessibilityNodeInfo? {
@@ -52,9 +52,14 @@ class MainRestoreCommitTest {
     }
     @Test fun actualMainCommitsReopensAndRestoresAgain()=runBlocking {
         val user=android.os.Process.myUid()/100000
-        assumeTrue(Build.MODEL=="sdk_gphone64_x86_64" && Build.VERSION.SDK_INT==34)
-        assumeTrue(user>0 && InstrumentationRegistry.getArguments().getString("isolatedRestoreUser")==user.toString())
         val context=ApplicationProvider.getApplicationContext<Context>()
+        val arguments=InstrumentationRegistry.getArguments()
+        val isolatedEmulator=Build.MODEL=="sdk_gphone64_x86_64" && Build.VERSION.SDK_INT==34 &&
+            user>0 && arguments.getString("isolatedRestoreUser")==user.toString()
+        val isolatedDevice=context.packageName=="cn.yunji.journal.restorecheck" &&
+            arguments.getString("isolatedRestorePackage")==context.packageName &&
+            !File(context.noBackupFilesDir,"vault").exists()
+        assumeTrue(isolatedEmulator || isolatedDevice)
         assumeTrue(!DeviceKeyStore(context).strict() && !cn.yunji.journal.data.SecurityStore(context).lockEnabled())
         val handoff=FileHandoff(context)
         assumeTrue(handoff.read()==null)
@@ -94,7 +99,6 @@ class MainRestoreCommitTest {
                         find {it.text?.toString() in setOf("Downloads","下载")}?.let {click(it)}
                     }
                     clickText(name)
-                    waitFor("recovery key page"){it.text?.toString()=="输入恢复密钥"}
                     val field=waitFor("password field"){it.className?.toString()=="android.widget.EditText" && it.isPassword}
                     assertTrue(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,Bundle().apply {putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,recovery)}))
                     clickText("校验备份")

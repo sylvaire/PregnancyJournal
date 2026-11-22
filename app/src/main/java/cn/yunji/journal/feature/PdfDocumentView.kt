@@ -22,6 +22,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import cn.yunji.journal.core.designsystem.JournalTextAction
 import androidx.compose.ui.unit.dp
@@ -141,6 +145,7 @@ internal fun PdfDocumentView(id: String, model: JournalViewModel, modifier: Modi
                     val height = with(density) { (bitmap.height * fit * zoom).toDp() }
                     Box(Modifier.fillMaxSize().horizontalScroll(xScroll).verticalScroll(yScroll), contentAlignment = Alignment.Center) {
                         Image(bitmap.asImageBitmap(), "PDF 第 ${page + 1} 页", Modifier.requiredSize(width, height).testTag("document-pdf")
+                            .semantics { stateDescription = if (zoom == 1) "适合页面" else "${zoom * 100}%" }
                             .pointerInput(id, page, zoom) { detectTapGestures(onDoubleTap = { zoom = if (zoom == 1) 3 else 1 }) })
                     }
                 }
@@ -156,9 +161,9 @@ internal fun PdfDocumentView(id: String, model: JournalViewModel, modifier: Modi
         }
         if (current != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ page--; zoom = 1 }, enabled = page > 0) { Text("上一页") }
+                TextButton({ page-- }, enabled = page > 0) { Text("上一页") }
                 TextButton({ jumping = true }, Modifier.testTag("pdf-page-count")) { Text("${page + 1} / ${current.pageCount}") }
-                TextButton({ page++; zoom = 1 }, enabled = page < current.pageCount - 1) { Text("下一页") }
+                TextButton({ page++ }, enabled = page < current.pageCount - 1) { Text("下一页") }
                 if(compact) Box {
                     TextButton({zoomMenu=true},Modifier.testTag("pdf-zoom-menu")) {Text(if(zoom==1) "缩放" else "${zoom*100}%")}
                     DropdownMenu(zoomMenu,{zoomMenu=false}) {
@@ -177,10 +182,27 @@ internal fun PdfDocumentView(id: String, model: JournalViewModel, modifier: Modi
     }
     if (jumping && current != null) {
         var number by rememberSaveable(id) { mutableStateOf((page + 1).toString()) }
-        val target = number.toIntOrNull()
+        val target = number.trim().toIntOrNull()?.takeIf { it in 1..current.pageCount }
+        val invalid = number.isNotBlank() && target == null
         AlertDialog(onDismissRequest = { jumping = false }, title = { Text("跳转到页码") },
-            text = { OutlinedTextField(number, { number = it.filter(Char::isDigit).take(8) }, singleLine = true, label = { Text("1至${current.pageCount}") }, modifier = Modifier.testTag("pdf-page-input")) },
-            confirmButton = { TextButton({ page = target!! - 1; zoom = 1; jumping = false }, enabled = target != null && target in 1..current.pageCount) { Text("跳转") } },
+            text = {
+                OutlinedTextField(
+                    value = number,
+                    onValueChange = { number = it },
+                    singleLine = true,
+                    label = { Text("页码") },
+                    supportingText = { Text(if (invalid) "请输入 1 至 ${current.pageCount} 的整数" else "1 至 ${current.pageCount}") },
+                    isError = invalid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth().testTag("pdf-page-input"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { target?.let { page = it - 1; jumping = false } },
+                    enabled = target != null,
+                ) { Text("跳转") }
+            },
             dismissButton = { TextButton({ jumping = false }) { Text("取消") } })
     }
 }

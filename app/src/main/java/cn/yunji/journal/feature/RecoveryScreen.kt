@@ -55,13 +55,9 @@ import java.io.File
             "LOADING"->JournalLoading()
             "INTRO"->{
                 JournalCard(soft = true) {
-                    Text("先保存恢复密钥", style = MaterialTheme.typography.titleLarge)
-                    Text("尚未确认恢复密钥", color = MaterialTheme.colorScheme.primary)
-                    Text("先妥善保存恢复密钥，再导出可迁移的加密备份。", style = MaterialTheme.typography.bodySmall)
-                }
-                JournalCard {
-                    Text("恢复密钥用于在新设备上解密备份。请抄录到安全的地方，与备份分开保管。")
-                    Text("如果设备丢失且恢复密钥遗失，将无法解密备份。离开页面或锁定后，未确认的密钥会作废。",
+                    Text("尚未确认恢复密钥", style = MaterialTheme.typography.titleLarge)
+                    Text("恢复备份需要密钥。请完整抄录，与备份分开保管。")
+                    Text("离开页面或锁定后，未确认的密钥会作废。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     JournalButton("生成恢复密钥",Modifier.testTag("recovery-generate"),onClick=generate)
@@ -77,9 +73,6 @@ import java.io.File
                             Text(value,fontFamily=FontFamily.Monospace,style=MaterialTheme.typography.titleLarge)
                         }
                     }
-                    Text("密钥不会随备份明文保存，请先确认已完整抄录。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     JournalButton("已保存，开始核对",Modifier.testTag("recovery-verify"),onClick=verify)
                 }
             }
@@ -97,12 +90,9 @@ import java.io.File
             }
             "READY"->{
                 JournalCard(soft = true) {
-                    Text("备份准备就绪", style = MaterialTheme.typography.titleLarge)
-                    Text("恢复密钥已确认", color = MaterialTheme.colorScheme.primary)
+                    Text("恢复密钥已确认", style = MaterialTheme.typography.titleLarge)
                     Text("完整密钥不会再次显示，请独立保管。", style = MaterialTheme.typography.bodySmall)
-                }
-                JournalCard {
-                    Text("备份包含已保存记录、原件和回收站内容，不包含未提交草稿。导出前会校验数据，恢复密钥需单独保管。",
+                    Text("备份包含已保存记录、原件与回收站内容，未提交草稿不在备份范围内。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     export?.let {JournalButton("导出加密备份",Modifier.testTag("backup-export"),onClick=it)}

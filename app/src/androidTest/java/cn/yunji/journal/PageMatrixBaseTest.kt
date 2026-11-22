@@ -100,6 +100,14 @@ abstract class PageMatrixBaseTest {
 
     @Before
     fun setUpFixture() {
+        if (requiresExtremeConfiguration() &&
+            androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("matrixLandscape") == "true"
+        ) {
+            ui.activityRule.scenario.onActivity {
+                it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            ui.waitUntil(10_000) { windowConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE }
+        }
         if (requiresExtremeConfiguration()) assumeTrue("需要系统字体200%+深色+横屏组合，当前=${configSummary()}", extremeConfig())
         Log.i(MATRIX_TAG, "setUp start")
         file = File(context.cacheDir, "pages-matrix-${UUID.randomUUID()}.db")
@@ -162,7 +170,7 @@ abstract class PageMatrixBaseTest {
 
     protected fun launchApp() {
         ui.setContent { PregnancyTheme { JournalApp(model) } }
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("今天，慢慢来").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasTestTag("home-profile-switch")).fetchSemanticsNodes().isNotEmpty() }
         settle()
     }
 
@@ -274,22 +282,25 @@ abstract class PageMatrixBaseTest {
         settle()
     }
 
+    private fun windowConfiguration(): Configuration =
+        Configuration(ui.activity.resources.configuration)
+
     protected fun extremeConfig(): Boolean {
-        val c = context.resources.configuration
+        val c = windowConfiguration()
         return c.fontScale >= 1.9f &&
             (c.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES &&
             c.orientation == Configuration.ORIENTATION_LANDSCAPE
     }
 
     protected fun configSummary(): String {
-        val c = context.resources.configuration
+        val c = windowConfiguration()
         val night = (c.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val orientation = if (c.orientation == Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait"
         return "fontScale=${c.fontScale}, night=${if (night) "yes" else "no"}, orientation=$orientation"
     }
 
     protected fun assertExtreme() {
-        val c = context.resources.configuration
+        val c = windowConfiguration()
         org.junit.Assert.assertEquals("系统字体缩放必须是200%", 2.0f, c.fontScale, 0.05f)
         org.junit.Assert.assertEquals("系统必须处于深色模式", Configuration.UI_MODE_NIGHT_YES, c.uiMode and Configuration.UI_MODE_NIGHT_MASK)
         org.junit.Assert.assertEquals("系统必须处于横屏", Configuration.ORIENTATION_LANDSCAPE, c.orientation)

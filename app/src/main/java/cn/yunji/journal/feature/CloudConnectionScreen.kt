@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -51,17 +50,25 @@ fun CloudConnectionScreen(controller: CloudConnectionController, backup: CloudBa
         setAuto=backup::setAutoEnabled,setWifi=backup::setWifiOnly,makePrimary={backup.setPrimary(true)},
         cleanup=cleanupState,runCleanup=runCleanup)
     state.browserPath?.let {path ->
-        AlertDialog(onDismissRequest=controller::closeBrowser,title={Text("选择备份父目录")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text(if(path.isEmpty())"服务根目录" else path.joinToString("/"),maxLines=2,overflow=TextOverflow.Ellipsis)
-            if(state.testing)LinearProgressIndicator(Modifier.fillMaxWidth())
-            if(path.isNotEmpty()) JournalTextAction("上一级目录", enabled=!state.testing, onClick=controller::parentDirectory)
-            if(!state.directoryComplete && !state.testing)Text(state.message ?: "部分子目录不可读取，请核对云盘权限。")
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max=320.dp)) {
-                items(state.directoryNames,key={it},contentType={"directory"}) {name->TextButton({controller.chooseDirectory(name)},enabled=!state.testing){Text(name,maxLines=2,overflow=TextOverflow.Ellipsis)}}
+        CloudDirectoryDialog(state, path, controller::closeBrowser, controller::parentDirectory,
+            controller::chooseDirectory, controller::useDirectory)
+    }
+}
+
+@Composable
+internal fun CloudDirectoryDialog(state: CloudUiState, path: List<String>, close: () -> Unit,
+    parent: () -> Unit, choose: (String) -> Unit, use: () -> Unit) {
+        AlertDialog(onDismissRequest=close,title={Text("选择备份父目录")},text={
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max=320.dp).testTag("cloud-directory-list"),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Text(if(path.isEmpty())"服务根目录" else path.joinToString("/")) }
+                if(state.testing) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if(path.isNotEmpty()) item { JournalTextAction("上一级目录", enabled=!state.testing, onClick=parent) }
+                if(!state.directoryComplete && !state.testing) item { Text(state.message ?: "部分子目录不可读取，请核对云盘权限。") }
+                items(state.directoryNames,key={it},contentType={"directory"}) {name->TextButton({choose(name)},enabled=!state.testing){Text(name)}}
                 if(state.directoryNames.isEmpty() && !state.testing && state.directoryComplete)item {Text("没有可显示的子目录，可使用当前目录。")}
             }
-        }},confirmButton={TextButton(controller::useDirectory,enabled=!state.testing && state.message==null){Text("使用此目录")}},dismissButton={TextButton(controller::closeBrowser){Text("取消")}})
-    }
+        },confirmButton={TextButton(use,enabled=!state.testing && state.message==null){Text("使用此目录")}},dismissButton={TextButton(close){Text("取消")}})
 }
 
 @Composable
@@ -75,12 +82,9 @@ internal fun CloudConnectionContent(state: CloudUiState,update: (String,String)-
     var cleaning by remember {mutableStateOf(false)}
     var cleanupDetails by remember {mutableStateOf(false)}
     val enabled=!state.loading && !state.testing
+    val canUpload = state.saved && upload != null && backup != null &&
+        (state.capabilities?.verified == true || backup.status.hasSuccess) && !backup.running && !state.testing
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).testTag("cloud-connection"),verticalArrangement=Arrangement.spacedBy(16.dp)) {
-        JournalCard(soft = state.saved) {
-            Text(if (state.saved) "云盘连接已保存" else "连接你的云盘", style = MaterialTheme.typography.titleLarge)
-            Text(if (state.saved) "连接设置已加密保存在本机" else "先测试并保存连接，再决定何时上传备份", color = MaterialTheme.colorScheme.primary)
-            Text("先加密再上传；恢复密钥请独立保管。", style = MaterialTheme.typography.bodySmall)
-        }
         if (backup != null && (state.saved || upload != null)) JournalCard {
             JournalSectionTitle("云端备份")
             val status=backup.status
@@ -91,17 +95,17 @@ internal fun CloudConnectionContent(state: CloudUiState,update: (String,String)-
             if(backup.running){LinearProgressIndicator(Modifier.fillMaxWidth());Text(backup.progress ?: "正在备份…")}
             if (backup.running && abortBackup != null) JournalButton("取消备份", secondary = true, onClick = abortBackup)
             Text(if (backup.scheduler.autoEnabled) "自动备份：已开启" else "自动备份：已关闭", style = MaterialTheme.typography.bodySmall)
-            if (cleanup != null) Text(if (cleanup.record.hasRecord && cleanup.record.ran) "云端清理：最近一次已完成" else "云端清理：等待有效备份", style = MaterialTheme.typography.bodySmall)
             // 上传结果/前置提示紧贴按钮，避免落在页面下方另一个卡片里而被视口裁掉。
             backup.message?.let { Text(it, Modifier.testTag("cloud-backup-message"),
                 color = if (backup.status.lastError != null && it == backup.status.lastError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodySmall) }
-            if (state.saved && upload != null) JournalButton("立即上传备份", enabled = (state.capabilities?.verified == true || backup.status.hasSuccess) && !backup.running && !state.testing,
-                onClick = upload)
+            if (state.saved && upload != null && !backup.running) {
+                JournalButton("立即上传备份", enabled = canUpload, secondary = state.canSave, onClick = upload)
+            }
         }
         JournalCard {
             JournalSectionTitle("连接设置")
-            Text("支持坚果云及其他 HTTPS WebDAV 服务。连接设置只保存在本机，保存连接不会启动备份。",
+            Text(if (state.saved) "连接已加密保存在本机。" else "支持坚果云及其他 HTTPS WebDAV 服务。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             JournalField(state.endpoint, { update("endpoint", it) }, "服务地址", enabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -117,7 +121,7 @@ internal fun CloudConnectionContent(state: CloudUiState,update: (String,String)-
                 trailingIcon = { JournalTextAction(if (reveal) "隐藏" else "显示", enabled = enabled, onClick = { reveal = !reveal }) },
                 modifier = Modifier.testTag("cloud-password"))
             JournalField(state.folder, { update("folder", it) }, "备份父目录（选填）", enabled = enabled,
-                supportingText = "例如 家庭/孕期资料。坚果云等服务商禁止在根目录写入与删除文件，请填写一个已存在的子目录；留空仅适用于允许根目录读写的服务。",
+                supportingText = "坚果云需填写已有子目录。服务允许根目录读写时可留空。",
                 modifier = Modifier.testTag("cloud-folder"))
             if (browse != null) JournalTextAction("浏览云盘目录", enabled = enabled, onClick = browse)
         }
@@ -125,14 +129,14 @@ internal fun CloudConnectionContent(state: CloudUiState,update: (String,String)-
         // 视觉上层级混乱、错误信息也容易被误读成字段校验。这里按「填写」与「执行」分开。
         JournalCard {
             JournalSectionTitle("连接测试")
-            Text("测试会创建、回读并清理随机测试项目，不备份或覆盖已有资料。未能清理时会保留标记供下次重试。",
+            Text("测试会创建、回读并清理临时项目，已有资料不受影响。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (state.loading || state.testing) {
                 JournalLoading(text = if (state.loading) "读取本机连接设置…" else "正在处理连接设置…")
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                JournalButton("测试连接", enabled = enabled, onClick = test)
-                JournalButton("保存连接", enabled = enabled && state.canSave, secondary = true, onClick = save)
+                JournalButton("测试连接", enabled = enabled, secondary = state.canSave || canUpload, onClick = test)
+                JournalButton("保存连接", enabled = enabled && state.canSave, secondary = !state.canSave, onClick = save)
             }
             if (state.testing) JournalTextAction("取消", onClick = cancel)
             state.message?.let {
@@ -197,7 +201,8 @@ internal fun CloudConnectionContent(state: CloudUiState,update: (String,String)-
                     else->null
                 }
                 cleanupBlocked?.let {JournalError(it, Modifier.testTag("cloud-cleanup-blocked"))}
-                JournalButton("立即清理",enabled=cleanupBlocked==null && !cleanup.running,onClick={cleaning=true})
+                JournalButton("立即清理", enabled = cleanupBlocked == null && !cleanup.running,
+                    secondary = true, onClick = { cleaning = true })
                 Text("清理过期的云端备份和不再使用的备份文件。本机资料、历史资料库及其他设备目录会保留。",style=MaterialTheme.typography.bodySmall)
                 }
             }

@@ -20,11 +20,37 @@ import org.junit.Test
 class ExtremeLayoutMatrixPagesTest : PageMatrixBaseTest() {
     override fun requiresExtremeConfiguration() = true
 
+    @Test fun cloudDirectoryLongNamesExtreme() {
+        assertExtreme()
+        val name = "用于验证大字号横屏换行的合成备份目录名称".repeat(2)
+        val path = listOf(name, name)
+        var chosen: String? = null
+        ui.setContent {
+            PregnancyTheme {
+                cn.yunji.journal.feature.CloudDirectoryDialog(
+                    cn.yunji.journal.feature.CloudUiState(directoryNames = listOf(name)),
+                    path, {}, {}, { chosen = it }, {},
+                )
+            }
+        }
+        val list = ui.onNodeWithTag("cloud-directory-list")
+        list.performScrollToNode(hasText(path.joinToString("/")))
+        assertNoTruncation(hasText(path.joinToString("/")), "云盘长路径")
+        list.performScrollToNode(hasText(name))
+        assertNoTruncation(hasText(name), "云盘长目录名")
+        ui.onNodeWithText(name).performClick()
+        ui.runOnIdle { assertEquals(name, chosen) }
+    }
+
     // ---------- p1. 四个一级入口 + 底部导航 + 首页长列表可达 ----------
     @Test fun p1HomeAndRootEntrancesExtreme() {
         assertExtreme()
+        val profileName = "用于验证大字号横屏换行的合成孕期档案名称"
+        runBlocking { repository.savePregnancy(pregnancyId, profileName, null, null, "", "") }
         seedShortVisit()
         launchApp()
+        ui.onNodeWithTag("home-list").performScrollToNode(hasText(profileName, substring = true))
+        assertNoTruncation(hasText(profileName, substring = true), "首页长档案名")
         assertNoTruncationOnAllTexts("首页首屏")
         val entries = listOf("今天" to "home-list", "产检" to "visits-list", "记录" to "records-hub-list", "我的" to "profiles-root-list")
         entries.forEach { (label, pageTag) ->
@@ -54,7 +80,8 @@ class ExtremeLayoutMatrixPagesTest : PageMatrixBaseTest() {
         assertExtreme()
         // 设计 12-Timeline 的日期组头需要孕周：给孕期补 EDD（今天+120 天 => 事件当天的孕周约 22 周）。
         runBlocking { repository.savePregnancy(pregnancyId, "其余页面极端孕期", null, java.time.LocalDate.now().plusDays(120), "", "") }
-        seedShortVisit()
+        val visitTitle = "用于验证大字号横屏换行的合成常规产检预约项目"
+        seedShortVisit(visitTitle)
         seedJournalEntry()
         seedJournalEntry(time = "", text = "第二条：没有记录发生时间，用来检查杏色备注卡与记录行的排版。")
         launchApp()
@@ -64,6 +91,8 @@ class ExtremeLayoutMatrixPagesTest : PageMatrixBaseTest() {
         ui.waitUntil(10_000) { ui.onAllNodes(hasTestTag("timeline-list")).fetchSemanticsNodes().isNotEmpty() }
         // 方案 A：底部主 CTA「写一条日常备注」（不再有顶部 CTA/搜索框/说明段）
         ui.waitUntil(10_000) { ui.onAllNodesWithText("写一条日常备注").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("timeline-list").performScrollToNode(hasText(visitTitle, substring = true))
+        assertNoTruncation(hasText(visitTitle, substring = true), "时间线长产检标题")
         assertEquals("有种子数据时不应显示时间线空态", 0, ui.onAllNodesWithText("还没有这类记录").fetchSemanticsNodes().size)
         scrollAndAudit("timeline-list", "孕期时间线", rounds = 3)
         ui.onNodeWithText("写一条日常备注").assertIsDisplayed()
@@ -103,7 +132,8 @@ class ExtremeLayoutMatrixPagesTest : PageMatrixBaseTest() {
         ui.waitUntil(10_000) { ui.onAllNodes(hasTestTag("profiles-root-list")).fetchSemanticsNodes().isNotEmpty() }
         openProfileRow("服药记录")
         ui.waitUntil(10_000) { ui.onAllNodes(hasTestTag("intake-list")).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("补记服药").assertIsDisplayed()
+        ui.waitUntil(10_000) { ui.onNodeWithText("补记服药").isDisplayed() }
+        ui.onNodeWithText("补记服药").assertHasClickAction()
         assertNoTruncationOnAllTexts("服药记录首屏")
         screenshot("p3-intakes.png", "服药记录")
     }
@@ -133,7 +163,7 @@ class ExtremeLayoutMatrixPagesTest : PageMatrixBaseTest() {
             PregnancyTheme { SecuritySettingsScreen(SecurityUi(enabled = true, strict = false, timeout = 5)) {} }
         }
         ui.waitUntil(10_000) { ui.onAllNodesWithText("应用锁").fetchSemanticsNodes().isNotEmpty() }
-        listOf("应用锁", "离开应用后锁定", "严格模式").forEach { label ->
+        listOf("应用锁", "离开应用后锁定").forEach { label ->
             ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
             assertNoTruncation(hasText(label), "安全设置“$label”标题")
         }
@@ -162,7 +192,8 @@ class ExtremeLayoutMatrixPagesTest : PageMatrixBaseTest() {
         ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasText("准备事项"))
         ui.onNodeWithText("准备事项").assertIsDisplayed()
         screenshot("p6-visit-detail.png", "visit-detail-list")
-        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasText("修改预约"))
+        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("visit-more-actions"))
+        ui.onNodeWithTag("visit-more-actions").performClick()
         ui.onNodeWithText("修改预约").assertIsDisplayed().performClick(); settle()
         ui.waitUntil(10_000) { ui.onAllNodesWithText("预约日期").fetchSemanticsNodes().isNotEmpty() }
         listOf("预约日期", "预约时间（选填）", "医院（选填）", "检查项目（选填）", "准备事项（选填）").forEach { label ->

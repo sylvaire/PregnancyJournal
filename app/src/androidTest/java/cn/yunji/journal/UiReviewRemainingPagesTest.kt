@@ -65,7 +65,7 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("服药记录").fetchSemanticsNodes().isNotEmpty() }
         ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("今天的服药"))
         ui.onNodeWithText("今天的服药").assertExists()
-        ui.onNodeWithText("补记服药").assertExists()
+        ui.waitUntil(10_000) { ui.onNodeWithText("补记服药").isDisplayed() }
     }
 
     @Test fun timelineSeparatesUpcomingAppointmentsFromRecordsAndCancelledBookings() {
@@ -139,9 +139,20 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
         capture("medication-editor-top")
         assertSingleLineFieldLabel("每次剂量", "medication-dose")
         assertSingleLineFieldLabel("单位", "medication-unit")
+        ui.onNodeWithText("固定时刻").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("固定时刻，例如08:00,20:00").assertDoesNotExist()
         capture("medication-dose-labels")
         ui.onNodeWithText("保存用药方案").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("按当前设备时区记录").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("时区：${java.time.ZoneId.systemDefault().id}").assertDoesNotExist()
         capture("medication-editor-bottom")
+    }
+
+    @Test fun medicationListEmptyState() {
+        page("用药方案") { MedicationListScreen(pregnancyId, model, {}, {}, {}, {}) }
+        ui.onNodeWithText("还没有用药方案").assertIsDisplayed()
+        ui.onNodeWithText("药品名称、用量和医嘱都可以在这里留存。").assertDoesNotExist()
+        capture("medication-list-empty")
     }
 
     @Test fun medicationHistory() {
@@ -149,6 +160,10 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
         val logicalId = runBlocking { db.journalDao().medicationPlan(plan)!!.logicalPlanId }
         page("用药历史版本") { MedicationHistoryScreen(logicalId, model) }
         ui.waitUntil(5_000) { ui.onAllNodesWithText("第1版 · 进行中").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("当前药品信息：", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("每次修改或状态变更单独留存", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("录入时区：", substring = true).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("录入时区：Asia/Shanghai").assertDoesNotExist()
         capture("medication-history")
     }
 
@@ -160,11 +175,39 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
             IntakeEditorScreen(form, model, false)
         }
         capture("intake-editor-top")
-        assertSingleLineFieldLabel("实际剂量", "intake-dose")
-        assertSingleLineFieldLabel("单位", "intake-unit")
+        ui.onNodeWithText("实际时间").assertIsDisplayed()
+        ui.onNodeWithText("实际时间（24小时制）").assertDoesNotExist()
+        assertSingleLineFieldLabel("实际剂量（选填）", "intake-dose")
+        assertSingleLineFieldLabel("单位（选填）", "intake-unit")
+        ui.onNodeWithText("剂量与单位可同时留空。").assertDoesNotExist()
         capture("intake-dose-labels")
         ui.onNodeWithText("保存服药记录").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("按当前设备时区记录").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("时区：${java.time.ZoneId.systemDefault().id}").assertDoesNotExist()
         capture("intake-editor-bottom")
+    }
+
+    @Test fun intakeEditorDisplaysStoredZoneWhenDifferentFromDevice() {
+        seedMedicationPlan()
+        runBlocking { model.editIntake(pregnancyId, null, null, "TAKEN", LocalDate.now().toString()).join() }
+        val zone = listOf("Asia/Shanghai", "America/New_York").first { it != java.time.ZoneId.systemDefault().id }
+        val form = model.intakeForm.value.copy(zoneId = zone)
+        page("修改服药记录") { IntakeEditorScreen(form, model, false) }
+        ui.onNodeWithText("记录时区：${displayZoneName(zone)}").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("按当前设备时区记录").assertDoesNotExist()
+    }
+
+    @Test fun intakeListWithoutPlans() {
+        var openedPlans = false
+        page("服药记录") { IntakeScreen(pregnancyId, model, { openedPlans = true }, { _, _, _, _ -> }) }
+        ui.onNodeWithTag("intake-list").performScrollToNode(hasText("还没有用药方案"))
+        ui.onNodeWithText("还没有用药方案").assertIsDisplayed()
+        ui.onNodeWithText("请先在用药方案中录入方案。").assertDoesNotExist()
+        ui.onNodeWithText("未记录不等于漏服。").assertDoesNotExist()
+        ui.onNodeWithText("添加用药方案").assertIsEnabled()
+        capture("intake-list-no-plans")
+        ui.onNodeWithText("添加用药方案").performClick()
+        ui.runOnIdle { org.junit.Assert.assertTrue(openedPlans) }
     }
 
     @Test fun packagingPhotosAndImportOptions() {
@@ -217,13 +260,15 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
         val pregnancy = runBlocking {
             repeat(3) { index ->
                 val form = repository.measurements.form(pregnancyId)
-                repository.measurements.save(form.copy(date = LocalDate.now().minusDays((index + 1).toLong()).toString(),
+                repository.measurements.save(form.copy(date = LocalDate.now().minusDays((index + 31).toLong()).toString(),
                     time = "09:00", values = mapOf("value" to (56 + index).toString())))
             }
             db.journalDao().pregnancy(pregnancyId)
         }
         page("健康指标") { MeasurementScreen(pregnancy, model, {}) }
         ui.onNodeWithText("分组趋势").performClick()
+        ui.onNodeWithTag("measurement-list").performScrollToNode(hasText("查看全部日期"))
+        ui.onNodeWithText("查看全部日期").performClick()
         ui.onNodeWithTag("measurement-list").performScrollToNode(hasText("3条原始读数"))
         capture("measurement-trend")
         ui.onNodeWithTag("measurement-list").performScrollToNode(hasText("最近一条：56 kg",substring=true))
@@ -297,7 +342,7 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
     @Test fun welcomeAndDisabledComponents() {
         var welcome by mutableStateOf(true)
         page(null) {
-            if (welcome) WelcomeScreen(onCreate={}) else Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (welcome) WelcomeScreen(onCreate={},onPreconception={},onRestore={}) else Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("禁用操作对照")
                 JournalTextAction("删除（禁用）", enabled = false, danger = true, onClick = {})
                 JournalTextAction("删除（可用）", danger = true, onClick = {})
@@ -305,6 +350,21 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
                 JournalTag(true, {}, { Text("已选中（可用）") })
             }
         }
+        ui.onNodeWithText("轻轻记录", substring = true).assertIsDisplayed()
+        ui.onNodeWithText("安心留存", substring = true).assertIsDisplayed()
+        ui.onNodeWithText("资料随身，离线也可查看").assertDoesNotExist()
+        ui.onNodeWithText("换一台手机，也能带走回忆").assertDoesNotExist()
+        ui.onNodeWithTag("welcome-list").performScrollToNode(hasText("档案加密保存在本机", substring = true))
+        ui.onNodeWithText("档案加密保存在本机", substring = true).assertIsDisplayed()
+        ui.onNodeWithTag("welcome-list").performScrollToNode(hasText("创建我的孕期档案"))
+        ui.onNodeWithText("创建我的孕期档案").assertIsDisplayed()
+        ui.onNodeWithTag("welcome-list").performScrollToNode(hasText("恢复已有资料"))
+        ui.onNodeWithText("恢复已有资料").assertIsDisplayed()
+        ui.onNodeWithTag("welcome-list").performScrollToNode(hasText("开始记录备孕"))
+        ui.onNodeWithText("开始记录备孕").assertIsDisplayed()
+        ui.onNodeWithText("报告原件归档", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("由你选择是否开启加密备份").assertDoesNotExist()
+        ui.onNodeWithText("连接云盘为可选项", substring = true).assertDoesNotExist()
         capture("welcome")
         ui.runOnIdle { welcome = false }
         capture("disabled-components")

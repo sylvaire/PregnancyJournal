@@ -216,7 +216,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                         JournalPage(root = TodayRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
                             if(state.activePreconception!=null) {
                                 val records by model.preconceptionRecords.collectAsStateWithLifecycle()
-                                PreconceptionHomeScreen(state.activePreconception!!,records,state.visits,LocalDate.now(),busy,
+                                PreconceptionHomeScreen(state.activePreconception!!,records,state.visits,rememberHomeDate(),busy,
                                     addPreRecord,editPreRecord,{switchTab(RecordsRoute)},{push(PreconceptionCalendarRoute)},{switchTab(VisitsRoute)},
                                     {push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))},{push(CareProfilesRoute)})
                             }
@@ -226,7 +226,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                                     JournalButton("我的档案",onClick={push(CareProfilesRoute)})
                                 }
                             }
-                            else if (state.active == null) WelcomeScreen(onCreate={push(PregnancyEditorRoute())},onPreconception={push(PreconceptionProfileEditorRoute())})
+                            else if (state.active == null) WelcomeScreen(onCreate={push(PregnancyEditorRoute())},onPreconception={push(PreconceptionProfileEditorRoute())},onRestore={push(RecoveryRoute)})
                             else HomeScreen(state, { push(PregnancyManagerRoute) }, { push(VisitEditorRoute(state.active!!.id)) }, { push(VisitDetailRoute(it)) }, model,
                                 onIntakes={push(IntakesRoute)},onVisits={switchTab(VisitsRoute)},onDocuments={push(TimelineRoute("DOCUMENT"))},
                                 onMeasurements={push(MeasurementsRoute)},onJournal={push(JournalEntryEditorRoute(state.active!!.id))},
@@ -251,20 +251,20 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     tabsState.SaveableStateProvider("profiles") {
                         JournalPage(root = ProfilesRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("profiles-root-list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                PageHeader("我的", "备孕、孕期档案与本机资料")
+                                PageHeader("我的", "")
                                 Inset { JournalSectionTitle("档案与记录") }
-                                Inset { RecordRow("我的档案", "备孕、孕期与当前选择", "d9f3c.svg") { push(CareProfilesRoute) } }
-                                Inset { RecordRow("用药方案", "药品、方案与历史版本", "ic-pill.svg") { push(MedicationsRoute) } }
-                                Inset { RecordRow("服药记录", "按日计划、确认与补记", "ic-notebook.svg") { push(IntakesRoute) } }
-                                Inset { RecordRow("健康指标", "测量记录与分组趋势", "ic-activity.svg") { push(MeasurementsRoute) } }
+                                Inset { RecordRow("我的档案", "", "d9f3c.svg") { push(CareProfilesRoute) } }
+                                Inset { RecordRow("用药方案", "", "ic-pill.svg") { push(MedicationsRoute) } }
+                                Inset { RecordRow("服药记录", "", "ic-pill-check.svg") { push(IntakesRoute) } }
+                                Inset { RecordRow("健康指标", "", "ic-activity.svg") { push(MeasurementsRoute) } }
                                 Inset { JournalSectionTitle("数据保护") }
-                                Inset { RecordRow("全局回收站", "恢复删除项目 · 查看保留的资料", "ic-trash.svg") { push(TrashRoute) } }
+                                Inset { RecordRow("全局回收站", "", "ic-trash.svg") { push(TrashRoute) } }
                                 if(onSecurity!=null)Inset {RecordRow("安全设置","应用锁、严格模式与立即锁定","ic-shield.svg",onSecurity)}
-                                  Inset {RecordRow("云盘连接","配置 WebDAV 与检查备份目录","ic-cloud.svg") {push(CloudConnectionRoute)}}
-                                  Inset {RecordRow("本地备份","导出加密备份与保存恢复密钥","ic-backup.svg") {push(RecoveryRoute)}}
-                                  Inset {RecordRow("导出资料","结构化数据包与就诊摘要 PDF","ic-file-text.svg") {push(ExportRoute)}}
+                                  Inset {RecordRow("云盘连接","","ic-cloud.svg") {push(CloudConnectionRoute)}}
+                                  Inset {RecordRow("本地备份","加密备份与恢复密钥","ic-backup.svg") {push(RecoveryRoute)}}
+                                  Inset {RecordRow("导出资料","数据包与就诊摘要 PDF","ic-export.svg") {push(ExportRoute)}}
                                 Inset { JournalSectionTitle("偏好与提醒") }
-                                Inset { RecordRow("提醒设置", "通知权限、提醒时间与未来7天安排", "ic-bell.svg") { push(ReminderSettingsRoute) } }
+                                Inset { RecordRow("提醒设置", "", "ic-bell.svg") { push(ReminderSettingsRoute) } }
                                 Inset { Text("孕迹 ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall) }
                             }
                         }
@@ -311,7 +311,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                         }
                     } else {
                         val title = if (route.type == "JOURNAL") "日常记录" else "孕期时间线"
-                        JournalPage(title = title, subtitle = if (route.type == "JOURNAL") null else TIMELINE_TAGLINE, back = { pop() }) {
+                        JournalPage(title = title, back = { pop() }) {
                             key(pregnancy?.id) {
                                 TimelineScreen(pregnancy, route.type, model,
                                     { pregnancy?.let { push(JournalEntryEditorRoute(it.id)) } }) { event ->
@@ -615,7 +615,7 @@ internal fun JournalPage(title: String? = null, root: NavKey? = null, hasProfile
     back: (() -> Unit)? = null, subtitle: String? = null, switchTab: (NavKey) -> Unit = {}, preconception: Boolean=false, content: @Composable () -> Unit) {
     Scaffold(modifier = Modifier.testTag(title ?: root.toString()), containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = { if (title != null) JournalPageHeader(title = title, subtitle = subtitle ?: if (back != null) "返回上一级" else null, onBack = back) },
+        topBar = { if (title != null) JournalPageHeader(title = title, subtitle = subtitle, onBack = back) },
         bottomBar = { if (root != null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
             listOf(Triple(TodayRoute, "今天", "acf3f.svg"), Triple(VisitsRoute, if(preconception)"就诊" else "产检", "da483.svg"),Triple(RecordsRoute,"记录","cdc29.svg"), Triple(ProfilesRoute, "我的", "d9f3c.svg")).forEach { (key, label, icon) ->
                 NavigationBarItem(selected = root == key, onClick = { switchTab(key) }, icon = { DesignIcon(icon, tint = LocalContentColor.current) }, label = { Text(label) },

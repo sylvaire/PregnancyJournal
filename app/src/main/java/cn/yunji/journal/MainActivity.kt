@@ -38,6 +38,16 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
+internal fun fileCompletionNotice(kind: String): String? = when(kind) {
+    "SAFETY_EXPORT" -> "安全副本已导出并通过文件回读校验。请保留该副本对应的恢复密钥。"
+    "BACKUP" -> "加密备份已保存，并已通过原件及恢复数据校验。请单独保管恢复密钥。"
+    "EXPORT" -> "原件已导出。"
+    "REPLACE" -> "原件已替换并重新加密。"
+    "SUMMARY_PDF" -> "正在生成就诊摘要，结果会显示在导出页。"
+    "EXPORT_DATA" -> "正在导出结构化数据包，结果会显示在导出页。"
+    else -> null
+}
+
 @AndroidEntryPoint
 class MainActivity: FragmentActivity() {
     @Inject lateinit var keys: DeviceKeyStore
@@ -116,8 +126,8 @@ class MainActivity: FragmentActivity() {
                         text={Text("${event.title}\n${event.body}\n请按实际情况确认。")},
                         confirmButton={TextButton(::confirmPending,enabled=!busy){Text("确认")}},dismissButton={TextButton({clearPending()},enabled=!busy){Text("取消")}}) }
                     backupPhase?.takeIf {!covered}?.let {phase->AlertDialog(onDismissRequest={},title={Text("正在导出备份")},text={Text(phase)},confirmButton={TextButton({applyingFile?.cancel()}){Text("取消备份")}})}
-                    fileResult?.takeIf {!covered && backupPhase==null}?.let {result -> AlertDialog(onDismissRequest={discardFile()},title={Text(if(result.backupStarted)"上次备份需要重新选择位置" else if(!result.returned)"上次文件选择尚未完成" else when(result.request.kind){"REPLACE"->"替换这份资料的原件？";"EXPORT"->"继续导出原件？";"BACKUP"->"开始制作加密备份？";"SAFETY_EXPORT"->"导出这份安全副本？";else->"继续处理所选文件？"})},
-                        text={Text(if(result.backupStarted)"上次导出已中断，所选位置可能留下未验证文件。请到保存位置删除本次创建的文件（如仍存在），再取消这次选择并重新导出。原资料保持不变。" else if(!result.returned)"可以取消这次选择后重新操作。原资料保持不变。" else if(result.request.kind=="REPLACE")"新文件会重新加密并校验，原件将被替换。记录已变化时不会覆盖。" else if(result.request.kind=="BACKUP")"将校验完整数据后保存到所选位置。请确认恢复密钥已单独保管。" else if(result.request.kind=="SAFETY_EXPORT")"将原样保存加密副本并核对文件，需要使用该副本对应的恢复密钥。" else "已恢复${result.uris.size}个文件的选择结果，确认后继续。")},
+                    fileResult?.takeIf {!covered && backupPhase==null}?.let {result -> AlertDialog(onDismissRequest={discardFile()},title={Text(if(result.backupStarted)"上次备份需要重新选择位置" else if(!result.returned)"上次文件选择尚未完成" else when(result.request.kind){"REPLACE"->REPLACE_ORIGINAL_TITLE;"EXPORT"->"继续导出原件？";"BACKUP"->"开始制作加密备份？";"SAFETY_EXPORT"->"导出这份安全副本？";else->"继续处理所选文件？"})},
+                        text={Text(if(result.backupStarted)"上次导出已中断，所选位置可能留下未验证文件。请到保存位置删除本次创建的文件（如仍存在），再取消这次选择并重新导出。原资料保持不变。" else if(!result.returned)"可以取消这次选择后重新操作。原资料保持不变。" else if(result.request.kind=="REPLACE")REPLACE_ORIGINAL_MESSAGE + "记录已变化时不会覆盖。" else if(result.request.kind=="BACKUP")"将校验完整数据后保存到所选位置。请确认恢复密钥已单独保管。" else if(result.request.kind=="SAFETY_EXPORT")"将原样保存加密副本并核对文件，需要使用该副本对应的恢复密钥。" else "已恢复${result.uris.size}个文件的选择结果，确认后继续。")},
                         confirmButton={if(result.canApply)TextButton({applyFile(result)},enabled=!busy){Text("继续")}},dismissButton={TextButton({discardFile()},enabled=!busy){Text("取消")}}) }
                 }
                 if(covered && current!=null) Dialog(onDismissRequest={},properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false,securePolicy=SecureFlagPolicy.SecureOn)) {
@@ -135,7 +145,13 @@ class MainActivity: FragmentActivity() {
                         }}
                     }
                 }
-                notice?.let {message -> AlertDialog(onDismissRequest={notice=null},title={Text("孕迹")},text={Text(message)},confirmButton={TextButton({notice=null}){Text("知道了")}}) }
+                notice?.let { message ->
+                    AlertDialog(
+                        onDismissRequest = { notice = null },
+                        text = { Text(message) },
+                        confirmButton = { TextButton({ notice = null }) { Text("知道了") } },
+                    )
+                }
             }
         }
     }
@@ -353,7 +369,7 @@ class MainActivity: FragmentActivity() {
                     }
                     files.clearIf(result.id,keepCamera=true)
                 }
-                fileResult=null;notice=if(result.request.kind=="SAFETY_EXPORT")"安全副本已导出并通过文件回读校验。请保留该副本对应的恢复密钥。" else if(result.request.kind=="BACKUP")"加密备份已保存，并已通过原件及恢复数据校验。请单独保管恢复密钥。" else if(result.request.kind=="EXPORT")"原件已导出。" else if(result.request.kind=="REPLACE")"原件已替换并重新加密。" else if(result.request.kind in setOf("EXPORT_DATA","SUMMARY_PDF"))if(result.request.kind=="SUMMARY_PDF")"正在生成就诊摘要，结果会显示在导出页。" else "正在导出结构化数据包，结果会显示在导出页。" else "文件已加入处理队列。"
+                fileResult=null;notice=fileCompletionNotice(result.request.kind)
             }catch(e:CancellationException){
                 if(result.request.kind in setOf("BACKUP","SAFETY_EXPORT"))withContext(NonCancellable+Dispatchers.IO){files.clearIf(result.id);fileResult=null}
                 throw e

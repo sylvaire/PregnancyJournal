@@ -156,7 +156,9 @@ class CustomReminderDeliveryTest {
     }
 
     private fun verifyDelivery(exactRequired:Boolean) {
-        assumeTrue(Build.VERSION.SDK_INT==36 && Build.MODEL=="sdk_gphone16k_x86_64")
+        val isolatedExactCheck=exactRequired && context.packageName=="cn.yunji.journal.restorecheck" &&
+            InstrumentationRegistry.getArguments().getString("isolatedReminderPackage")==context.packageName
+        assumeTrue(isolatedExactCheck || Build.VERSION.SDK_INT==36 && Build.MODEL=="sdk_gphone16k_x86_64")
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
             InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName,Manifest.permission.POST_NOTIFICATIONS)
         val resources=ui.activity.runtime.resources()

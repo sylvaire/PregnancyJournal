@@ -108,6 +108,13 @@ class PickerExperienceTest {
         java.io.File(directory,"date-picker-last-day.png").outputStream().use {ui.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
         ui.onNodeWithText("确定").assertIsDisplayed().performClick()
         ui.runOnIdle {assertEquals("2026-03-31",selected)}
+        ui.onNodeWithText("清除日期").performClick()
+        ui.runOnIdle { assertEquals("", selected) }
+        ui.onNodeWithText("选择日期").assertDoesNotExist()
+        ui.onNodeWithText("测试日期").performClick()
+        ui.onNodeWithText("确定").assertIsNotEnabled()
+        ui.onNodeWithText("取消").performClick()
+        ui.runOnIdle { assertEquals("", selected) }
     }
 
     @Test fun leavingTheFieldDismissesTheNativePicker() {
@@ -119,7 +126,9 @@ class PickerExperienceTest {
         onView(isAssignableFrom(TimePicker::class.java)).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
     }
 
-    private fun setTime(hour:Int,minute:Int) {
+}
+
+internal fun setTime(hour:Int,minute:Int) {
         onView(isAssignableFrom(TimePicker::class.java)).perform(object:ViewAction {
             override fun getConstraints():Matcher<View> = isAssignableFrom(TimePicker::class.java)
             override fun getDescription()="set synthetic picker time"
@@ -128,5 +137,4 @@ class PickerExperienceTest {
                 controller.loopMainThreadUntilIdle()
             }
         })
-    }
 }
