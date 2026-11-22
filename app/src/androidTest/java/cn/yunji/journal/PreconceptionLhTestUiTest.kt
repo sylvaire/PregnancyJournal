@@ -101,8 +101,9 @@ class PreconceptionLhTestUiTest {
 
     @Test fun sameDayTestsStayIndependentAndEditable() {
         val owner=seedProfile()
+        val date = LocalDate.now(java.time.ZoneId.of("Asia/Shanghai")).minusDays(1).toString()
         val first=runBlocking {repo.preconception.saveLhTest(PreconceptionSave(owner),
-            LhTestData(date=LocalDate.now().toString(),time="08:00",zoneId="Asia/Shanghai",result="NEGATIVE",note="早晨合成记录"))}
+            LhTestData(date=date,time="08:00",zoneId="Asia/Shanghai",result="NEGATIVE",note="早晨合成记录"))}
         openRecords()
         ui.waitUntil(10_000){ui.onAllNodesWithTag("pre-lh-$first").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithTag("pre-lh-$first").performScrollTo().performClick();waitTag("lh-editor-list")
@@ -115,7 +116,7 @@ class PreconceptionLhTestUiTest {
         assertEquals("人工复核为阳性",runBlocking {db.preconceptionDao().lhTest(first)?.note})
         waitTag("preconception-records-list")
         val second=runBlocking {repo.preconception.saveLhTest(PreconceptionSave(owner),
-            LhTestData(date=LocalDate.now().toString(),time="20:00",zoneId="Asia/Shanghai",result="WEAK_POSITIVE"))}
+            LhTestData(date=date,time="20:00",zoneId="Asia/Shanghai",result="WEAK_POSITIVE"))}
         ui.waitUntil(10_000){model.preconceptionRecords.value.lhTests.size==2}
         val all=runBlocking {db.preconceptionDao().allLhTests()}
         assertEquals(2,all.size)

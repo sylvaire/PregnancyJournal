@@ -101,7 +101,7 @@ class VisitReminderCardTest {
             assertTrue(layouts.isNotEmpty())
             layouts.forEach { assertEquals("浮动标签应保持单行，避免侵占上一字段", 1, it.lineCount) }
         }
-        ui.onNodeWithText("24小时制").assertExists()
+        ui.onNodeWithContentDescription("选择提醒时间").assertHasClickAction()
         ui.onNodeWithText("提醒时间按本机当前时区", substring = true).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("无具体预约时间时", substring = true).performScrollTo().assertIsDisplayed()
         val dialog = File(ui.activity.getExternalFilesDir(null), "verification/visit-reminder/dialog.png")

@@ -189,7 +189,8 @@ class PreconceptionPeriodUiTest {
 
     @Test fun crossMonthPeriodKeepsExactRecordDates() {
         seedProfile();openRecords();newPeriod()
-        val start=LocalDate.now().minusDays(19);val end=LocalDate.now().minusDays(16)
+        val end = LocalDate.now().minusDays(1).withDayOfMonth(1)
+        val start = end.minusDays(3)
         assertTrue("test dates must cross a month boundary",start.monthValue!=end.monthValue)
         updatePeriod(open=false,dateStart=start,dateEnd=end)
         capture("08-cross-month")

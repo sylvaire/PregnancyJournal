@@ -72,13 +72,14 @@ class PreconceptionMedicationUiTest {
 
     @Test fun existingMedicationAndIntakeEntriesWorkForPreconceptionArchive() {
         val owner=seedProfile()
+        val date = LocalDate.now().minusDays(1).toString()
         runBlocking {
             val drug=repo.medications.saveDrug(DrugForm(pregnancyId=owner,name="合成叶酸",specification="0.4mg",dosageForm="片剂"))
             val plan=repo.medications.save(MedicationForm(pregnancyId=owner,medicationId=drug,name="合成叶酸",
                 specification="0.4mg",dosageForm="片剂",dose="0.4",unit="mg",frequency="DAILY_TIMES",times="08:00",
-                startDate=LocalDate.now().toString(),instructions="按医嘱"))
+                startDate=date,instructions="按医嘱"))
             repo.intakes.save(IntakeForm(pregnancyId=owner,planVersionId=plan,status="TAKEN",
-                actualDate=LocalDate.now().toString(),actualTime="08:05",note="合成实际服用"))
+                actualDate=date,actualTime="08:05",note="合成实际服用"))
         }
         openMine()
         ui.onNodeWithTag("profiles-root-list").performScrollToNode(hasText("用药方案"))
