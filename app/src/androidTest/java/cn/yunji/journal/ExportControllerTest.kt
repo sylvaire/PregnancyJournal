@@ -68,7 +68,7 @@ class ExportControllerTest {
         assertEquals("SUMMARY_PDF", recorder.started.single().first)
         assertTrue(recorder.started.single().third.endsWith(".pdf"))
         val decoded = ExportRequestCodec.decode(recorder.started.single().second)
-        assertEquals(ExportScope.ALL_SECTIONS, decoded.sections)
+        assertEquals(ExportScope.DEFAULT_SECTIONS, decoded.sections)
     }
 
     @Test fun invalidRangeBlocksBothExportsAndIsReported() = runTest {
