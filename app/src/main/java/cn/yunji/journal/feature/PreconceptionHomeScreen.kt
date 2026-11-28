@@ -87,24 +87,13 @@ internal fun PreconceptionHomeScreen(profile: PreconceptionProfileEntity,records
                 JournalKeyValue("最近一次开始",displayDate(cycleStart.toString()))
                 if(cycleLength!=null)JournalKeyValue("上次周期长度","$cycleLength 天")
             }
+            JournalTextAction(
+                "实录日历",
+                Modifier.testTag("home-calendar"),
+                enabled = !busy,
+                onClick = onOpenCalendar,
+            )
         }}}
-        item("calendar") {Inset {RecordRow("实录日历","","42641.svg",onOpenCalendar,
-            Modifier.testTag("home-calendar"))}}
-        item("today-heading") {Inset {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("今天的记录", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
-                JournalTextAction("查看全部记录", Modifier.align(Alignment.CenterVertically), enabled = !busy, onClick = onOpenRecords)
-            }
-        }}
-        if(todays.isEmpty() && intimateCount==0)item("today-empty") {Inset {JournalEmptyState("今天还没有记录")}}
-        items(todays.size) {index->
-            val entry=todays[index]
-            Inset {RecordRow(entry.title,entry.detail,entry.icon,{if(!busy)onEdit(entry.kind,entry.id)},
-                Modifier.testTag("today-record-${entry.kind}-${entry.id}"))}
-        }
-        if(intimateCount>0)item("today-intimate") {Inset {RecordRow("隐私记录",
-            "今天 $intimateCount 条","ic-lock.svg",{if(!busy)onOpenRecords()},
-            Modifier.testTag("today-intimate"))}}
         item("quick-heading") {Inset {JournalSectionTitle("快速记录")}}
         item("quick") {Inset {
             HomeQuickActionGrid(listOf(
@@ -116,9 +105,40 @@ internal fun PreconceptionHomeScreen(profile: PreconceptionProfileEntity,records
                 Triple("日常观察", "ic-notebook.svg") { onAdd(PRE_RECORD_OBSERVATION) },
             ), enabled = !busy)
         }}
-        item("tests-heading") {Inset {JournalSectionTitle("近期检测")}}
-        if(recentTests.isEmpty())item("tests-empty") {Inset {JournalCard {Text("还没有试纸或验孕记录",
-            style=MaterialTheme.typography.bodyMedium)}}}
+        item("today-heading") {Inset {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("今天的记录", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
+                JournalTextAction("查看全部记录", Modifier.align(Alignment.CenterVertically), enabled = !busy, onClick = onOpenRecords)
+            }
+        }}
+        if (todays.isEmpty() && intimateCount == 0) item("today-empty") {
+            Inset {
+                Text("今天还没有记录", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        items(todays.size) {index->
+            val entry=todays[index]
+            Inset {RecordRow(entry.title,entry.detail,entry.icon,{if(!busy)onEdit(entry.kind,entry.id)},
+                Modifier.testTag("today-record-${entry.kind}-${entry.id}"))}
+        }
+        if(intimateCount>0)item("today-intimate") {Inset {RecordRow("隐私记录",
+            "今天 $intimateCount 条","ic-lock.svg",{if(!busy)onOpenRecords()},
+            Modifier.testTag("today-intimate"))}}
+        item("tests-heading") {
+            Inset {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    JournalSectionTitle("近期检测")
+                    if (recentTests.isEmpty()) {
+                        Text(
+                            "还没有试纸或验孕记录",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
         items(recentTests.size) {index->
             val (label,date,detail)=recentTests[index]
             Inset {JournalCard {
@@ -127,10 +147,21 @@ internal fun PreconceptionHomeScreen(profile: PreconceptionProfileEntity,records
                 Text(detail,style=MaterialTheme.typography.bodySmall)
             }}
         }
-        item("visit-heading") {Inset {JournalSectionTitle("近期就诊")}}
-        if(nextVisit==null)item("visit-empty") {Inset {JournalCard {Text("还没有就诊记录",
-            style=MaterialTheme.typography.bodyMedium)}}}
-        else item("visit") {Inset {RecordRow(
+        item("visit-heading") {
+            Inset {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    JournalSectionTitle("近期就诊")
+                    if (nextVisit == null) {
+                        Text(
+                            "还没有就诊记录",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        if(nextVisit!=null)item("visit") {Inset {RecordRow(
             nextVisit.items.ifBlank {"就诊"},displayDate(nextVisit.scheduledDate)+
                 (nextVisit.scheduledTime?.let {" · "+it} ?: "")+" · "+nextVisit.hospital,"ic-calendar-check.svg",
             onOpenVisits,Modifier.testTag("home-next-visit"))}}

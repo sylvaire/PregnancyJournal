@@ -1,0 +1,60 @@
+
+cn.yunji.journal.UiReviewRemainingPagesTest:.
+Error in intakeListWithoutPlans(cn.yunji.journal.UiReviewRemainingPagesTest):
+java.lang.AssertionError: No node found that matches Text + InputText + EditableText contains '还没有用药方案' (ignoreCase: false) in scrollable container
+Semantics of the node:
+Node #235 at (l=0.0, t=389.0, r=1440.0, b=3144.0)px, Tag: 'intake-list'
+CollectionInfo = 'CollectionInfo(rowCount=4, columnCount=1)'
+IsTraversalGroup = 'true'
+Shape = 'androidx.compose.foundation.VerticalScrollableClipShape@64110f3'
+VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+Has 8 children, 2 siblings
+Selector used: (TestTag = 'intake-list')
+
+	at androidx.compose.ui.test.ActionsKt.performScrollToNode(Actions.kt:257)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.intakeListWithoutPlans(UiReviewRemainingPagesTest.kt:213)
+
+cn.yunji.journal.UiSnapshotCoverageTest:.
+cn.yunji.journal.NavigationExperienceTest:
+Error in scheduledIntakeEditDeleteUndoAndManualHistoryKeepOriginalPlan(cn.yunji.journal.NavigationExperienceTest):
+java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '补记服药' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at cn.yunji.journal.NavigationExperienceTest.scheduledIntakeEditDeleteUndoAndManualHistoryKeepOriginalPlan(NavigationExperienceTest.kt:332)
+
+
+Time: 20.572
+There were 2 failures:
+1) intakeListWithoutPlans(cn.yunji.journal.UiReviewRemainingPagesTest)
+java.lang.AssertionError: No node found that matches Text + InputText + EditableText contains '还没有用药方案' (ignoreCase: false) in scrollable container
+Semantics of the node:
+Node #235 at (l=0.0, t=389.0, r=1440.0, b=3144.0)px, Tag: 'intake-list'
+CollectionInfo = 'CollectionInfo(rowCount=4, columnCount=1)'
+IsTraversalGroup = 'true'
+Shape = 'androidx.compose.foundation.VerticalScrollableClipShape@64110f3'
+VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+Has 8 children, 2 siblings
+Selector used: (TestTag = 'intake-list')
+
+	at androidx.compose.ui.test.ActionsKt.performScrollToNode(Actions.kt:257)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.intakeListWithoutPlans(UiReviewRemainingPagesTest.kt:213)
+2) scheduledIntakeEditDeleteUndoAndManualHistoryKeepOriginalPlan(cn.yunji.journal.NavigationExperienceTest)
+java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '补记服药' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at cn.yunji.journal.NavigationExperienceTest.scheduledIntakeEditDeleteUndoAndManualHistoryKeepOriginalPlan(NavigationExperienceTest.kt:332)
+
+FAILURES!!!
+Tests run: 4,  Failures: 2
+
+

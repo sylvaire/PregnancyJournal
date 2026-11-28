@@ -1,0 +1,43 @@
+
+cn.yunji.journal.PreconceptionPagesMatrixTest:.....
+cn.yunji.journal.ExtremeLayoutMatrixPagesTest:
+Error in p3MedicationPagesExtreme(cn.yunji.journal.ExtremeLayoutMatrixPagesTest):
+java.lang.AssertionError: No node found that matches Text + InputText + EditableText contains '复合维生素片（孕妇型）' (ignoreCase: false) as substring in scrollable container
+Semantics of the node:
+Node #2606 at (l=0.0, t=394.0, r=3063.0, b=1204.0)px, Tag: 'medication-list'
+CollectionInfo = 'CollectionInfo(rowCount=3, columnCount=1)'
+IsTraversalGroup = 'true'
+Shape = 'androidx.compose.foundation.VerticalScrollableClipShape@dae349d'
+VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+Has 3 children, 2 siblings
+Selector used: (TestTag = 'medication-list')
+
+	at androidx.compose.ui.test.ActionsKt.performScrollToNode(Actions.kt:257)
+	at cn.yunji.journal.PageMatrixBaseTest.scrollListTo(PageMatrixBaseTest.kt:213)
+	at cn.yunji.journal.ExtremeLayoutMatrixPagesTest.p3MedicationPagesExtreme(ExtremeLayoutMatrixPagesTest.kt:116)
+......
+cn.yunji.journal.UiSnapshotCoverageTest:.
+
+Time: 94.798
+There was 1 failure:
+1) p3MedicationPagesExtreme(cn.yunji.journal.ExtremeLayoutMatrixPagesTest)
+java.lang.AssertionError: No node found that matches Text + InputText + EditableText contains '复合维生素片（孕妇型）' (ignoreCase: false) as substring in scrollable container
+Semantics of the node:
+Node #2606 at (l=0.0, t=394.0, r=3063.0, b=1204.0)px, Tag: 'medication-list'
+CollectionInfo = 'CollectionInfo(rowCount=3, columnCount=1)'
+IsTraversalGroup = 'true'
+Shape = 'androidx.compose.foundation.VerticalScrollableClipShape@dae349d'
+VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+Has 3 children, 2 siblings
+Selector used: (TestTag = 'medication-list')
+
+	at androidx.compose.ui.test.ActionsKt.performScrollToNode(Actions.kt:257)
+	at cn.yunji.journal.PageMatrixBaseTest.scrollListTo(PageMatrixBaseTest.kt:213)
+	at cn.yunji.journal.ExtremeLayoutMatrixPagesTest.p3MedicationPagesExtreme(ExtremeLayoutMatrixPagesTest.kt:116)
+
+FAILURES!!!
+Tests run: 13,  Failures: 1
+
+

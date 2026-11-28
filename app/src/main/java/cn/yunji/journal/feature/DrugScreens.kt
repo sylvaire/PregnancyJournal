@@ -32,6 +32,7 @@ internal fun DrugCatalogScreen(pregnancyId: String?,model: JournalViewModel,edit
     val visible = drugs.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) ||
         it.specification.contains(query.trim(), ignoreCase = true) || it.dosageForm.contains(query.trim(), ignoreCase = true) }
     val chosenDrug = visible.firstOrNull { it.id == selectedId } ?: visible.firstOrNull()
+    var actionsCollapsed by rememberSaveable(pregnancyId) { mutableStateOf(false) }
     LazyColumn(Modifier.testTag("drug-catalog"),contentPadding=PaddingValues(bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {Inset {OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth().testTag("drug-search"),
             placeholder={Text("搜索药品")},singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}}
@@ -42,12 +43,13 @@ internal fun DrugCatalogScreen(pregnancyId: String?,model: JournalViewModel,edit
             })
         } }
         items(visible,key={it.id},contentType={"drug"}) {drug ->Inset {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val expanded = chosenDrug?.id == drug.id && !actionsCollapsed
+            Column(verticalArrangement = Arrangement.spacedBy(if (expanded) 4.dp else 0.dp)) {
                 RecordRow(drug.name, listOf(drug.specification, drug.dosageForm).filter {it.isNotBlank()}.joinToString(" · "),
-                    "ic-pill.svg", {selectedId=drug.id}, Modifier.testTag("drug-${drug.id}")
-                        .then(if (chosenDrug?.id == drug.id) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)) else Modifier)
-                        .semantics { selected = chosenDrug?.id == drug.id })
-                if (chosenDrug?.id == drug.id) JournalCard {
+                    "ic-pill.svg", { actionsCollapsed = expanded; selectedId = drug.id }, Modifier.testTag("drug-${drug.id}")
+                        .then(if (expanded) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)) else Modifier)
+                        .semantics { selected = expanded }, expanded = expanded)
+                if (expanded) JournalCard {
                     JournalSectionTitle("资料管理")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         JournalTextAction("药品信息", Modifier.testTag("edit-drug-${drug.id}"), enabled = !busy,

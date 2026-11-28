@@ -1,0 +1,51 @@
+cn.yunji.journal.UiSnapshotTest:
+Error in homeFigmaSectionsOpenTheirDestinations(cn.yunji.journal.UiSnapshotTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PageMatrixBaseTest.launchApp(PageMatrixBaseTest.kt:165)
+	at cn.yunji.journal.UiSnapshotTest.homeFigmaSectionsOpenTheirDestinations(UiSnapshotTest.kt:39)
+
+Error in snap03RecordsHub(cn.yunji.journal.UiSnapshotTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PageMatrixBaseTest.launchApp(PageMatrixBaseTest.kt:165)
+	at cn.yunji.journal.UiSnapshotTest.snap03RecordsHub(UiSnapshotTest.kt:76)
+
+Error in snap09Recovery(cn.yunji.journal.UiSnapshotTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PageMatrixBaseTest.launchApp(PageMatrixBaseTest.kt:165)
+	at cn.yunji.journal.UiSnapshotTest.snap09Recovery(UiSnapshotTest.kt:140)
+
+Error in snap04Profiles(cn.yunji.journal.UiSnapshotTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PageMatrixBaseTest.launchApp(PageMatrixBaseTest.kt:165)
+	at cn.yunji.journal.UiSnapshotTest.snap04Profiles(UiSnapshotTest.kt:83)
+
+Error in snap01Today(cn.yunji.journal.UiSnapshotTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PageMatrixBaseTest.launchApp(PageMatrixBaseTest.kt:165)
+	at cn.yunji.journal.UiSnapshotTest.snap01Today(UiSnapshotTest.kt:33)
+
+Error in snap08VisitDocuments(cn.yunji.journal.UiSnapshotTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PageMatrixBaseTest.launchApp(PageMatrixBaseTest.kt:165)
+	at cn.yunji.journal.UiSnapshotTest.snap08VisitDocuments(UiSnapshotTest.kt:132)
+
+Error in snap05Medications(cn.yunji.journal.UiSnapshotTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PageMatrixBaseTest.launchApp(PageMatrixBaseTest.kt:165)
+	at cn.yunji.journal.UiSnapshotTest.snap05Medications(UiSnapshotTest.kt:97)
+INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0

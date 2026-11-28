@@ -1,0 +1,8 @@
+
+cn.yunji.journal.NavigationExperienceTest:.
+
+Time: 16.175
+
+OK (1 test)
+
+

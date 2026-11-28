@@ -136,7 +136,7 @@ internal fun VisitsScreen(state: JournalState, onAdd: () -> Unit, onSelect: (Str
             val title = "${displayDate(v.scheduledDate)} · ${v.items.ifBlank { "产检预约" }}"
             val summary = "${v.scheduledTime?.takeIf(String::isNotBlank) ?: "时间待定"} · ${visitStatus(v)}"
             if (!calendar && v.status == "SCHEDULED") {
-                RecordRow(title, summary, "ic-calendar-check.svg", { onSelect(v.id) },
+                RecordRow(title, summary, "42641.svg", { onSelect(v.id) },
                     Modifier.testTag("visit-appointment-${v.id}"))
             } else {
                 Surface(onClick = { onSelect(v.id) }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
@@ -177,23 +177,26 @@ private fun FeaturedVisitCard(visit: VisitEntity, date: LocalDate, today: LocalD
         color = colors.surface,
         contentColor = colors.onSurface,
     ) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val relativeDate = when (days) { 0L -> "今天"; 1L -> "明天"; else -> "$days 天后" }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(relativeDate, style = styles.labelLarge, color = colors.primary)
+                Text(relativeDate, style = styles.labelMedium, color = colors.primary)
                 DesignIcon("cfd63.svg", size = 20.dp)
             }
-            Text(date.format(DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.CHINA)), style = styles.titleLarge)
-            Text("$time · ${visit.items.ifBlank { "产检预约" }}", style = styles.headlineMedium, color = colors.primary)
-            if (visit.hospital.isNotBlank()) {
-                Text(visit.hospital, style = styles.bodyLarge, color = colors.onSurfaceVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(date.format(DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.CHINA)),
+                    style = styles.titleMedium, color = colors.onSurface)
+                Text("$time · ${visit.items.ifBlank { "产检预约" }}",
+                    style = if (visit.scheduledTime.isNullOrBlank()) styles.titleLarge else styles.headlineMedium,
+                    color = colors.primary)
+                if (visit.hospital.isNotBlank()) {
+                    Text(visit.hospital, style = styles.bodyMedium, color = colors.onSurfaceVariant)
+                }
             }
             if (visit.preparation.isNotBlank()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DesignIcon("ic-notebook.svg", size = 18.dp, tint = colors.onSurfaceVariant)
-                    Text("准备事项：${visit.preparation}", Modifier.weight(1f), style = styles.bodyMedium, color = colors.onSurfaceVariant)
-                }
+                Text("准备事项：${visit.preparation}", Modifier.padding(top = 4.dp),
+                    style = styles.bodyMedium, color = colors.onSurfaceVariant)
             }
             if (reminderDate != null && reminderTime != null) {
                 val day = when (reminderDate) {
@@ -201,10 +204,7 @@ private fun FeaturedVisitCard(visit: VisitEntity, date: LocalDate, today: LocalD
                     date.minusDays(1).toString() -> "前一天"
                     else -> displayDate(reminderDate)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    DesignIcon("ic-bell.svg", size = 18.dp)
-                    Text("提醒：$day $reminderTime", Modifier.weight(1f), style = styles.bodySmall, color = colors.primary)
-                }
+                Text("提醒：$day $reminderTime", style = styles.bodySmall, color = colors.primary)
             }
         }
     }

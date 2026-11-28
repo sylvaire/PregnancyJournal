@@ -170,7 +170,7 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
                 val canOpen = attachment != null && (attachment.mime.startsWith("image/") || attachment.mime == "application/pdf")
                 val openLabel = if (attachment?.mime == "application/pdf") "查看 PDF" else "查看大图"
                 Inset { Column(Modifier.testTag("document-${job.id}").clip(JournalCardShape)
-                    .clickable(enabled = canOpen, onClickLabel = openLabel) { openDocument(job.id) }) { JournalCard {
+                    .clickable(enabled = canOpen, onClickLabel = openLabel) { openDocument(job.id) }) { JournalCard(animateSize = job.state == "READY") {
                     val status = when {
                         job.state == "READY" && job.phase == "THUMBNAIL" -> "已加密保存 · 正在生成缩略图…"
                         job.state == "READY" -> "已加密保存"
@@ -356,7 +356,7 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
     if (request != null) AlertDialog(onDismissRequest = { confirmation = null },
         title = { Text(if (request.permanent) "彻底删除这份资料？" else if (request.pending) "移除这项导入？" else "将资料移入回收站？") },
         text = { Text(if (request.permanent) "这将删除本应用保存的原件与缩略图，无法恢复。手机相册和文件原件不受影响。" else if (request.pending) "停止这项导入并从列表移除，不影响手机原件。" else if(medication) "保留30天，之后由系统安排清理。可在药品包装照片或全局回收站恢复，手机相册和文件原件不受影响。" else "保留30天，之后由系统安排清理。可在本次产检或全局回收站恢复，手机原件和历史云端备份不受影响。") },
-        confirmButton = { TextButton({ confirmation = null; selected = null; if (request.permanent) model.purgeDocument(request.id) else model.removeDocument(request.id) }, Modifier.testTag("confirm-document-removal")) { Text(if (request.permanent) "彻底删除" else if (request.pending) "确认移除" else "移入回收站") } },
+        confirmButton = { TextButton({ confirmation = null; selected = null; if (request.permanent) model.purgeDocument(request.id) else model.removeDocument(request.id) }, Modifier.testTag("confirm-document-removal"), colors = ButtonDefaults.textButtonColors(contentColor = if (request.permanent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)) { Text(if (request.permanent) "彻底删除" else if (request.pending) "确认移除" else "移入回收站") } },
         dismissButton = { TextButton({ confirmation = null }) { Text("取消") } })
     shareTarget?.let { target ->
         OriginalShareDialog(
@@ -411,8 +411,16 @@ private fun DocumentChoice(label: String, options: List<Pair<String, String>>,mo
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         JournalSecondaryButton(label, enabled = enabled, onClick = { expanded = true })
-        DropdownMenu(expanded, { expanded = false }) {
-            options.forEach { (key, title) -> DropdownMenuItem(text = { Text(title) },
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = JournalCardShape,
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            shadowElevation = 4.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            options.forEach { (key, title) -> JournalMenuItem(text = { Text(title) },
                 trailingIcon = if(title==label) ({Text("✓")}) else null,
                 modifier = Modifier.semantics {selected=title==label},
                 onClick = { expanded = false; select(key) }) }

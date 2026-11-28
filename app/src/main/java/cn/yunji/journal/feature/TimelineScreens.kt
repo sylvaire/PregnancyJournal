@@ -100,6 +100,7 @@ internal fun RecordsHub(title: String?,canCreate: Boolean,timeline: ()->Unit,jou
  * 设计 12-Timeline 主体：3 个筛选 + 按日期分组（右侧孕周）+ 72 dp 记录行/杏色日常备注卡 + 底部主 CTA。
  * 头部（28 sp 标题/副标题）由 [JournalPage] 提供；此处不再放搜索框与说明段。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TimelineScreen(pregnancy: PregnancyEntity?,initialType: String,model: JournalViewModel,add: ()->Unit,open: (TimelineEvent)->Unit) {
     if(pregnancy==null) {Inset {Text("请先创建或恢复孕期档案。")};return}
@@ -119,9 +120,22 @@ internal fun TimelineScreen(pregnancy: PregnancyEntity?,initialType: String,mode
     Column(Modifier.fillMaxSize().testTag("timeline-screen")) {
         LazyColumn(state=list,modifier=Modifier.weight(1f).testTag("timeline-list"),
             contentPadding=PaddingValues(horizontal=24.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            item(key="filters") {Row(Modifier.fillMaxWidth().testTag("timeline-filters"),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                TIMELINE_FILTERS.forEach {(key,label)->JournalTag(selected=type==key,onClick={type=key},label={Text(label)},modifier=Modifier.testTag("timeline-filter-$key"))}
-            }}
+            item(key = "filters") {
+                FlowRow(
+                    Modifier.fillMaxWidth().testTag("timeline-filters"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TIMELINE_FILTERS.forEach { (key, label) ->
+                        JournalTag(
+                            selected = type == key,
+                            onClick = { type = key },
+                            label = { Text(label) },
+                            modifier = Modifier.testTag("timeline-filter-$key"),
+                        )
+                    }
+                }
+            }
             if(state.loading) item {JournalLoading()}
             else if(state.failed) item {Inset { JournalError("时间线暂时无法读取，请返回后重试。原记录未改变。") }}
             else if(state.snapshot==null) item {Text("所属孕期已删除或不可用。")}
@@ -298,15 +312,20 @@ internal fun JournalEntryEditorScreen(form: JournalEntryForm,model: JournalViewM
             if(offsets.size>1) Column {Text("该时刻出现两次，请选择实际时段。");offsets.forEachIndexed {index,offset->JournalTag((offsets.firstOrNull {it.totalSeconds==form.offsetSeconds} ?: offsets.first())==offset,{update(form.copy(offsetSeconds=offset.totalSeconds))},{Text("第${index+1}次（UTC$offset）")})}}
         }
         JournalCard {
-            JournalField(form.symptom,{update(form.copy(symptom=it))}, "症状（选填）",
-                modifier=Modifier.testTag("journal-symptom"), isError=form.symptom.length>1000, enabled=!busy)
-            JournalField(form.mood,{update(form.copy(mood=it))}, "心情（选填）",
-                modifier=Modifier.testTag("journal-mood"), isError=form.mood.length>40, enabled=!busy)
-            JournalField(form.text,{update(form.copy(text=it))}, "日常备注（选填）", singleLine=false, minLines=3,
-                modifier=Modifier.testTag("journal-text"), isError=form.text.length>10_000, enabled=!busy)
-        }
-        if (form.symptom.isBlank() && form.mood.isBlank() && form.text.isBlank()) {
-            RecordRow("症状、心情、备注至少填一项", "这些内容仅供个人整理", "cdc29.svg")
+            Text(
+                "症状、心情、日常备注至少填写一项",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            JournalField(form.symptom,{update(form.copy(symptom=it))}, "症状",
+                modifier=Modifier.testTag("journal-symptom"), isError=form.symptom.length>1000, enabled=!busy,
+                supportingText = if (form.symptom.length>1000) "症状最多 1000 字" else null)
+            JournalField(form.mood,{update(form.copy(mood=it))}, "心情",
+                modifier=Modifier.testTag("journal-mood"), isError=form.mood.length>40, enabled=!busy,
+                supportingText = if (form.mood.length>40) "心情最多 40 字" else null)
+            JournalField(form.text,{update(form.copy(text=it))}, "日常备注", singleLine=false, minLines=3,
+                modifier=Modifier.testTag("journal-text"), isError=form.text.length>10_000, enabled=!busy,
+                supportingText = if (form.text.length>10_000) "日常备注最多 10000 字" else null)
         }
         JournalButton("保存日常记录",enabled=!busy,onClick=model::saveJournalEntry)
         Text("日期可调整，发生时间可以留空；返回会保留草稿。",style=MaterialTheme.typography.bodySmall)

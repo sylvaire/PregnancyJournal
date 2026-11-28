@@ -1,0 +1,9 @@
+
+cn.yunji.journal.UiSnapshotCoverageTest:..
+cn.yunji.journal.UiReviewRemainingPagesTest:.
+
+Time: 14.43
+
+OK (3 tests)
+
+

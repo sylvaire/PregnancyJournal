@@ -1,0 +1,539 @@
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+cn.yunji.journal.UiReviewRegressionTest:
+INSTRUMENTATION_STATUS: test=fullScreenTitleAndActionsRemainReadable
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=fullScreenTitleAndActionsRemainReadable
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=intakeActionsFitWithLargeType
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=intakeActionsFitWithLargeType
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=calendarDatesDescribeDateAndSelection
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=calendarDatesDescribeDateAndSelection
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=trashTabsKeepWordsTogetherWithLargeType
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=trashTabsKeepWordsTogetherWithLargeType
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=profileSwitchHasAFullTouchTarget
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=profileSwitchHasAFullTouchTarget
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=measurementFailureDoesNotPretendDataIsEmpty
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=measurementFailureDoesNotPretendDataIsEmpty
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=medicationActionsFitWithLargeType
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=medicationActionsFitWithLargeType
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=longDetailKeepsLabelAndFullValueReadable
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=longDetailKeepsLabelAndFullValueReadable
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=homeAppointmentLabelsAndMissingDateActionMatchTheirDestinations
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRegressionTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=homeAppointmentLabelsAndMissingDateActionMatchTheirDestinations
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+cn.yunji.journal.UiReviewRemainingPagesTest:
+INSTRUMENTATION_STATUS: test=homeMedicationSummaryHasOneIntegratedPendingEntry
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '补记服药' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.homeMedicationSummaryHasOneIntegratedPendingEntry(UiReviewRemainingPagesTest.kt:68)
+
+INSTRUMENTATION_STATUS: stream=
+Error in homeMedicationSummaryHasOneIntegratedPendingEntry(cn.yunji.journal.UiReviewRemainingPagesTest):
+java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '补记服药' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.homeMedicationSummaryHasOneIntegratedPendingEntry(UiReviewRemainingPagesTest.kt:68)
+
+INSTRUMENTATION_STATUS: test=homeMedicationSummaryHasOneIntegratedPendingEntry
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=documentCategoryAndSortShowTheirCurrentSelection
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=documentCategoryAndSortShowTheirCurrentSelection
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=medicationEditor
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '固定时刻' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.medicationEditor(UiReviewRemainingPagesTest.kt:142)
+
+INSTRUMENTATION_STATUS: stream=
+Error in medicationEditor(cn.yunji.journal.UiReviewRemainingPagesTest):
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '固定时刻' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.medicationEditor(UiReviewRemainingPagesTest.kt:142)
+
+INSTRUMENTATION_STATUS: test=medicationEditor
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=originalSharingKeepsLongNameAndDisclosureReachable
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=originalSharingKeepsLongNameAndDisclosureReachable
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=packagingPhotosAndImportOptions
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=packagingPhotosAndImportOptions
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=welcomeAndDisabledComponents
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '档案加密保存在本机' (ignoreCase: false) as substring is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.welcomeAndDisabledComponents(UiReviewRemainingPagesTest.kt:356)
+
+INSTRUMENTATION_STATUS: stream=
+Error in welcomeAndDisabledComponents(cn.yunji.journal.UiReviewRemainingPagesTest):
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '档案加密保存在本机' (ignoreCase: false) as substring is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.welcomeAndDisabledComponents(UiReviewRemainingPagesTest.kt:356)
+
+INSTRUMENTATION_STATUS: test=welcomeAndDisabledComponents
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=intakeEditor
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '按当前设备时区记录' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.intakeEditor(UiReviewRemainingPagesTest.kt:185)
+
+INSTRUMENTATION_STATUS: stream=
+Error in intakeEditor(cn.yunji.journal.UiReviewRemainingPagesTest):
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '按当前设备时区记录' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.intakeEditor(UiReviewRemainingPagesTest.kt:185)
+
+INSTRUMENTATION_STATUS: test=intakeEditor
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=restoreStates
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=restoreStates
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=18
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=profileGroupsRemainReachable
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=18
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=profileGroupsRemainReachable
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=19
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=measurementTrendAndDefinitionDialog
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=19
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=measurementTrendAndDefinitionDialog
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=20
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=longDrugListShowsActionsNextToChosenDrug
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=20
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=longDrugListShowsActionsNextToChosenDrug
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=21
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=imagePreview
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=21
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=imagePreview
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=22
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=intakeEditorDisplaysStoredZoneWhenDifferentFromDevice
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=22
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=intakeEditorDisplaysStoredZoneWhenDifferentFromDevice
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=23
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=homeMissingDateAndNoPlanStayQuietWhileValidAgeRemainsProminent
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=23
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=homeMissingDateAndNoPlanStayQuietWhileValidAgeRemainsProminent
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=24
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=timelineSeparatesUpcomingAppointmentsFromRecordsAndCancelledBookings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=24
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=timelineSeparatesUpcomingAppointmentsFromRecordsAndCancelledBookings
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=25
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=selectedBackupRemainsVisibleAtKeyEntryAndConfirmation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=25
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=selectedBackupRemainsVisibleAtKeyEntryAndConfirmation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=26
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=recoveryVerificationAndSafetyCopies
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=26
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=recoveryVerificationAndSafetyCopies
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=27
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=medicationListEmptyState
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=27
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=medicationListEmptyState
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=28
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=medicationHistory
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=28
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '录入时区：' (ignoreCase: false) as substring is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.medicationHistory(UiReviewRemainingPagesTest.kt:165)
+
+INSTRUMENTATION_STATUS: stream=
+Error in medicationHistory(cn.yunji.journal.UiReviewRemainingPagesTest):
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '录入时区：' (ignoreCase: false) as substring is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.medicationHistory(UiReviewRemainingPagesTest.kt:165)
+
+INSTRUMENTATION_STATUS: test=medicationHistory
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=29
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=intakeListWithoutPlans
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=29
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '还没有用药方案' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.intakeListWithoutPlans(UiReviewRemainingPagesTest.kt:203)
+
+INSTRUMENTATION_STATUS: stream=
+Error in intakeListWithoutPlans(cn.yunji.journal.UiReviewRemainingPagesTest):
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '还没有用药方案' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.intakeListWithoutPlans(UiReviewRemainingPagesTest.kt:203)
+
+INSTRUMENTATION_STATUS: test=intakeListWithoutPlans
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=30
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=allDocuments
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=30
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=allDocuments
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=31
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=pdfPreview
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.UiReviewRemainingPagesTest
+INSTRUMENTATION_STATUS: current=31
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=31
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=pdfPreview
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 147.468
+There were 6 failures:
+1) homeMedicationSummaryHasOneIntegratedPendingEntry(cn.yunji.journal.UiReviewRemainingPagesTest)
+java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '补记服药' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.homeMedicationSummaryHasOneIntegratedPendingEntry(UiReviewRemainingPagesTest.kt:68)
+2) medicationEditor(cn.yunji.journal.UiReviewRemainingPagesTest)
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '固定时刻' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.medicationEditor(UiReviewRemainingPagesTest.kt:142)
+3) welcomeAndDisabledComponents(cn.yunji.journal.UiReviewRemainingPagesTest)
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '档案加密保存在本机' (ignoreCase: false) as substring is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.welcomeAndDisabledComponents(UiReviewRemainingPagesTest.kt:356)
+4) intakeEditor(cn.yunji.journal.UiReviewRemainingPagesTest)
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '按当前设备时区记录' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.intakeEditor(UiReviewRemainingPagesTest.kt:185)
+5) medicationHistory(cn.yunji.journal.UiReviewRemainingPagesTest)
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '录入时区：' (ignoreCase: false) as substring is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.medicationHistory(UiReviewRemainingPagesTest.kt:165)
+6) intakeListWithoutPlans(cn.yunji.journal.UiReviewRemainingPagesTest)
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '还没有用药方案' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.intakeListWithoutPlans(UiReviewRemainingPagesTest.kt:203)
+
+FAILURES!!!
+Tests run: 31,  Failures: 6
+
+
+INSTRUMENTATION_CODE: -1

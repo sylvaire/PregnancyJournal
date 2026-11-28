@@ -1,0 +1,12 @@
+
+cn.yunji.journal.PreconceptionVisitUiTest:....
+cn.yunji.journal.VisitReminderCardTest:...
+cn.yunji.journal.NavigationExperienceTest:.
+cn.yunji.journal.PreconceptionPagesMatrixTest:
+cn.yunji.journal.PreconceptionPagesMatrixTest:
+
+Time: 34.382
+
+OK (9 tests)
+
+

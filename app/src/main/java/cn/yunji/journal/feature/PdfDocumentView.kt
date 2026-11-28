@@ -1,5 +1,7 @@
 package cn.yunji.journal.feature
 
+import cn.yunji.journal.core.designsystem.JournalMenuItem
+
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
@@ -167,9 +169,9 @@ internal fun PdfDocumentView(id: String, model: JournalViewModel, modifier: Modi
                 if(compact) Box {
                     TextButton({zoomMenu=true},Modifier.testTag("pdf-zoom-menu")) {Text(if(zoom==1) "缩放" else "${zoom*100}%")}
                     DropdownMenu(zoomMenu,{zoomMenu=false}) {
-                        DropdownMenuItem(text={Text("缩小")},enabled=zoom>1,onClick={zoom--;zoomMenu=false})
-                        DropdownMenuItem(text={Text("适合页面")},onClick={zoom=1;zoomMenu=false})
-                        DropdownMenuItem(text={Text("放大")},enabled=zoom<4,onClick={zoom++;zoomMenu=false})
+                        JournalMenuItem(text={Text("缩小")},enabled=zoom>1,onClick={zoom--;zoomMenu=false})
+                        JournalMenuItem(text={Text("适合页面")},onClick={zoom=1;zoomMenu=false})
+                        JournalMenuItem(text={Text("放大")},enabled=zoom<4,onClick={zoom++;zoomMenu=false})
                     }
                 }
             }

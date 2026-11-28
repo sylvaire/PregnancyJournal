@@ -1,0 +1,30 @@
+
+cn.yunji.journal.PreconceptionJourneyUiTest:..
+cn.yunji.journal.NavigationExperienceTest:
+Error in medicationDraftEditsAndHistoryRetainOldDose(cn.yunji.journal.NavigationExperienceTest):
+java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '恢复方案' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at cn.yunji.journal.NavigationExperienceTest.medicationDraftEditsAndHistoryRetainOldDose(NavigationExperienceTest.kt:438)
+
+
+Time: 72.831
+There was 1 failure:
+1) medicationDraftEditsAndHistoryRetainOldDose(cn.yunji.journal.NavigationExperienceTest)
+java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '恢复方案' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at cn.yunji.journal.NavigationExperienceTest.medicationDraftEditsAndHistoryRetainOldDose(NavigationExperienceTest.kt:438)
+
+FAILURES!!!
+Tests run: 3,  Failures: 1
+
+

@@ -1,0 +1,3 @@
+
+cn.yunji.journal.NavigationExperienceTest:
+Timed out after 60 seconds

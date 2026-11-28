@@ -16,16 +16,22 @@ data class MedicationForm(val id: String? = null, val pregnancyId: String = "", 
     val frequency: String = "DAILY_TIMES", val times: String = "", val weekdays: String = "", val startDate: String = LocalDate.now().toString(),
     val endDate: String = "", val instructions: String = "", val source: String = "", val zoneId: String = ZoneId.systemDefault().id,val expectedMedicationRevision: Long? = null)
 
+internal enum class MedicationInput { NAME, DOSE, UNIT, INSTRUCTIONS }
+
+internal class MedicationInputError(val input: MedicationInput, message: String) : IllegalArgumentException(message)
+
 object MedicationRules {
     fun normalize(form: MedicationForm): MedicationForm {
-        require(form.name.trim().isNotEmpty() && form.name.trim().length <= 100) { "请填写药品名称，最多100字" }
+        if (form.name.trim().isEmpty() || form.name.trim().length > 100)
+            throw MedicationInputError(MedicationInput.NAME, "请填写药品名称，最多100字")
         require(form.specification.length <= 120 && form.dosageForm.length <= 40 && form.instructions.length <= 10_000 && form.source.length <= 240) { "填写内容超过长度限制" }
         require(form.frequency in MEDICATION_FREQUENCIES) { "请选择支持的频次" }
         val dose = form.dose.trim(); val unit = form.unit.trim()
-        require(dose.isEmpty() == unit.isEmpty()) { "剂量与单位需要同时填写或同时留空" }
-        require(unit.length <= 20) { "剂量单位最多20字" }
+        if (dose.isEmpty() != unit.isEmpty())
+            throw MedicationInputError(if (dose.isEmpty()) MedicationInput.DOSE else MedicationInput.UNIT, "剂量与单位需要同时填写或同时留空")
+        if (unit.length > 20) throw MedicationInputError(MedicationInput.UNIT, "剂量单位最多20字")
         val normalizedDose = if (dose.isEmpty()) "" else {
-            require(Regex("[0-9]{1,12}(\\.[0-9]{1,6})?").matches(dose) && BigDecimal(dose).signum() > 0) { "剂量需为大于0的数字，最多6位小数" }
+            if (!(Regex("[0-9]{1,12}(\\.[0-9]{1,6})?").matches(dose) && BigDecimal(dose).signum() > 0)) throw MedicationInputError(MedicationInput.DOSE, "剂量需为大于0的数字，最多6位小数")
             BigDecimal(dose).stripTrailingZeros().toPlainString()
         }
         val start = runCatching { LocalDate.parse(form.startDate) }.getOrElse { throw IllegalArgumentException("请选择有效的开始日期") }
@@ -38,7 +44,8 @@ object MedicationRules {
         require(form.frequency != "ONCE" || times.size == 1) { "临时一次仅填写一个时刻" }
         val weekdays = if (form.frequency == "WEEKLY_TIMES") form.weekdays.split(',').filter { it.isNotBlank() } else emptyList()
         require(form.frequency != "WEEKLY_TIMES" || (weekdays.isNotEmpty() && weekdays.all { Regex("[1-7]").matches(it) } && weekdays.distinct().size == weekdays.size)) { "请至少选择一个星期" }
-        require(form.frequency != "TEXT_ONLY" || form.instructions.isNotBlank()) { "请填写医嘱原文" }
+        if (form.frequency == "TEXT_ONLY" && form.instructions.isBlank())
+            throw MedicationInputError(MedicationInput.INSTRUCTIONS, "请填写医嘱原文")
         return form.copy(name = form.name.trim(), specification = form.specification.trim(), dosageForm = form.dosageForm.trim(), dose = normalizedDose, unit = unit,
             times = times.sorted().joinToString(","), weekdays = weekdays.sorted().joinToString(","), endDate = end?.toString().orEmpty())
     }

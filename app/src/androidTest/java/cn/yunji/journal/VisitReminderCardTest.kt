@@ -39,7 +39,7 @@ class VisitReminderCardTest {
                 VisitReminderCard(date, "09:30", busy, { edits++ }, { clears++ })
             }
         } } }
-        for(text in listOf("已设置", "提醒日期", displayDate(date), "提醒时间", "09:30", "修改提醒", "关闭提醒")) {
+        for(text in listOf("提醒 · ${displayDate(date)} 09:30")) {
             ui.onNodeWithText(text).performScrollTo().assertIsDisplayed()
             ui.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read ->
                 val layouts = mutableListOf<TextLayoutResult>()
@@ -56,11 +56,31 @@ class VisitReminderCardTest {
         }
         capture("configured")
         ui.runOnIdle { busy = true }
-        ui.onNodeWithTag("visit-reminder-set").assertIsNotEnabled()
-        ui.onNodeWithTag("clear-visit-reminder").assertIsNotEnabled()
+        ui.onNodeWithTag("visit-reminder-actions").assertIsNotEnabled()
+        ui.onNodeWithTag("clear-visit-reminder").assertDoesNotExist()
         ui.runOnIdle { busy = false }
-        ui.onNodeWithTag("visit-reminder-set").performScrollTo().performClick()
-        ui.onNodeWithTag("clear-visit-reminder").performScrollTo().performClick()
+        ui.onNodeWithTag("visit-reminder-actions").performScrollTo().performClick()
+        for (label in listOf("修改提醒", "关闭提醒")) {
+            ui.onNodeWithText(label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read ->
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    read(layouts)
+                    val layout = layouts.single()
+                    val textCenter = (layout.getLineLeft(0) + layout.getLineRight(0)) / 2
+                    assertEquals(layout.size.width / 2f, textCenter, 1f)
+                }
+        }
+        val editItem = ui.onNodeWithTag("visit-reminder-set").assertTextContains("修改提醒")
+        editItem.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(220)
+        ui.waitForIdle()
+        val pressed = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+        val file = File(ui.activity.getExternalFilesDir(null), "verification/visit-reminder/menu-pressed.png")
+        file.outputStream().use { pressed.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        pressed.recycle()
+        editItem.performTouchInput { up() }
+        ui.onNodeWithTag("visit-reminder-actions").performClick()
+        ui.onNodeWithTag("clear-visit-reminder").performClick()
         ui.runOnIdle { assertEquals(1, edits); assertEquals(1, clears) }
     }
 
@@ -71,7 +91,7 @@ class VisitReminderCardTest {
                 VisitReminderCard(null, null, false, { edits++ }, {})
             }
         } } }
-        ui.onNodeWithText("未设置").assertExists()
+        ui.onNodeWithText("提醒未设置").assertExists()
         ui.onNodeWithTag("clear-visit-reminder").assertDoesNotExist()
         ui.onNodeWithText("提醒时间按本机当前时区", substring = true).assertDoesNotExist()
         capture("empty")
@@ -112,14 +132,15 @@ class VisitReminderCardTest {
             assertEquals(scheduled.minusDays(1).toString(), visit.reminderDate)
             assertEquals("09:00", visit.reminderTime)
         }
-        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("clear-visit-reminder"))
+        ui.onNodeWithTag("visit-detail-list").performScrollToNode(hasTestTag("visit-reminder-actions"))
+        ui.onNodeWithTag("visit-reminder-actions").performClick()
         ui.onNodeWithTag("clear-visit-reminder").performClick()
         ui.runOnIdle { assertNull(visit.reminderDate); assertNull(visit.reminderTime) }
-        ui.onNodeWithTag("visit-reminder-set").assertTextContains("设置提醒")
+        ui.onNodeWithTag("visit-reminder-set").assertTextContains("提醒未设置")
     }
 
     private fun capture(name: String) {
-        ui.onNodeWithText("提醒").performScrollTo()
+        ui.onNodeWithTag("visit-reminder-value", useUnmergedTree = true).performScrollTo()
         ui.waitForIdle()
         val file = File(ui.activity.getExternalFilesDir(null), "verification/visit-reminder/$name.png")
         file.parentFile!!.mkdirs()

@@ -1,17 +1,19 @@
 package cn.yunji.journal.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
@@ -106,7 +108,7 @@ import coil.decode.SvgDecoder
  * 瞬切会让「点了没反应 / 一下子变黑」的错觉，160 ms 与页面转场的 160 ms fade 同拍。
  */
 @Composable fun JournalTag(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit,
-    modifier: Modifier = Modifier, enabled: Boolean = true) {
+    modifier: Modifier = Modifier, enabled: Boolean = true, multiSelect: Boolean = false) {
     val shape = RoundedCornerShape(12.dp)
     val contentAlpha = if (enabled) 1f else 0.38f
     val fill by animateColorAsState(
@@ -119,18 +121,22 @@ import coil.decode.SvgDecoder
         else if (selected) MaterialTheme.colorScheme.onPrimary
         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
         animationSpec = tween(durationMillis = 160), label = "tagContent")
-    // 描边宽度也做过渡：选中时描边淡出，避免边框突然消失造成的尺寸抖动感。
-    val borderWidth by animateDpAsState(
-        targetValue = if (selected) 0.dp else 1.dp,
-        animationSpec = tween(durationMillis = 160), label = "tagBorder")
+    val borderColor by animateColorAsState(
+        targetValue = MaterialTheme.colorScheme.outline.copy(alpha = if (selected) 0f else contentAlpha),
+        animationSpec = tween(durationMillis = 160), label = "tagBorder",
+    )
     Surface(
         modifier = modifier.heightIn(min = 48.dp).defaultMinSize(minWidth = 64.dp)
             .clip(shape)
-            .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick),
+            .then(if (multiSelect) {
+                Modifier.toggleable(value = selected, enabled = enabled, role = Role.Checkbox) { onClick() }
+            } else {
+                Modifier.selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
+            }),
         shape = shape,
         color = fill,
         contentColor = content,
-        border = if (borderWidth > 0.dp) BorderStroke(borderWidth, MaterialTheme.colorScheme.outline.copy(alpha = contentAlpha)) else null,
+        border = BorderStroke(1.dp, borderColor),
     ) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge) { label() }
@@ -140,11 +146,12 @@ import coil.decode.SvgDecoder
 
 internal val JournalCardShape = RoundedCornerShape(20.dp)
 
-@Composable fun JournalCard(soft: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+@Composable fun JournalCard(soft: Boolean = false, animateSize: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = JournalCardShape, color = if (soft) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
         Column(
-            // 卡片内容变化（如展开"操作"、显示进度）时平滑过渡，避免高度瞬间跳变。
-            Modifier.fillMaxWidth().animateContentSize(tween(durationMillis = 180))
+            // 仅对用户主动展开或收起的内容保留尺寸过渡。
+            Modifier.fillMaxWidth()
+                .then(if (animateSize) Modifier.animateContentSize(tween(durationMillis = 180)) else Modifier)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
@@ -153,7 +160,7 @@ internal val JournalCardShape = RoundedCornerShape(20.dp)
 @Composable fun RecordRow(title: String, subtitle: String, icon: String, onClick: (() -> Unit)? = null) =
     RecordRow(title, subtitle, icon, onClick, Modifier)
 
-@Composable fun RecordRow(title: String, subtitle: String, icon: String, onClick: (() -> Unit)?, modifier: Modifier) {
+@Composable fun RecordRow(title: String, subtitle: String, icon: String, onClick: (() -> Unit)?, modifier: Modifier, expanded: Boolean? = null) {
     val content: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -163,10 +170,18 @@ internal val JournalCardShape = RoundedCornerShape(20.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge,
                     maxLines = if (onClick == null) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (onClick == null) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle.isNotBlank()) {
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (onClick == null) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                }
             }
-            if (onClick != null) DesignIcon("cfd63.svg", size = 20.dp)
+            if (onClick != null) {
+                Box(Modifier.rotate(when (expanded) {
+                    true -> -90f
+                    false -> 90f
+                    null -> 0f
+                })) { DesignIcon("cfd63.svg", size = 20.dp) }
+            }
         }
     }
     if (onClick != null) {
@@ -174,12 +189,15 @@ internal val JournalCardShape = RoundedCornerShape(20.dp)
         // 否则 TalkBack 只念出标题、不说明点击后会进入何处。
         // 同时加统一按压反馈（缩到 0.97 回弹）：水波纹在白卡/软绿卡上几乎不可见，点下去像没反应。
         val interaction = remember { MutableInteractionSource() }
+        val focused by interaction.collectIsFocusedAsState()
         Surface(
             modifier = modifier
                 .journalPressable(interaction)
                 .clickable(interactionSource = interaction, indication = null,
                     onClickLabel = title, role = Role.Button, onClick = onClick),
-            shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, content = content,
+            shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
+            border = if (focused) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+            content = content,
         )
     } else {
         Surface(modifier = modifier, shape = RoundedCornerShape(20.dp),
@@ -189,7 +207,7 @@ internal val JournalCardShape = RoundedCornerShape(20.dp)
 
 @Composable fun PageHeader(title: String, subtitle: String, onSubtitleClick: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         if (subtitle.isNotEmpty() || onSubtitleClick != null) Text(subtitle, modifier = if(onSubtitleClick!=null)Modifier.heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClickLabel = "切换孕期", onClick=onSubtitleClick)
             .wrapContentHeight(Alignment.CenterVertically) else Modifier,
@@ -218,7 +236,7 @@ internal val JournalCardShape = RoundedCornerShape(20.dp)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

@@ -1,0 +1,115 @@
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.VisitReminderCardTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=
+cn.yunji.journal.VisitReminderCardTest:
+INSTRUMENTATION_STATUS: test=emptyCardHasOneSetupActionAndNoExtraExplanation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.VisitReminderCardTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '提醒' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performScrollTo(Actions.kt:81)
+	at cn.yunji.journal.VisitReminderCardTest.capture(VisitReminderCardTest.kt:122)
+	at cn.yunji.journal.VisitReminderCardTest.emptyCardHasOneSetupActionAndNoExtraExplanation(VisitReminderCardTest.kt:77)
+
+INSTRUMENTATION_STATUS: stream=
+Error in emptyCardHasOneSetupActionAndNoExtraExplanation(cn.yunji.journal.VisitReminderCardTest):
+java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '提醒' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performScrollTo(Actions.kt:81)
+	at cn.yunji.journal.VisitReminderCardTest.capture(VisitReminderCardTest.kt:122)
+	at cn.yunji.journal.VisitReminderCardTest.emptyCardHasOneSetupActionAndNoExtraExplanation(VisitReminderCardTest.kt:77)
+
+INSTRUMENTATION_STATUS: test=emptyCardHasOneSetupActionAndNoExtraExplanation
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.VisitReminderCardTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=configuredDateAndTimeStayCompleteAndActionsRespectBusyState
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.VisitReminderCardTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '提醒' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performScrollTo(Actions.kt:81)
+	at cn.yunji.journal.VisitReminderCardTest.capture(VisitReminderCardTest.kt:122)
+	at cn.yunji.journal.VisitReminderCardTest.configuredDateAndTimeStayCompleteAndActionsRespectBusyState(VisitReminderCardTest.kt:57)
+
+INSTRUMENTATION_STATUS: stream=
+Error in configuredDateAndTimeStayCompleteAndActionsRespectBusyState(cn.yunji.journal.VisitReminderCardTest):
+java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '提醒' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performScrollTo(Actions.kt:81)
+	at cn.yunji.journal.VisitReminderCardTest.capture(VisitReminderCardTest.kt:122)
+	at cn.yunji.journal.VisitReminderCardTest.configuredDateAndTimeStayCompleteAndActionsRespectBusyState(VisitReminderCardTest.kt:57)
+
+INSTRUMENTATION_STATUS: test=configuredDateAndTimeStayCompleteAndActionsRespectBusyState
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.VisitReminderCardTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=detailDialogKeepsPolicyDefaultTimeAndClearBehavior
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.VisitReminderCardTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=detailDialogKeepsPolicyDefaultTimeAndClearBehavior
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 5.976
+There were 2 failures:
+1) emptyCardHasOneSetupActionAndNoExtraExplanation(cn.yunji.journal.VisitReminderCardTest)
+java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '提醒' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performScrollTo(Actions.kt:81)
+	at cn.yunji.journal.VisitReminderCardTest.capture(VisitReminderCardTest.kt:122)
+	at cn.yunji.journal.VisitReminderCardTest.emptyCardHasOneSetupActionAndNoExtraExplanation(VisitReminderCardTest.kt:77)
+2) configuredDateAndTimeStayCompleteAndActionsRespectBusyState(cn.yunji.journal.VisitReminderCardTest)
+java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains '提醒' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performScrollTo(Actions.kt:81)
+	at cn.yunji.journal.VisitReminderCardTest.capture(VisitReminderCardTest.kt:122)
+	at cn.yunji.journal.VisitReminderCardTest.configuredDateAndTimeStayCompleteAndActionsRespectBusyState(VisitReminderCardTest.kt:57)
+
+FAILURES!!!
+Tests run: 3,  Failures: 2
+
+
+INSTRUMENTATION_CODE: -1

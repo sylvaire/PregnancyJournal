@@ -15,12 +15,10 @@ android {
         applicationId = "cn.yunji.journal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "0.29.0"
+        versionCode = 32
+        versionName = "0.29.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Only the explicit verification build disables FLAG_SECURE to capture real-device screenshots;
-        // release/performance and normal debug builds keep the secure flag.
-        buildConfigField("boolean", "VISUAL_VERIFICATION", providers.gradleProperty("visualVerification").orElse("false").get())
+        buildConfigField("boolean", "VISUAL_VERIFICATION", "false")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -52,6 +50,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Explicit opt-in for screenshots on devices running a debug verification APK.
+            val visualVerification = providers.gradleProperty("visualVerification").orNull == "true"
+            buildConfigField("boolean", "VISUAL_VERIFICATION", visualVerification.toString())
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

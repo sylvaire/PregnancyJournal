@@ -1,0 +1,41 @@
+
+cn.yunji.journal.NavigationExperienceTest:.
+cn.yunji.journal.PreconceptionProfileUiTest:
+Error in editingCancelAndSavePreserveExistingRecord(cn.yunji.journal.PreconceptionProfileUiTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PreconceptionProfileUiTest.waitTag(PreconceptionProfileUiTest.kt:58)
+	at cn.yunji.journal.PreconceptionProfileUiTest.settings(PreconceptionProfileUiTest.kt:70)
+	at cn.yunji.journal.PreconceptionProfileUiTest.editingCancelAndSavePreserveExistingRecord(PreconceptionProfileUiTest.kt:100)
+
+Error in pauseResumeEndAndRestartKeepHistoryAndRecords(cn.yunji.journal.PreconceptionProfileUiTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PreconceptionProfileUiTest.waitTag(PreconceptionProfileUiTest.kt:58)
+	at cn.yunji.journal.PreconceptionProfileUiTest.settings(PreconceptionProfileUiTest.kt:70)
+	at cn.yunji.journal.PreconceptionProfileUiTest.pauseResumeEndAndRestartKeepHistoryAndRecords(PreconceptionProfileUiTest.kt:113)
+
+
+Time: 45.865
+There were 2 failures:
+1) editingCancelAndSavePreserveExistingRecord(cn.yunji.journal.PreconceptionProfileUiTest)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PreconceptionProfileUiTest.waitTag(PreconceptionProfileUiTest.kt:58)
+	at cn.yunji.journal.PreconceptionProfileUiTest.settings(PreconceptionProfileUiTest.kt:70)
+	at cn.yunji.journal.PreconceptionProfileUiTest.editingCancelAndSavePreserveExistingRecord(PreconceptionProfileUiTest.kt:100)
+2) pauseResumeEndAndRestartKeepHistoryAndRecords(cn.yunji.journal.PreconceptionProfileUiTest)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+	at cn.yunji.journal.PreconceptionProfileUiTest.waitTag(PreconceptionProfileUiTest.kt:58)
+	at cn.yunji.journal.PreconceptionProfileUiTest.settings(PreconceptionProfileUiTest.kt:70)
+	at cn.yunji.journal.PreconceptionProfileUiTest.pauseResumeEndAndRestartKeepHistoryAndRecords(PreconceptionProfileUiTest.kt:113)
+
+FAILURES!!!
+Tests run: 3,  Failures: 2
+
+

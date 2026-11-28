@@ -1,0 +1,17 @@
+
+cn.yunji.journal.MainRestorePickerTest:
+cn.yunji.journal.MainRestorePickerTest:
+cn.yunji.journal.MainRestoreCommitTest:
+cn.yunji.journal.MainRestoreCommitTest:
+cn.yunji.journal.CloudConnectionUiTest:....
+cn.yunji.journal.ReminderPermissionMatrixTest:
+cn.yunji.journal.ReminderPermissionMatrixTest:
+cn.yunji.journal.ReminderPermissionDialogTest:
+cn.yunji.journal.ReminderPermissionDialogTest:
+cn.yunji.journal.ReminderNotificationTest:..
+
+Time: 25.123
+
+OK (16 tests)
+
+

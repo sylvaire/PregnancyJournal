@@ -1,0 +1,5 @@
+cn.yunji.journal.UiSnapshotTest:...........
+
+Time: 52.375
+
+OK (11 tests)

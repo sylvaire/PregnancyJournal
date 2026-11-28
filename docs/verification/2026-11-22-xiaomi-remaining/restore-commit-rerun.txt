@@ -1,0 +1,68 @@
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.MainRestoreCommitTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+cn.yunji.journal.MainRestoreCommitTest:
+INSTRUMENTATION_STATUS: test=actualMainCommitsReopensAndRestoresAgain
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cn.yunji.journal.MainRestoreCommitTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Restore UI step missing: recovery key page
+	at cn.yunji.journal.MainRestoreCommitTest.waitFor(MainRestoreCommitTest.kt:37)
+	at cn.yunji.journal.MainRestoreCommitTest.access$waitFor(MainRestoreCommitTest.kt:25)
+	at cn.yunji.journal.MainRestoreCommitTest$actualMainCommitsReopensAndRestoresAgain$1.invokeSuspend(MainRestoreCommitTest.kt:102)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+	at cn.yunji.journal.MainRestoreCommitTest.actualMainCommitsReopensAndRestoresAgain(MainRestoreCommitTest.kt:53)
+
+INSTRUMENTATION_STATUS: stream=
+Error in actualMainCommitsReopensAndRestoresAgain(cn.yunji.journal.MainRestoreCommitTest):
+java.lang.AssertionError: Restore UI step missing: recovery key page
+	at cn.yunji.journal.MainRestoreCommitTest.waitFor(MainRestoreCommitTest.kt:37)
+	at cn.yunji.journal.MainRestoreCommitTest.access$waitFor(MainRestoreCommitTest.kt:25)
+	at cn.yunji.journal.MainRestoreCommitTest$actualMainCommitsReopensAndRestoresAgain$1.invokeSuspend(MainRestoreCommitTest.kt:102)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+	at cn.yunji.journal.MainRestoreCommitTest.actualMainCommitsReopensAndRestoresAgain(MainRestoreCommitTest.kt:53)
+
+INSTRUMENTATION_STATUS: test=actualMainCommitsReopensAndRestoresAgain
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 71.429
+There was 1 failure:
+1) actualMainCommitsReopensAndRestoresAgain(cn.yunji.journal.MainRestoreCommitTest)
+java.lang.AssertionError: Restore UI step missing: recovery key page
+	at cn.yunji.journal.MainRestoreCommitTest.waitFor(MainRestoreCommitTest.kt:37)
+	at cn.yunji.journal.MainRestoreCommitTest.access$waitFor(MainRestoreCommitTest.kt:25)
+	at cn.yunji.journal.MainRestoreCommitTest$actualMainCommitsReopensAndRestoresAgain$1.invokeSuspend(MainRestoreCommitTest.kt:102)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+	at cn.yunji.journal.MainRestoreCommitTest.actualMainCommitsReopensAndRestoresAgain(MainRestoreCommitTest.kt:53)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1

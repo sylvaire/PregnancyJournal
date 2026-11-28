@@ -1,0 +1,12 @@
+
+cn.yunji.journal.PreconceptionHomeUiTest:......
+cn.yunji.journal.PreconceptionCalendarUiTest:.....
+cn.yunji.journal.NavigationExperienceTest:..
+cn.yunji.journal.UiStateMatrixTest:.
+cn.yunji.journal.UiSnapshotCoverageTest:..
+
+Time: 78.691
+
+OK (16 tests)
+
+

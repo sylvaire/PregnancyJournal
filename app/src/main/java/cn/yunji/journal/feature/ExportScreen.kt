@@ -43,8 +43,8 @@ internal fun ExportContent(state: ExportUiState, updateRange: (String, String) -
         JournalField(state.to, { updateRange(state.from, it) }, "结束日期（选填）",
             placeholder = "不限", enabled = !state.busy, modifier = Modifier.testTag("export-to"))
         if (!state.rangeValid) JournalError("日期范围无效，请检查起止日期。")
-        JournalSectionTitle("导出范围")
-        RecordRow("已选择 ${state.sections.size} 类资料", if (state.sections.isEmpty()) "请选择要导出的记录" else state.sections.take(3).joinToString("、", transform = ::sectionLabel),
+
+        RecordRow("选择导出内容", "已选择 ${state.sections.size} 类资料",
             "ic-filter.svg", { scopeExpanded = !scopeExpanded }, Modifier.testTag("export-scope-toggle"))
         if (scopeExpanded) JournalCard {
             cn.yunji.journal.core.export.ExportScope.ALL_SECTIONS.forEach { section ->

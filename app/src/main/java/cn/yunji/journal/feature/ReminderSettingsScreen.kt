@@ -174,7 +174,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
                             JournalTextAction("更多操作", Modifier.testTag("custom-reminder-more-${row.id}"),
                                 onClick = { showingActions = true })
                             DropdownMenu(showingActions, { showingActions = false }) {
-                                DropdownMenuItem(text = { Text(if (row.enabled) "暂停" else "恢复") },
+                                JournalMenuItem(text = { Text(if (row.enabled) "暂停" else "恢复") },
                                     modifier = Modifier.testTag("custom-reminder-toggle-${row.id}"), onClick = {
                                         showingActions = false
                                         scope.launch { model.setCustomReminderEnabled(row.id, !row.enabled) }
@@ -182,7 +182,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
                                 if (row.enabled) {
                                     val skippedToday = row.skipDate == today.toString()
                                     val action = if (skippedToday) "unskip" else "skip"
-                                    DropdownMenuItem(text = { Text(if (skippedToday) "取消跳过" else "跳过今天") },
+                                    JournalMenuItem(text = { Text(if (skippedToday) "取消跳过" else "跳过今天") },
                                         modifier = Modifier.testTag("custom-reminder-$action-${row.id}"), onClick = {
                                             showingActions = false
                                             scope.launch {
@@ -191,7 +191,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
                                             }
                                         })
                                 }
-                                DropdownMenuItem(text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                                JournalMenuItem(text = { Text("删除", color = MaterialTheme.colorScheme.error) },
                                     modifier = Modifier.testTag("custom-reminder-delete-${row.id}"), onClick = {
                                         showingActions = false
                                         deletingReminder = row

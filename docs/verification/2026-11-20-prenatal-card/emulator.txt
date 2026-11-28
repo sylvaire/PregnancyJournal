@@ -1,0 +1,6 @@
+cn.yunji.journal.UiSnapshotTest:.
+cn.yunji.journal.UiStateMatrixTest:.........
+
+Time: 51.956
+
+OK (10 tests)

@@ -20,6 +20,7 @@ import java.util.UUID
  * 转入孕期确认页：新建或关联目标孕期，末次月经只能从本档案已记录的实际开始中选择。
  * 页面明确说明备孕历史保留、提醒停止、用药方案不默认沿用。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PreconceptionConvertScreen(profile: PreconceptionProfileEntity,pregnancies: List<PregnancyEntity>,
     periods: List<MenstrualPeriodEntity>,busy: Boolean,confirm: (Long,String?,String?,String)->Unit,cancel: ()->Unit) {
@@ -29,33 +30,40 @@ internal fun PreconceptionConvertScreen(profile: PreconceptionProfileEntity,preg
     var title by rememberSaveable(profile.id) {mutableStateOf(profile.title+"的孕期")}
     val revision=rememberSaveable(profile.id) {profile.revision}
     val starts=periods.filter {it.deletedAt==null}.map {it.startDate}.distinct().sortedDescending()
+    val availablePregnancies = pregnancies.filter { it.deletedAt == null }
     val valid=when(mode) {
-        "LINK"->target!=null
+        "LINK"->availablePregnancies.any { it.id == target }
         else->title.trim().isNotEmpty() && title.trim().length<=100
     }
     LazyColumn(Modifier.testTag("pre-convert-list"),contentPadding=PaddingValues(bottom=24.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item("mode") {Inset {Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             JournalSectionTitle("目标孕期")
-            JournalTag(mode=="CREATE",{mode="CREATE"},label={Text("新建孕期档案")},enabled=!busy,modifier=Modifier.testTag("convert-mode-create"))
-            JournalTag(mode=="LINK",{mode="LINK"},label={Text("关联已有孕期")},enabled=!busy && pregnancies.any {it.deletedAt==null},
-                modifier=Modifier.testTag("convert-mode-link"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                JournalTag(mode=="CREATE",{mode="CREATE"},label={Text("新建孕期档案")},enabled=!busy,modifier=Modifier.testTag("convert-mode-create"))
+                JournalTag(mode=="LINK",{mode="LINK"},label={Text("关联已有孕期")},enabled=!busy && availablePregnancies.isNotEmpty(),
+                    modifier=Modifier.testTag("convert-mode-link"))
+            }
+            if (availablePregnancies.isEmpty()) Text("暂无可关联的孕期档案，可新建档案后继续。",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }}}
         if(mode=="CREATE")item("title") {Inset {JournalField(title,{title=it.take(100)},"孕期档案名称",
             Modifier.testTag("convert-title"),enabled=!busy,isError=title.trim().isEmpty())}}
         else item("target") {Inset {Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             if(pregnancies.none {it.deletedAt==null})Text("没有可关联的孕期档案，请改为新建。",style=MaterialTheme.typography.bodySmall)
-            pregnancies.filter {it.deletedAt==null}.forEach {pregnancy->
+            availablePregnancies.forEach {pregnancy->
                 JournalTag(target==pregnancy.id,{target=pregnancy.id},label={Text(pregnancy.title)},enabled=!busy,
                     modifier=Modifier.testTag("convert-target-${pregnancy.id}"))
             }
         }}}
         item("lmp") {Inset {Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             JournalSectionTitle("末次月经")
-            JournalTag(lmp.isEmpty(),{lmp=""},label={Text("不填写")},enabled=!busy,modifier=Modifier.testTag("convert-lmp-none"))
-            starts.forEach {start->
-                JournalTag(lmp==start,{lmp=start},label={Text(displayDate(start))},enabled=!busy,
-                    modifier=Modifier.testTag("convert-lmp-$start"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                JournalTag(lmp.isEmpty(),{lmp=""},label={Text("不填写")},enabled=!busy,modifier=Modifier.testTag("convert-lmp-none"))
+                starts.forEach {start->
+                    JournalTag(lmp==start,{lmp=start},label={Text(displayDate(start))},enabled=!busy,
+                        modifier=Modifier.testTag("convert-lmp-$start"))
+                }
             }
         }}}
         item("impact") {Inset {JournalCard {

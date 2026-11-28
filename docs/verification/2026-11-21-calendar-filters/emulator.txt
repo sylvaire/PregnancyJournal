@@ -1,0 +1,11 @@
+
+cn.yunji.journal.NavigationExperienceTest:.
+cn.yunji.journal.UiStateMatrixTest:.........
+cn.yunji.journal.PreconceptionPagesMatrixTest:
+cn.yunji.journal.PreconceptionPagesMatrixTest:
+
+Time: 61.829
+
+OK (11 tests)
+
+

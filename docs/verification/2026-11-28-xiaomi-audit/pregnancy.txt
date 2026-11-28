@@ -1,0 +1,29 @@
+
+cn.yunji.journal.NavigationExperienceTest:.
+Error in documentCoverAndRelinkKeepOwnershipVisible(cn.yunji.journal.NavigationExperienceTest):
+java.lang.AssertionError: No node found that matches TestTag = 'document-more-0588bf61-3baf-4dc2-892e-24061c05e441' in scrollable container
+Semantics of the node:
+Node #807 at (l=0.0, t=389.0, r=1440.0, b=1825.0)px, Tag: 'document-list'
+CollectionInfo = 'CollectionInfo(rowCount=5, columnCount=1)'
+IsTraversalGroup = 'true'
+Shape = 'androidx.compose.foundation.VerticalScrollableClipShape@d29640c'
+VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+Has 10 children, 2 siblings
+Selector used: ((ScrollBy is defined)[0])
+
+	at androidx.compose.ui.test.ActionsKt.performScrollToNode(Actions.kt:257)
+	at cn.yunji.journal.NavigationExperienceTest.documentCoverAndRelinkKeepOwnershipVisible(NavigationExperienceTest.kt:929)
+..
+Error in predictiveBackCancellationKeepsPageAndCommitReturnsOnce(cn.yunji.journal.NavigationExperienceTest):
+java.lang.IllegalStateException: No compose hierarchies found in the app. Possible reasons include: (1) the Activity that calls setContent did not launch; (2) setContent was not called; (3) setContent was called before the ComposeTestRule ran. If setContent is called by the Activity, make sure the Activity is launched after the ComposeTestRule runs
+	at androidx.compose.ui.test.TestOwnerKt.getAllSemanticsNodes(TestOwner.kt:106)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNodes$ui_test(SemanticsNodeInteraction.kt:64)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:157)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.scrollToMatchingDescendantOrReturnScrollable(Actions.kt:282)
+	at androidx.compose.ui.test.ActionsKt.performScrollToNode(Actions.kt:236)
+	at cn.yunji.journal.NavigationExperienceTest.predictiveBackCancellationKeepsPageAndCommitReturnsOnce(NavigationExperienceTest.kt:1179)
+INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0

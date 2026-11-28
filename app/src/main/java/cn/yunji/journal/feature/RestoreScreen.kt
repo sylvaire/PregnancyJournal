@@ -36,10 +36,10 @@ val LocalRestoreLaunch=androidx.compose.runtime.staticCompositionLocalOf<(() -> 
         verticalArrangement=Arrangement.spacedBy(16.dp)) {
         when(state.stage) {
             "SELECT"->{
-                JournalButton("选择加密备份",Modifier.testTag("restore-choose"),enabled=!hostBusy,onClick=chooseFile)
-                JournalButton("从云端备份恢复",Modifier.testTag("restore-cloud"),enabled=!hostBusy,secondary=true,onClick=startCloud)
                 Text("恢复会替换当前记录，并先保留一份本机安全副本。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                JournalButton("选择加密备份",Modifier.testTag("restore-choose"),enabled=!hostBusy,onClick=chooseFile)
+                JournalButton("从云端备份恢复",Modifier.testTag("restore-cloud"),enabled=!hostBusy,secondary=true,onClick=startCloud)
             }
             "KEY"->{
                 JournalCard {

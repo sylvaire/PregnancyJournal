@@ -308,7 +308,12 @@ class UiSnapshotCoverageTest : PageMatrixBaseTest() {
         assertNoTruncation(hasText("修改预约") or hasText("取消这次预约") or hasText("删除产检记录"), "产检操作菜单")
         settle()
         saveBitmap(requireNotNull(instrumentation.uiAutomation.takeScreenshot()), "visit-detail-menu")
-        ui.onNodeWithTag("visit-cancel").assertIsDisplayed().performClick()
+        val cancelItem = ui.onNodeWithTag("visit-cancel").assertIsDisplayed()
+        cancelItem.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(220)
+        ui.waitForIdle()
+        saveBitmap(requireNotNull(instrumentation.uiAutomation.takeScreenshot()), "visit-detail-menu-pressed")
+        cancelItem.performTouchInput { up() }
         ui.onNodeWithText("预约资料会保留，之后仍可恢复。").assertIsDisplayed()
         ui.onNodeWithText("暂不取消").performClick()
         ui.onNodeWithTag("visit-more-actions").assertExists()

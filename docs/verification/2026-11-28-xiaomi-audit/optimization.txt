@@ -1,0 +1,52 @@
+
+cn.yunji.journal.UiReviewRemainingPagesTest:..........
+Error in longDrugListShowsActionsNextToChosenDrug(cn.yunji.journal.UiReviewRemainingPagesTest):
+java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Semantics of the node:
+Node #1670 at (l=84.0, t=627.0, r=1356.0, b=879.0)px, Tag: 'drug-73d6b974-4d9d-444b-992f-c95d3c6ab70a'
+Focused = 'false'
+IsContainer = 'true'
+Role = 'Button'
+Selected = 'false'
+Shape = 'RoundedCornerShape(topStart = CornerSize(size = 20.0.dp), topEnd = CornerSize(size = 20.0.dp), bottomEnd = CornerSize(size = 20.0.dp), bottomStart = CornerSize(size = 20.0.dp))'
+Text = '[合成药品1]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 9 siblings
+Selector used: (TestTag = 'drug-73d6b974-4d9d-444b-992f-c95d3c6ab70a')
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertIsSelected(Assertions.kt:88)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.longDrugListShowsActionsNextToChosenDrug(UiReviewRemainingPagesTest.kt:401)
+...........
+cn.yunji.journal.UiSnapshotCoverageTest:....................
+cn.yunji.journal.CloudConnectionUiTest:....
+cn.yunji.journal.ExportUiTest:....
+
+Time: 217.51
+There was 1 failure:
+1) longDrugListShowsActionsNextToChosenDrug(cn.yunji.journal.UiReviewRemainingPagesTest)
+java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Semantics of the node:
+Node #1670 at (l=84.0, t=627.0, r=1356.0, b=879.0)px, Tag: 'drug-73d6b974-4d9d-444b-992f-c95d3c6ab70a'
+Focused = 'false'
+IsContainer = 'true'
+Role = 'Button'
+Selected = 'false'
+Shape = 'RoundedCornerShape(topStart = CornerSize(size = 20.0.dp), topEnd = CornerSize(size = 20.0.dp), bottomEnd = CornerSize(size = 20.0.dp), bottomStart = CornerSize(size = 20.0.dp))'
+Text = '[合成药品1]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 9 siblings
+Selector used: (TestTag = 'drug-73d6b974-4d9d-444b-992f-c95d3c6ab70a')
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertIsSelected(Assertions.kt:88)
+	at cn.yunji.journal.UiReviewRemainingPagesTest.longDrugListShowsActionsNextToChosenDrug(UiReviewRemainingPagesTest.kt:401)
+
+FAILURES!!!
+Tests run: 50,  Failures: 1
+
+

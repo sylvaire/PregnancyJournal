@@ -1,6 +1,5 @@
 package cn.yunji.journal.feature
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -11,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,16 +51,16 @@ internal fun MedicationListScreen(pregnancyId: String?, model: JournalViewModel,
                         JournalTextAction("更多操作", Modifier.testTag("medication-more-${plan.logicalPlanId}"),
                             onClick = { showingActions = true })
                         DropdownMenu(showingActions, { showingActions = false }) {
-                            DropdownMenuItem(text = { Text("历史版本") }, onClick = {
+                            JournalMenuItem(text = { Text("历史版本") }, onClick = {
                                 showingActions = false
                                 history(plan.logicalPlanId)
                             })
-                            DropdownMenuItem(text = { Text(if (plan.status == "ACTIVE") "暂停" else "恢复方案") },
+                            JournalMenuItem(text = { Text(if (plan.status == "ACTIVE") "暂停" else "恢复方案") },
                                 enabled = !busy, onClick = {
                                     showingActions = false
                                     statusChange = plan.id to if (plan.status == "ACTIVE") "PAUSED" else "ACTIVE"
                                 })
-                            DropdownMenuItem(text = { Text("结束方案", color = MaterialTheme.colorScheme.error) },
+                            JournalMenuItem(text = { Text("结束方案", color = MaterialTheme.colorScheme.error) },
                                 enabled = !busy, onClick = {
                                     showingActions = false
                                     statusChange = plan.id to "ENDED"
@@ -80,26 +81,32 @@ internal fun MedicationListScreen(pregnancyId: String?, model: JournalViewModel,
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun MedicationEditorScreen(form: MedicationForm, model: JournalViewModel, busy: Boolean) {
     val drugs by remember(form.pregnancyId, model) { model.medications.medications(form.pregnancyId) }.collectAsStateWithLifecycle(emptyList())
     var chooseDrug by remember { mutableStateOf(false) }
     var chooseFrequency by remember { mutableStateOf(false) }
     var attempted by rememberSaveable(form.id, form.pregnancyId) { mutableStateOf(false) }
     fun update(value: MedicationForm) { model.updateMedication(value) }
-    val error = runCatching { MedicationRules.normalize(form); null }.getOrElse { it.message ?: "请检查填写内容" }
+    val failure = remember(form) { runCatching { MedicationRules.normalize(form) }.exceptionOrNull() }
+    val inputError = failure as? MedicationInputError
+    val focus = remember { MedicationInput.entries.associateWith { FocusRequester() } }
+    fun errorFor(input: MedicationInput): String? =
+        inputError?.takeIf { attempted && it.input == input }?.message
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (form.id == null && drugs.isNotEmpty()) Box {
             JournalSecondaryButton(if (form.medicationId == null) "选择已有药品" else "更换药品", onClick = { chooseDrug = true })
             DropdownMenu(chooseDrug, { chooseDrug = false }) {
-                DropdownMenuItem(text = { Text("录入新药品") }, onClick = { chooseDrug = false; update(form.copy(medicationId = null, name = "", specification = "", dosageForm = "",expectedMedicationRevision=null)) })
-                drugs.forEach { drug -> DropdownMenuItem(text = { Text(listOf(drug.name, drug.specification).filter { it.isNotBlank() }.joinToString(" · ")) }, onClick = {
+                JournalMenuItem(text = { Text("录入新药品") }, onClick = { chooseDrug = false; update(form.copy(medicationId = null, name = "", specification = "", dosageForm = "",expectedMedicationRevision=null)) })
+                drugs.forEach { drug -> JournalMenuItem(text = { Text(listOf(drug.name, drug.specification).filter { it.isNotBlank() }.joinToString(" · ")) }, onClick = {
                     chooseDrug = false; update(form.copy(medicationId = drug.id, name = drug.name, specification = drug.specification, dosageForm = drug.dosageForm,expectedMedicationRevision=drug.revision))
                 }) }
             }
         }
         JournalCard {
             JournalField(form.name, { update(form.copy(name = it.take(100))) }, "药品名称",
-                readOnly = form.medicationId != null, modifier = Modifier.testTag("medication-name"))
+                readOnly = form.medicationId != null, modifier = Modifier.focusRequester(focus.getValue(MedicationInput.NAME)).testTag("medication-name"),
+                isError = errorFor(MedicationInput.NAME) != null, supportingText = errorFor(MedicationInput.NAME))
             JournalField(form.specification, { update(form.copy(specification = it.take(120))) }, "规格",
                 readOnly = form.medicationId != null)
             JournalField(form.dosageForm, { update(form.copy(dosageForm = it.take(40))) }, "剂型",
@@ -107,21 +114,31 @@ internal fun MedicationEditorScreen(form: MedicationForm, model: JournalViewMode
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             JournalField(form.dose, { update(form.copy(dose = it.take(20))) }, "每次剂量",
-                modifier = Modifier.weight(1f).testTag("medication-dose"))
+                modifier = Modifier.weight(1f).focusRequester(focus.getValue(MedicationInput.DOSE)).testTag("medication-dose"),
+                isError = errorFor(MedicationInput.DOSE) != null, supportingText = errorFor(MedicationInput.DOSE))
             JournalField(form.unit, { update(form.copy(unit = it.take(20))) }, "单位",
-                modifier = Modifier.weight(1f).testTag("medication-unit"))
+                modifier = Modifier.weight(1f).focusRequester(focus.getValue(MedicationInput.UNIT)).testTag("medication-unit"),
+                isError = errorFor(MedicationInput.UNIT) != null, supportingText = errorFor(MedicationInput.UNIT))
         }
         Box {
             JournalSecondaryButton(MEDICATION_FREQUENCIES.getValue(form.frequency), onClick = { chooseFrequency = true })
-            DropdownMenu(chooseFrequency, { chooseFrequency = false }) { MEDICATION_FREQUENCIES.forEach { (key, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { chooseFrequency = false; update(form.copy(frequency = key)) }) } }
+            DropdownMenu(chooseFrequency, { chooseFrequency = false }) { MEDICATION_FREQUENCIES.forEach { (key, label) -> JournalMenuItem(text = { Text(label) }, onClick = { chooseFrequency = false; update(form.copy(frequency = key)) }) } }
         }
         if (form.frequency in setOf("DAILY_TIMES", "WEEKLY_TIMES", "ONCE")) {
             RecordTimeField(form.times, { update(form.copy(times = it)) }, "固定时刻", enabled=!busy, appendToList=form.frequency!="ONCE")
         }
-        if (form.frequency == "WEEKLY_TIMES") Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (1..7).forEach { day ->
-                val selected = day.toString() in form.weekdays.split(',')
-                JournalTag(selected, { val values = form.weekdays.split(',').filter { it.isNotBlank() }.toMutableSet(); if (selected) values.remove(day.toString()) else values.add(day.toString()); update(form.copy(weekdays = values.sorted().joinToString(","))) }, label = { Text("周${listOf("一","二","三","四","五","六","日")[day-1]}") })
+        if (form.frequency == "WEEKLY_TIMES") FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val weekdays = form.weekdays.split(',').filter(String::isNotBlank).toSet()
+            listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日").forEachIndexed { index, label ->
+                val day = (index + 1).toString()
+                val selected = day in weekdays
+                JournalTag(selected, onClick = {
+                    val updated = if (selected) weekdays - day else weekdays + day
+                    update(form.copy(weekdays = updated.sorted().joinToString(",")))
+                }, label = { Text(label) }, enabled = !busy, multiSelect = true)
             }
         }
         DateField(if (form.frequency == "ONCE") "用药日期" else "开始日期", form.startDate, { update(form.copy(startDate = it)) }, required = true)
@@ -130,10 +147,18 @@ internal fun MedicationEditorScreen(form: MedicationForm, model: JournalViewMode
             if (form.endDate.isNotEmpty()) JournalTextAction("清除结束日期", onClick = { update(form.copy(endDate = "")) })
         }
         FormField("医嘱来源", form.source, { update(form.copy(source = it)) }, 240)
-        FormField("医嘱原文与备注", form.instructions, { update(form.copy(instructions = it)) }, 10_000, false)
+        FormField("医嘱原文与备注", form.instructions, { update(form.copy(instructions = it)) }, 10_000, false,
+            modifier = Modifier.focusRequester(focus.getValue(MedicationInput.INSTRUCTIONS)),
+            supportingError = errorFor(MedicationInput.INSTRUCTIONS))
         Text("按当前设备时区记录", style = MaterialTheme.typography.bodySmall)
-        if (attempted && error != null) JournalError(error, Modifier.testTag("medication-validation"))
-        JournalButton(if (busy) "正在保存…" else "保存用药方案", enabled = !busy, onClick = { attempted = true; if (error == null) model.saveMedication() })
+        if (attempted && failure != null && inputError == null) {
+            JournalError(failure.message ?: "请检查填写内容", Modifier.testTag("medication-validation"))
+        }
+        JournalButton(if (busy) "正在保存…" else "保存用药方案", enabled = !busy, onClick = {
+            attempted = true
+            if (failure == null) model.saveMedication()
+            else inputError?.let { focus.getValue(it.input).requestFocus() }
+        })
         Spacer(Modifier.height(24.dp))
     }
 }

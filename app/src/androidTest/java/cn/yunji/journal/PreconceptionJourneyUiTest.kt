@@ -249,6 +249,8 @@ class PreconceptionJourneyUiTest {
         ui.onNodeWithTag("start-conversion").performClick();settle();waitTag("pre-convert-list")
         ui.onNodeWithTag("pre-convert-list").performScrollToNode(hasTestTag("convert-lmp-${LocalDate.now()}"))
         ui.onNodeWithTag("convert-lmp-${LocalDate.now()}").performClick()
+        ui.onNodeWithTag("convert-mode-link").assertIsNotEnabled()
+        ui.onNodeWithText("暂无可关联的孕期档案，可新建档案后继续。").assertExists()
         capture("08-convert-confirm")
         ui.onNodeWithTag("pre-convert-list").performScrollToNode(hasTestTag("confirm-convert"))
         ui.onNodeWithTag("confirm-convert").performClick()
@@ -259,6 +261,7 @@ class PreconceptionJourneyUiTest {
         val pregnancyId=runBlocking {requireNotNull(db.preconceptionDao().profile(owner)?.convertedPregnancyId)}
         ui.waitUntil(10_000){model.state.value.activeId==pregnancyId}
         waitTag("home-list")
+        ui.onNodeWithText("已转入孕期，备孕记录保留在原档案").assertIsDisplayed()
         capture("09-pregnancy-home-after-convert")
         assertEquals(LocalDate.now().toString(),runBlocking {db.journalDao().pregnancy(pregnancyId)?.lmpDate})
         // 备孕记录不被复制：孕期侧只有新档案本身
@@ -277,6 +280,7 @@ class PreconceptionJourneyUiTest {
             clickIn("care-profiles-list", "管理孕期")
             waitTag("profiles-list")
             clickIn("profiles-list", "结束本次孕期")
+            ui.onNodeWithText("已有记录会完整保留，你仍可以查看和补录。").assertIsDisplayed()
             ui.onNodeWithText("取消").performClick()
             assertEquals("ONGOING", runBlocking { db.journalDao().pregnancy(pregnancyId)?.status })
             clickIn("profiles-list", "结束本次孕期")
@@ -285,6 +289,10 @@ class PreconceptionJourneyUiTest {
                 runBlocking { db.journalDao().pregnancy(pregnancyId)?.status == "ENDED" }
             }
             assertEquals(pregnancyId, runBlocking { db.preconceptionDao().profile(owner)?.convertedPregnancyId })
+            ui.waitUntil(10_000) { ui.onAllNodesWithText("已结束", substring = false).fetchSemanticsNodes().isNotEmpty() }
+            capture("11-ended-pregnancy")
+            clickIn("profiles-list", "查看本次记录")
+            waitTag("timeline-list")
 
             assertTrue(runBlocking { db.journalDao().allVisits().any { it.id == visitId && it.pregnancyId == pregnancyId } })
             return

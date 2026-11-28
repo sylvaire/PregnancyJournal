@@ -90,7 +90,7 @@ internal fun CloudConnectionContent(state: CloudUiState,update: (String,String)-
             val status=backup.status
             Text(if(status.hasSuccess)"最近成功：${formatStatusTime(status.lastSuccessAt)}" else "尚未成功上传过备份",
                 Modifier.testTag("cloud-backup-last"))
-            if(status.lastAttemptAt>0)Text("最近尝试：${formatStatusTime(status.lastAttemptAt)} · ${phaseLabel(status.lastPhase)}",style=MaterialTheme.typography.bodySmall)
+            if (status.lastAttemptAt > 0 && status.lastPhase != "COMMITTED") Text("最近尝试：${formatStatusTime(status.lastAttemptAt)} · ${phaseLabel(status.lastPhase)}",style=MaterialTheme.typography.bodySmall)
             status.lastError?.takeIf {!backup.running}?.let {JournalError("上次未能完成：$it")}
             if(backup.running){LinearProgressIndicator(Modifier.fillMaxWidth());Text(backup.progress ?: "正在备份…")}
             if (backup.running && abortBackup != null) JournalButton("取消备份", secondary = true, onClick = abortBackup)

@@ -146,6 +146,21 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
         ui.onNodeWithText("按当前设备时区记录").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("时区：${java.time.ZoneId.systemDefault().id}").assertDoesNotExist()
         capture("medication-editor-bottom")
+        ui.onNodeWithText("每天固定时刻").performScrollTo().performClick()
+        ui.onNodeWithText("每周指定日期").performClick()
+        val monday = ui.onNodeWithText("周一")
+        val sunday = ui.onNodeWithText("周日")
+        monday.performScrollTo().assertIsOff().performClick().assertIsOn()
+        sunday.performScrollTo().assertIsOff().performClick().assertIsOn()
+        monday.assertIsOn()
+        capture("medication-weekdays")
+        monday.performScrollTo().performClick().assertIsOff()
+        sunday.assertIsOn()
+        val dose = ui.onNodeWithTag("medication-dose")
+        dose.performScrollTo().performTextReplacement("0")
+        ui.onNodeWithText("保存用药方案").performScrollTo().performClick()
+        dose.assertIsFocused()
+        ui.onNodeWithText("剂量需为大于0的数字，最多6位小数").assertExists()
     }
 
     @Test fun medicationListEmptyState() {
@@ -200,6 +215,7 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
     @Test fun intakeListWithoutPlans() {
         var openedPlans = false
         page("服药记录") { IntakeScreen(pregnancyId, model, { openedPlans = true }, { _, _, _, _ -> }) }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("添加用药方案").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("intake-list").performScrollToNode(hasText("还没有用药方案"))
         ui.onNodeWithText("还没有用药方案").assertIsDisplayed()
         ui.onNodeWithText("请先在用药方案中录入方案。").assertDoesNotExist()
@@ -372,12 +388,15 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
     }
 
     @Test fun originalSharingKeepsLongNameAndDisclosureReachable() {
-        val name = "合成检查资料名称".repeat(20)
+        val name = "合成检查资料名称".repeat(20) + ".pdf"
         page("产检资料") { OriginalShareDialog(name, false, {}, {}) }
         ui.onNodeWithTag("confirm-share").assertIsDisplayed()
         ui.onNodeWithText("只授予本次只读访问", substring = true).performScrollTo().assertIsDisplayed()
         capture("original-share-long-name", dialog = true)
         assertNoTruncation(hasText("只授予本次只读访问", substring = true), "分享授权与清理说明")
+        ui.onNodeWithText("查看完整文件名").performScrollTo().performClick()
+        ui.onNodeWithText("收起文件名").performScrollTo().performClick()
+        ui.onNodeWithTag("confirm-share").assertIsDisplayed()
     }
 
     @Test fun longDrugListShowsActionsNextToChosenDrug() {
@@ -385,7 +404,10 @@ class UiReviewRemainingPagesTest : PageMatrixBaseTest() {
         val drugs = runBlocking { db.journalDao().allMedications() }
         page("管理药品") { DrugCatalogScreen(pregnancyId, model, {}, {}) }
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("drug-${drugs[0].id}").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("drug-${drugs[0].id}").performClick().assertIsSelected()
+        val first = ui.onNodeWithTag("drug-${drugs[0].id}").assertIsSelected()
+        first.performClick().assertIsNotSelected()
+        ui.onNodeWithTag("edit-drug-${drugs[0].id}").assertDoesNotExist()
+        first.performClick().assertIsSelected()
         ui.onNodeWithTag("edit-drug-${drugs[0].id}").performScrollTo().assertIsDisplayed()
         capture("drug-catalog-long")
         val last = drugs.last()

@@ -1,8 +1,9 @@
 package cn.yunji.journal.core.designsystem
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +24,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -104,7 +109,7 @@ import androidx.compose.ui.unit.dp
 
 /** 统一小节标题的字号与颜色。 */
 @Composable fun JournalSectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, style = MaterialTheme.typography.titleMedium,
+    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground)
 }
 
@@ -184,7 +189,7 @@ import androidx.compose.ui.unit.dp
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.errorContainer) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(message, style = MaterialTheme.typography.bodyMedium,
+            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer)
             if (retry != null) JournalTextAction(retryLabel, onClick = retry)
         }
@@ -222,7 +227,7 @@ import androidx.compose.ui.unit.dp
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = if(compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium)
+            Text(title, Modifier.semantics { heading() }, style = if(compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if(compact)1 else 2, overflow = TextOverflow.Ellipsis)
         }
@@ -237,17 +242,15 @@ import androidx.compose.ui.unit.dp
  *
  * 全站可点行（RecordRow、TimelineRecordRow、HomeQuickAction、杏色备注卡）此前只有 Material 默认水波纹，
  * 没有任何缩放/提亮反馈，在深色背景或软绿卡片上水波纹几乎看不见，点下去像没反应。
- * 这里把「按下缩到 0.97 + 抬起回弹」封装成修饰符，配合 Modifier.clickable 一起使用。
- *
- * 用 spring 而非 tween：弹簧在快速连点时不会排队，手感更接近系统。
+ * 按下立即缩到 0.97，松手后平滑回位。缩放只作用于绘制层。
  */
 fun Modifier.journalPressable(interactionSource: MutableInteractionSource): Modifier = composed {
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scale = animateFloatAsState(
         targetValue = if (pressed) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = if (pressed) snap() else tween(120, easing = LinearOutSlowInEasing),
         label = "pressScale")
-    this.graphicsLayer { scaleX = scale; scaleY = scale }
+    this.graphicsLayer { scaleX = scale.value; scaleY = scale.value }
 }
 
 /**
@@ -291,4 +294,27 @@ fun Modifier.journalPressable(interactionSource: MutableInteractionSource): Modi
             color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
         JournalSwitch(checked, onCheckedChange, modifier = switchModifier, enabled = enabled)
     }
+}
+
+/** 将菜单项的按压和焦点反馈限制在内缩的圆角区域。 */
+@Composable
+fun JournalMenuItem(
+    text: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    DropdownMenuItem(
+        text = text,
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 4.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .then(modifier),
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    )
 }

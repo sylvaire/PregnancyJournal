@@ -106,7 +106,9 @@ internal fun HomeIntakeSummaryCard(loading: Boolean, failed: Boolean, total: Int
 @Composable
 internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPlans: () -> Unit, open: (String?, String?, String, String) -> Unit) {
     if (pregnancyId == null) { Inset { Text("请先创建或恢复档案。") }; return }
-    val versions by remember(pregnancyId, model) { model.intakes.versions(pregnancyId) }.collectAsStateWithLifecycle(emptyList())
+    val loadedVersions by remember(pregnancyId, model) { model.intakes.versions(pregnancyId) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val versions = loadedVersions.orEmpty()
     val drugs by remember(pregnancyId, model) { model.medications.medications(pregnancyId) }.collectAsStateWithLifecycle(emptyList())
     var date by rememberSaveable(pregnancyId) { mutableStateOf(LocalDate.now().toString()) }
     var today by remember { mutableStateOf(LocalDate.now()) }
@@ -179,7 +181,8 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                 } } }
             }
             if (error != null) item { Inset { JournalError(error!!, retry = { attempt++ }) } }
-            if (active.isEmpty() && error == null) item { Inset {
+            if (loadedVersions == null && error == null) item { Inset { JournalLoading(text = "正在加载用药方案") } }
+            if (loadedVersions != null && active.isEmpty() && error == null) item { Inset {
                 JournalEmptyState(if (versions.isEmpty()) "还没有用药方案" else "这一天没有固定服药计划")
             } }
             items(visibleToday, key = { it.id }, contentType = { "intake-point" }) { point ->
@@ -289,7 +292,7 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
             }
         }
     }
-    Box(Modifier.fillMaxWidth().padding(horizontal=24.dp,vertical=8.dp)) {
+    if (loadedVersions != null) Box(Modifier.fillMaxWidth().padding(horizontal=24.dp,vertical=8.dp)) {
         JournalButton(
             if (versions.isEmpty()) "添加用药方案" else "补记服药",
             onClick = { if (versions.isEmpty()) openPlans() else open(null, null, "TAKEN", date) },
@@ -381,7 +384,7 @@ internal fun IntakeEditorScreen(form: IntakeForm, model: JournalViewModel, busy:
                 if (form.recordId == null) Box {
                     JournalSecondaryButton("药品：$medicineName · 第${plan?.version ?: "?"}版") { expanded = true }
                     DropdownMenu(expanded, { expanded = false }) { versions.sortedByDescending { it.effectiveAt }.forEach { version ->
-                        DropdownMenuItem(text = { Text("${version.medicationName.ifBlank { drugs.firstOrNull { it.id == version.medicationId }?.name ?: "药品" }} · 第${version.version}版 · ${version.dose.orEmpty()} ${version.unit.orEmpty()}") }, onClick = {
+                        JournalMenuItem(text = { Text("${version.medicationName.ifBlank { drugs.firstOrNull { it.id == version.medicationId }?.name ?: "药品" }} · 第${version.version}版 · ${version.dose.orEmpty()} ${version.unit.orEmpty()}") }, onClick = {
                             expanded = false; update(form.copy(planVersionId = version.id, dose = version.dose.orEmpty(), unit = version.unit.orEmpty()))
                         })
                     } }

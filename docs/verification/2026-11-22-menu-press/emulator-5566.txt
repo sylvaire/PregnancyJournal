@@ -1,0 +1,10 @@
+
+cn.yunji.journal.VisitReminderCardTest:...
+cn.yunji.journal.UiSnapshotCoverageTest:.
+cn.yunji.journal.UiReviewRemainingPagesTest:.
+
+Time: 18.743
+
+OK (5 tests)
+
+

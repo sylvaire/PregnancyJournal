@@ -1,5 +1,7 @@
 package cn.yunji.journal.feature
 
+import cn.yunji.journal.core.designsystem.JournalMenuItem
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
@@ -163,13 +165,13 @@ internal fun DocumentPreviewDialog(attachment: AttachmentEntity, model: JournalV
                         JournalTextAction("更多操作", Modifier.testTag("preview-more-actions"),
                             onClick = { showingActions = true })
                         DropdownMenu(showingActions, { showingActions = false }) {
-                            DropdownMenuItem(text = { Text("替换") }, onClick = {
+                            JournalMenuItem(text = { Text("替换") }, onClick = {
                                 showingActions = false
                                 val row = latest ?: attachment
                                 if (fileLaunch != null) fileLaunch(FileRequest("REPLACE", medication = row.medicationId != null, targetId = row.id, revision = row.revision), null)
                                 else runCatching { replacer.launch(if (row.medicationId != null) arrayOf("image/*") else arrayOf("image/*", "application/pdf")) }
                             })
-                            DropdownMenuItem(text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                            JournalMenuItem(text = { Text("删除", color = MaterialTheme.colorScheme.error) },
                                 modifier = Modifier.testTag("preview-delete"), onClick = {
                                     showingActions = false
                                     remove()

@@ -1,0 +1,9 @@
+
+cn.yunji.journal.NavigationExperienceTest:..
+cn.yunji.journal.VisitReminderCardTest:...
+
+Time: 16.479
+
+OK (5 tests)
+
+

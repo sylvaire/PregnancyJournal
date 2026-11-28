@@ -1,0 +1,8 @@
+
+cn.yunji.journal.UiReviewRegressionTest:.
+
+Time: 4.576
+
+OK (1 test)
+
+

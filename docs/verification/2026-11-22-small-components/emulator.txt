@@ -1,0 +1,11 @@
+
+cn.yunji.journal.UiReviewRemainingPagesTest:.
+cn.yunji.journal.PreconceptionHomeUiTest:.
+cn.yunji.journal.NavigationExperienceTest:.
+cn.yunji.journal.UiSnapshotCoverageTest:.
+
+Time: 35.947
+
+OK (4 tests)
+
+

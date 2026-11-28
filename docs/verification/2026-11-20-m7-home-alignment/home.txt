@@ -1,0 +1,6 @@
+cn.yunji.journal.PreconceptionHomeUiTest:......
+cn.yunji.journal.UiSnapshotTest:...........
+
+Time: 79.838
+
+OK (17 tests)

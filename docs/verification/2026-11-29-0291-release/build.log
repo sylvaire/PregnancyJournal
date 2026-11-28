@@ -1,0 +1,532 @@
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :release-validation:copySmokeTest UP-TO-DATE
+> Task :release-validation:preBuild UP-TO-DATE
+> Task :release-validation:preDebugBuild UP-TO-DATE
+> Task :release-validation:javaPreCompileDebug UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :release-validation:checkDebugAarMetadata UP-TO-DATE
+> Task :release-validation:processDebugNavigationResources UP-TO-DATE
+> Task :release-validation:compileDebugNavigationResources UP-TO-DATE
+> Task :release-validation:generateDebugResValues UP-TO-DATE
+> Task :release-validation:mapDebugSourceSetPaths UP-TO-DATE
+> Task :release-validation:generateDebugResources UP-TO-DATE
+> Task :release-validation:mergeDebugResources UP-TO-DATE
+> Task :release-validation:packageDebugResources UP-TO-DATE
+> Task :release-validation:parseDebugLocalResources UP-TO-DATE
+> Task :release-validation:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :release-validation:extractDeepLinksDebug UP-TO-DATE
+> Task :release-validation:processDebugMainManifest UP-TO-DATE
+> Task :release-validation:processDebugManifest UP-TO-DATE
+> Task :release-validation:processDebugManifestForPackage UP-TO-DATE
+> Task :release-validation:processDebugResources UP-TO-DATE
+> Task :release-validation:compileDebugJavaWithJavac UP-TO-DATE
+> Task :release-validation:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :release-validation:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :release-validation:preDebugUnitTestBuild UP-TO-DATE
+> Task :release-validation:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :release-validation:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :release-validation:processDebugJavaRes NO-SOURCE
+> Task :release-validation:processDebugUnitTestJavaRes NO-SOURCE
+> Task :release-validation:testDebugUnitTest NO-SOURCE
+> Task :release-validation:preDebugAndroidTestBuild SKIPPED
+> Task :release-validation:generateDebugAndroidTestResValues UP-TO-DATE
+> Task :release-validation:generateDebugAndroidTestLintModel UP-TO-DATE
+> Task :release-validation:extractProguardFiles UP-TO-DATE
+> Task :release-validation:generateDebugLintReportModel UP-TO-DATE
+> Task :release-validation:generateDebugUnitTestLintModel UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:processDebugNavigationResources
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:kspDebugKotlin
+
+> Task :app:compileDebugKotlin
+e: java.nio.file.AccessDeniedException: C:\Users\sun\AppData\Local\kotlin\daemon\kotlin-daemon-client-tsmarker14327886874636994709.tmp
+java.lang.RuntimeException: java.nio.file.AccessDeniedException: C:\Users\sun\AppData\Local\kotlin\daemon\kotlin-daemon-client-tsmarker14327886874636994709.tmp
+	at org.jetbrains.kotlin.buildtools.internal.KotlinLoggerMessageCollectorAdapter.report(KotlinLoggerMessageCollectorAdapter.kt:19)
+	at org.jetbrains.kotlin.cli.common.messages.MessageCollector.report$default(MessageCollector.kt:12)
+	at org.jetbrains.kotlin.compilerRunner.KotlinCompilerRunnerUtils.newDaemonConnection(KotlinCompilerRunnerUtils.kt:91)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.compileWithDaemon(JvmCompilationOperationImpl.kt:262)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.executeCancellableImpl(JvmCompilationOperationImpl.kt:152)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.executeCancellableImpl(JvmCompilationOperationImpl.kt:69)
+	at org.jetbrains.kotlin.buildtools.internal.CancellableBuildOperationImpl.executeImpl(CancellableBuildOperationImpl.kt:58)
+	at org.jetbrains.kotlin.buildtools.internal.BuildOperationImpl.execute(BuildOperationImpl.kt:34)
+	at org.jetbrains.kotlin.buildtools.internal.KotlinToolchainsImpl$BuildSessionImpl.executeOperation$lambda$1(KotlinToolchainsImpl.kt:70)
+	at org.jetbrains.kotlin.buildtools.internal.KotlinToolchainsImpl$BuildSessionImpl.executeOperation(KotlinToolchainsImpl.kt:74)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.performCompilation(BuildToolsApiCompilationWork.kt:172)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.compileInDaemon(BuildToolsApiCompilationWork.kt:244)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:285)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:63)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:66)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:62)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:100)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:62)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:59)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:194)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$700(DefaultConditionalExecutionQueue.java:127)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:169)
+	at org.gradle.internal.Factories$1.create(Factories.java:31)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:263)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:127)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:132)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:164)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:133)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1575)
+w: Failed to compile with Kotlin daemon
+Using fallback strategy: Compile without Kotlin daemon
+Try ./gradlew --stop if this issue persists
+If it does not look related to your configuration, please file an issue with logs to https://kotl.in/issue
+
+> Task :release-validation:lintAnalyzeDebugUnitTest
+> Task :release-validation:lintAnalyzeDebugAndroidTest
+> Task :release-validation:preReleaseBuild UP-TO-DATE
+> Task :release-validation:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :release-validation:mergeReleaseNativeLibs NO-SOURCE
+> Task :release-validation:stripReleaseDebugSymbols NO-SOURCE
+> Task :release-validation:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :release-validation:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :release-validation:checkReleaseDuplicateClasses UP-TO-DATE
+> Task :release-validation:javaPreCompileRelease UP-TO-DATE
+> Task :release-validation:checkReleaseAarMetadata UP-TO-DATE
+> Task :release-validation:processReleaseNavigationResources UP-TO-DATE
+> Task :release-validation:compileReleaseNavigationResources UP-TO-DATE
+> Task :release-validation:generateReleaseResValues UP-TO-DATE
+> Task :release-validation:mapReleaseSourceSetPaths UP-TO-DATE
+> Task :release-validation:generateReleaseResources UP-TO-DATE
+> Task :release-validation:mergeReleaseResources UP-TO-DATE
+> Task :app:processDebugAndroidTestManifest
+> Task :release-validation:packageReleaseResources UP-TO-DATE
+> Task :release-validation:parseReleaseLocalResources UP-TO-DATE
+> Task :release-validation:createReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :release-validation:extractDeepLinksRelease UP-TO-DATE
+> Task :release-validation:processReleaseMainManifest UP-TO-DATE
+> Task :app:generateDebugAndroidTestBuildConfig
+> Task :release-validation:processReleaseManifest UP-TO-DATE
+> Task :app:checkDebugAndroidTestAarMetadata UP-TO-DATE
+> Task :app:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :release-validation:processReleaseManifestForPackage UP-TO-DATE
+> Task :app:compileDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :app:generateDebugAndroidTestResValues UP-TO-DATE
+> Task :app:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugAndroidTestResources UP-TO-DATE
+> Task :app:mergeDebugAndroidTestResources UP-TO-DATE
+> Task :release-validation:processReleaseResources UP-TO-DATE
+> Task :release-validation:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :release-validation:dexBuilderRelease UP-TO-DATE
+> Task :app:javaPreCompileDebugAndroidTest UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+> Task :app:processReleaseNavigationResources UP-TO-DATE
+> Task :app:compileReleaseNavigationResources UP-TO-DATE
+> Task :app:generateReleaseResValues UP-TO-DATE
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+> Task :app:generateReleaseResources UP-TO-DATE
+> Task :app:mergeReleaseResources UP-TO-DATE
+> Task :app:packageReleaseResources UP-TO-DATE
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:processDebugAndroidTestResources
+> Task :app:javaPreCompileRelease UP-TO-DATE
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :app:mergeReleaseNativeLibs UP-TO-DATE
+> Task :app:stripReleaseDebugSymbols UP-TO-DATE
+> Task :app:extractReleaseNativeSymbolTables UP-TO-DATE
+> Task :app:mergeReleaseNativeDebugMetadata UP-TO-DATE
+> Task :app:checkReleaseDuplicateClasses UP-TO-DATE
+> Task :app:mergeReleaseArtProfile UP-TO-DATE
+> Task :app:buildKotlinToolingMetadata UP-TO-DATE
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+> Task :app:mergeReleaseShaders UP-TO-DATE
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:compressReleaseAssets UP-TO-DATE
+> Task :app:extractReleaseVersionControlInfo UP-TO-DATE
+> Task :app:collectReleaseDependencies UP-TO-DATE
+> Task :app:sdkReleaseDependencyData UP-TO-DATE
+> Task :app:writeReleaseAppMetadata UP-TO-DATE
+> Task :app:writeReleaseSigningConfigVersions UP-TO-DATE
+> Task :release-validation:desugarReleaseFileDependencies UP-TO-DATE
+> Task :release-validation:mergeReleaseStartupProfile UP-TO-DATE
+> Task :app:processReleaseResources
+
+> Task :app:compileDebugKotlin
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/DocumentPreview.kt:221:70 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DocumentPreview'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/DocumentPreview.kt:228:86 Unnecessary safe call on a non-null receiver of type 'ImageRegion'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/JournalApp.kt:412:88 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:hiltAggregateDepsDebug UP-TO-DATE
+> Task :app:kspReleaseKotlin
+> Task :release-validation:mergeExtDexRelease UP-TO-DATE
+> Task :release-validation:mergeDexRelease UP-TO-DATE
+> Task :release-validation:mergeReleaseArtProfile UP-TO-DATE
+> Task :release-validation:mergeReleaseGlobalSynthetics UP-TO-DATE
+> Task :release-validation:compileReleaseArtProfile UP-TO-DATE
+> Task :release-validation:mergeReleaseShaders UP-TO-DATE
+> Task :release-validation:compileReleaseShaders NO-SOURCE
+> Task :release-validation:generateReleaseAssets UP-TO-DATE
+> Task :release-validation:mergeReleaseAssets UP-TO-DATE
+> Task :release-validation:compressReleaseAssets UP-TO-DATE
+> Task :release-validation:extractReleaseVersionControlInfo
+> Task :release-validation:generateReleaseLintVitalReportModel UP-TO-DATE
+> Task :release-validation:processReleaseJavaRes NO-SOURCE
+> Task :release-validation:mergeReleaseJavaResource UP-TO-DATE
+> Task :release-validation:optimizeReleaseResources UP-TO-DATE
+> Task :release-validation:collectReleaseDependencies UP-TO-DATE
+> Task :release-validation:sdkReleaseDependencyData UP-TO-DATE
+> Task :release-validation:writeReleaseAppMetadata UP-TO-DATE
+> Task :release-validation:writeReleaseSigningConfigVersions UP-TO-DATE
+> Task :release-validation:javaPreCompileDebugAndroidTest UP-TO-DATE
+> Task :release-validation:checkDebugAndroidTestAarMetadata UP-TO-DATE
+> Task :release-validation:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :release-validation:compileDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :release-validation:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+> Task :release-validation:generateDebugAndroidTestResources UP-TO-DATE
+> Task :release-validation:mergeDebugAndroidTestResources UP-TO-DATE
+> Task :release-validation:processDebugAndroidTestManifest UP-TO-DATE
+> Task :release-validation:processDebugAndroidTestResources UP-TO-DATE
+> Task :release-validation:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :release-validation:mergeDebugAndroidTestShaders UP-TO-DATE
+> Task :release-validation:compileDebugAndroidTestShaders NO-SOURCE
+> Task :release-validation:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :release-validation:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :release-validation:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :release-validation:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :release-validation:dexBuilderDebugAndroidTest UP-TO-DATE
+> Task :release-validation:mergeDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :release-validation:processDebugAndroidTestJavaRes NO-SOURCE
+> Task :release-validation:mergeDebugAndroidTestJavaResource UP-TO-DATE
+> Task :release-validation:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :release-validation:mergeExtDexDebugAndroidTest UP-TO-DATE
+> Task :release-validation:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :release-validation:mergeProjectDexDebugAndroidTest UP-TO-DATE
+> Task :release-validation:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :release-validation:mergeDebugJniLibFolders UP-TO-DATE
+> Task :release-validation:mergeDebugNativeLibs NO-SOURCE
+> Task :release-validation:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :release-validation:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :release-validation:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :release-validation:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :release-validation:packageDebugAndroidTest
+> Task :release-validation:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+> Task :release-validation:assembleDebugAndroidTest
+> Task :app:hiltJavaCompileDebug
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugAndroidTestKotlin
+
+> Task :app:compileReleaseKotlin
+e: java.nio.file.AccessDeniedException: C:\Users\sun\AppData\Local\kotlin\daemon\kotlin-daemon-client-tsmarker15487928032439575776.tmp
+java.lang.RuntimeException: java.nio.file.AccessDeniedException: C:\Users\sun\AppData\Local\kotlin\daemon\kotlin-daemon-client-tsmarker15487928032439575776.tmp
+	at org.jetbrains.kotlin.buildtools.internal.KotlinLoggerMessageCollectorAdapter.report(KotlinLoggerMessageCollectorAdapter.kt:19)
+	at org.jetbrains.kotlin.cli.common.messages.MessageCollector.report$default(MessageCollector.kt:12)
+	at org.jetbrains.kotlin.compilerRunner.KotlinCompilerRunnerUtils.newDaemonConnection(KotlinCompilerRunnerUtils.kt:91)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.compileWithDaemon(JvmCompilationOperationImpl.kt:262)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.executeCancellableImpl(JvmCompilationOperationImpl.kt:152)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.executeCancellableImpl(JvmCompilationOperationImpl.kt:69)
+	at org.jetbrains.kotlin.buildtools.internal.CancellableBuildOperationImpl.executeImpl(CancellableBuildOperationImpl.kt:58)
+	at org.jetbrains.kotlin.buildtools.internal.BuildOperationImpl.execute(BuildOperationImpl.kt:34)
+	at org.jetbrains.kotlin.buildtools.internal.KotlinToolchainsImpl$BuildSessionImpl.executeOperation$lambda$1(KotlinToolchainsImpl.kt:70)
+	at org.jetbrains.kotlin.buildtools.internal.KotlinToolchainsImpl$BuildSessionImpl.executeOperation(KotlinToolchainsImpl.kt:74)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.performCompilation(BuildToolsApiCompilationWork.kt:172)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.compileInDaemon(BuildToolsApiCompilationWork.kt:244)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:285)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:63)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:66)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:62)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:100)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:62)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:59)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:194)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$700(DefaultConditionalExecutionQueue.java:127)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:169)
+	at org.gradle.internal.Factories$1.create(Factories.java:31)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:263)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:127)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:132)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:164)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:133)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1575)
+w: Failed to compile with Kotlin daemon
+Using fallback strategy: Compile without Kotlin daemon
+Try ./gradlew --stop if this issue persists
+If it does not look related to your configuration, please file an issue with logs to https://kotl.in/issue
+
+> Task :app:compileDebugAndroidTestKotlin
+e: java.nio.file.AccessDeniedException: C:\Users\sun\AppData\Local\kotlin\daemon\kotlin-daemon-client-tsmarker1149603218694431536.tmp
+java.lang.RuntimeException: java.nio.file.AccessDeniedException: C:\Users\sun\AppData\Local\kotlin\daemon\kotlin-daemon-client-tsmarker1149603218694431536.tmp
+	at org.jetbrains.kotlin.buildtools.internal.KotlinLoggerMessageCollectorAdapter.report(KotlinLoggerMessageCollectorAdapter.kt:19)
+	at org.jetbrains.kotlin.cli.common.messages.MessageCollector.report$default(MessageCollector.kt:12)
+	at org.jetbrains.kotlin.compilerRunner.KotlinCompilerRunnerUtils.newDaemonConnection(KotlinCompilerRunnerUtils.kt:91)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.compileWithDaemon(JvmCompilationOperationImpl.kt:262)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.executeCancellableImpl(JvmCompilationOperationImpl.kt:152)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.executeCancellableImpl(JvmCompilationOperationImpl.kt:69)
+	at org.jetbrains.kotlin.buildtools.internal.CancellableBuildOperationImpl.executeImpl(CancellableBuildOperationImpl.kt:58)
+	at org.jetbrains.kotlin.buildtools.internal.BuildOperationImpl.execute(BuildOperationImpl.kt:34)
+	at org.jetbrains.kotlin.buildtools.internal.KotlinToolchainsImpl$BuildSessionImpl.executeOperation$lambda$1(KotlinToolchainsImpl.kt:70)
+	at org.jetbrains.kotlin.buildtools.internal.KotlinToolchainsImpl$BuildSessionImpl.executeOperation(KotlinToolchainsImpl.kt:74)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.performCompilation(BuildToolsApiCompilationWork.kt:172)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.compileInDaemon(BuildToolsApiCompilationWork.kt:244)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:285)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:63)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:66)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:62)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:100)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:62)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:59)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:194)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$700(DefaultConditionalExecutionQueue.java:127)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:169)
+	at org.gradle.internal.Factories$1.create(Factories.java:31)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:263)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:127)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:132)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:164)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:133)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1575)
+w: Failed to compile with Kotlin daemon
+Using fallback strategy: Compile without Kotlin daemon
+Try ./gradlew --stop if this issue persists
+If it does not look related to your configuration, please file an issue with logs to https://kotl.in/issue
+
+> Task :release-validation:lintAnalyzeDebug
+> Task :app:compileDebugAndroidTestJavaWithJavac
+> Task :app:kspDebugUnitTestKotlin
+
+> Task :app:compileDebugUnitTestKotlin
+e: java.nio.file.AccessDeniedException: C:\Users\sun\AppData\Local\kotlin\daemon\kotlin-daemon-client-tsmarker1104570341732873844.tmp
+java.lang.RuntimeException: java.nio.file.AccessDeniedException: C:\Users\sun\AppData\Local\kotlin\daemon\kotlin-daemon-client-tsmarker1104570341732873844.tmp
+	at org.jetbrains.kotlin.buildtools.internal.KotlinLoggerMessageCollectorAdapter.report(KotlinLoggerMessageCollectorAdapter.kt:19)
+	at org.jetbrains.kotlin.cli.common.messages.MessageCollector.report$default(MessageCollector.kt:12)
+	at org.jetbrains.kotlin.compilerRunner.KotlinCompilerRunnerUtils.newDaemonConnection(KotlinCompilerRunnerUtils.kt:91)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.compileWithDaemon(JvmCompilationOperationImpl.kt:262)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.executeCancellableImpl(JvmCompilationOperationImpl.kt:152)
+	at org.jetbrains.kotlin.buildtools.internal.jvm.operations.JvmCompilationOperationImpl.executeCancellableImpl(JvmCompilationOperationImpl.kt:69)
+	at org.jetbrains.kotlin.buildtools.internal.CancellableBuildOperationImpl.executeImpl(CancellableBuildOperationImpl.kt:58)
+	at org.jetbrains.kotlin.buildtools.internal.BuildOperationImpl.execute(BuildOperationImpl.kt:34)
+	at org.jetbrains.kotlin.buildtools.internal.KotlinToolchainsImpl$BuildSessionImpl.executeOperation$lambda$1(KotlinToolchainsImpl.kt:70)
+	at org.jetbrains.kotlin.buildtools.internal.KotlinToolchainsImpl$BuildSessionImpl.executeOperation(KotlinToolchainsImpl.kt:74)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.performCompilation(BuildToolsApiCompilationWork.kt:172)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.compileInDaemon(BuildToolsApiCompilationWork.kt:244)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:285)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:63)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:66)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:62)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:100)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:62)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:59)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:194)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$700(DefaultConditionalExecutionQueue.java:127)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:169)
+	at org.gradle.internal.Factories$1.create(Factories.java:31)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:263)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:127)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:132)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:164)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:133)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1575)
+w: Failed to compile with Kotlin daemon
+Using fallback strategy: Compile without Kotlin daemon
+Try ./gradlew --stop if this issue persists
+If it does not look related to your configuration, please file an issue with logs to https://kotl.in/issue
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :release-validation:lintVitalAnalyzeRelease
+> Task :app:processDebugJavaRes UP-TO-DATE
+
+> Task :release-validation:lintReportDebug
+Wrote HTML report to file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/validation/release/build/reports/lint-results-debug.html
+
+> Task :release-validation:lintDebug
+> Task :app:hiltAggregateDepsDebugUnitTest UP-TO-DATE
+> Task :app:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :release-validation:lintVitalReportRelease
+> Task :release-validation:lintVitalRelease
+> Task :release-validation:packageRelease
+> Task :release-validation:createReleaseApkListingFileRedirect UP-TO-DATE
+> Task :release-validation:assembleRelease
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:transformDebugClassesWithAsm
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:transformDebugUnitTestClassesWithAsm
+> Task :app:testDebugUnitTest
+
+> Task :app:compileReleaseKotlin
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/DocumentPreview.kt:221:70 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DocumentPreview'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/DocumentPreview.kt:228:86 Unnecessary safe call on a non-null receiver of type 'ImageRegion'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/DocumentScreen.kt:209:157 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/JournalApp.kt:412:88 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/TimelineScreens.kt:238:49 Unnecessary safe call on a non-null receiver of type 'JournalEntryEntity'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/TimelineScreens.kt:238:74 Unnecessary non-null assertion (!!) on a non-null receiver of type 'JournalEntryEntity'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/TimelineScreens.kt:239:46 Unnecessary non-null assertion (!!) on a non-null receiver of type 'JournalEntryEntity'.
+
+> Task :app:lintAnalyzeDebug
+> Task :app:lintAnalyzeDebugAndroidTest
+
+> Task :app:compileReleaseKotlin
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/DocumentPreview.kt:221:70 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DocumentPreview'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/DocumentPreview.kt:228:86 Unnecessary safe call on a non-null receiver of type 'ImageRegion'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/DocumentScreen.kt:209:157 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/JournalApp.kt:412:88 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/ReminderSettingsScreen.kt:47:21 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/TimelineScreens.kt:238:49 Unnecessary safe call on a non-null receiver of type 'JournalEntryEntity'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/TimelineScreens.kt:238:74 Unnecessary non-null assertion (!!) on a non-null receiver of type 'JournalEntryEntity'.
+w: file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/src/main/java/cn/yunji/journal/feature/TimelineScreens.kt:239:46 Unnecessary non-null assertion (!!) on a non-null receiver of type 'JournalEntryEntity'.
+
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:copyRoomSchemas NO-SOURCE
+> Task :app:hiltAggregateDepsRelease UP-TO-DATE
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :app:hiltJavaCompileRelease
+> Task :app:transformReleaseClassesWithAsm
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+> Task :app:processReleaseJavaRes UP-TO-DATE
+> Task :app:mergeReleaseJavaResource UP-TO-DATE
+> Task :app:produceReleaseComposeMapping
+> Task :app:reportReleaseComposeMappingErrors
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:optimizeReleaseResources
+> Task :app:mergeDebugAndroidTestShaders UP-TO-DATE
+> Task :app:compileDebugAndroidTestShaders NO-SOURCE
+> Task :app:copyRoomSchemasToAndroidTestAssetsDebugAndroidTest UP-TO-DATE
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :app:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :app:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :app:hiltAggregateDepsDebugAndroidTest UP-TO-DATE
+> Task :app:hiltJavaCompileDebugAndroidTest NO-SOURCE
+> Task :app:transformDebugAndroidTestClassesWithAsm
+> Task :app:mergeReleaseComposeMapping
+> Task :app:compileReleaseArtProfile
+> Task :app:dexBuilderDebugAndroidTest
+> Task :app:mergeDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :app:processDebugAndroidTestJavaRes UP-TO-DATE
+> Task :app:mergeDebugAndroidTestJavaResource UP-TO-DATE
+> Task :app:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :app:mergeExtDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :app:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :app:mergeProjectDexDebugAndroidTest
+> Task :app:packageDebugAndroidTest
+> Task :app:createDebugAndroidTestApkListingFileRedirect
+> Task :app:assembleDebugAndroidTest
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///D:/Devtools/Code/CodexWorkspace/PregnancyJournal/app/build/reports/lint-results-debug.html
+
+> Task :app:lintDebug
+
+BUILD SUCCESSFUL in 4m 6s
+234 actionable tasks: 73 executed, 161 up-to-date

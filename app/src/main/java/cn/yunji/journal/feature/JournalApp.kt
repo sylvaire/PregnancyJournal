@@ -25,6 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -85,7 +88,7 @@ internal fun WelcomeScreen(onCreate: () -> Unit,onPreconception: (()->Unit)?=nul
 @Composable internal fun HomeScreen(state: JournalState, onProfile: () -> Unit, onNewVisit: () -> Unit, onVisit: (String) -> Unit,
     model: JournalViewModel? = null, onIntakes: () -> Unit = {}, onVisits: () -> Unit = {}, onDocuments: () -> Unit = {},
     onMeasurements: () -> Unit = {}, onJournal: () -> Unit = {}, onDocument: (String) -> Unit = {}, onBackup: () -> Unit = {},
-    onEditPregnancy: () -> Unit = onProfile) {
+    onEditPregnancy: () -> Unit = onProfile, onRecords: () -> Unit = {}, conversionNotice: String? = null) {
     val pregnancy = state.active ?: return
     val context=LocalContext.current
     val today = rememberHomeDate()
@@ -107,6 +110,12 @@ internal fun WelcomeScreen(onCreate: () -> Unit,onPreconception: (()->Unit)?=nul
         item(key = "header") {
             HomeProfileHeader(today, pregnancy.title, "切换孕期", onProfile, "pregnancy-home-title")
         }
+        conversionNotice?.let { message ->
+            item(key = "conversion-notice") { Inset { JournalCard(soft = true) {
+                Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium)
+            } } }
+        }
         item { Inset { JournalCard(soft = age != null) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.Start),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -121,6 +130,7 @@ internal fun WelcomeScreen(onCreate: () -> Unit,onPreconception: (()->Unit)?=nul
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(when { invalidFutureEdd -> "已保存的预产期距今天超过40周，请检查年份和月份"; invalidFutureLmp -> "末次月经日期晚于今天，请检查年份和月份"; edd != null -> "预产期 ${displayDate(edd.toString())} · ${if (pregnancy.confirmedEdd != null) "医生确认" else "估算"}"; else -> "可稍后填写医生确认的预产期" }, style = MaterialTheme.typography.bodySmall)
+            if (pregnancy.status != "ONGOING") JournalButton("查看本次记录", onClick = onRecords)
             if (invalidFutureEdd || invalidFutureLmp) JournalTextAction("修改日期", onClick = onEditPregnancy)
             else if (age == null && edd == null) JournalTextAction("补充日期", onClick = onEditPregnancy)
             if (age != null) Box(Modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.colorScheme.outlineVariant,RoundedCornerShape(3.dp))) {
@@ -251,12 +261,13 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
     }
 }
 
-@Composable internal fun ProfilesScreen(state: JournalState, busy: Boolean, onAdd: () -> Unit, onEdit: (String) -> Unit, onSelect: (String) -> Unit, onStatus: (String, String) -> Unit, onHistory: (String) -> Unit, onDelete: (String) -> Unit = {}) {
+@Composable internal fun ProfilesScreen(state: JournalState, busy: Boolean, onAdd: () -> Unit, onEdit: (String) -> Unit, onSelect: (String) -> Unit, onStatus: (String, String) -> Unit, onHistory: (String) -> Unit, onDelete: (String) -> Unit = {}, onRecords: () -> Unit) {
     var ending by remember { mutableStateOf<PregnancyEntity?>(null) }
     LazyColumn(modifier = Modifier.testTag("profiles-list"), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         state.active?.let { active -> item(key = "active-profile") { Inset { JournalCard(soft = true) {
             Text("当前档案", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             JournalContentHeading(active.title, when (active.status) { "ONGOING" -> "进行中"; "ENDED" -> "已结束"; else -> "已归档" })
+            if (active.status != "ONGOING") JournalButton("查看本次记录", onClick = onRecords)
         } } } }
         item { Inset { Text("孕期档案", style = MaterialTheme.typography.titleMedium) } }
         items(state.pregnancies, key = { it.id }, contentType = { "pregnancy" }) { p -> Inset {
@@ -265,16 +276,21 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
             }
         } }
         state.active?.let { active ->
+            item { Inset { JournalSectionTitle("档案资料") } }
             item { Inset { RecordRow("查看日期依据历史", "可核对原始日期与修订", "ic-history.svg") { onHistory(active.id) } } }
             item { Inset { RecordRow("编辑", "名称、医院和备注", "ic-edit.svg") { if (!busy) onEdit(active.id) } } }
+            item { Inset { JournalSectionTitle("档案状态") } }
             item { Inset { RecordRow(if (active.status == "ONGOING") "结束本次孕期" else if (active.status == "ARCHIVED") "移出归档" else "归档",
                 "资料保留，可随时查看", "ic-shield.svg") {
                 if (!busy) { if (active.status == "ONGOING") ending = active
                     else onStatus(active.id, if (active.status == "ARCHIVED") "ENDED" else "ARCHIVED") }
             } } }
-            item { Inset { RecordRow("删除孕期", "进入回收站，需再次确认", "ic-trash.svg") { if (!busy) onDelete(active.id) } } }
+            item { Inset { JournalDangerButton("删除孕期", enabled = !busy) { onDelete(active.id) } } }
         }
-        item { Inset { JournalButton("创建新的孕期档案", onClick = onAdd) } }
+        item { Inset {
+            if (state.active?.status == "ONGOING" || state.active == null) JournalButton("创建新的孕期档案", onClick = onAdd)
+            else JournalSecondaryButton("创建新的孕期档案", onClick = onAdd)
+        } }
         item { Inset { Text("孕迹 ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     }
     ending?.let { p -> AlertDialog(onDismissRequest = { ending = null }, title = { Text("结束本次孕期？") }, text = { Text("已有记录会完整保留，你仍可以查看和补录。") },
@@ -297,7 +313,7 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
 }
 
 @Composable internal fun FormField(label: String, value: String, change: (String) -> Unit, max: Int, single: Boolean = true,
-    modifier: Modifier = Modifier.fillMaxWidth()) {
+    modifier: Modifier = Modifier.fillMaxWidth(), supportingError: String? = null) {
     // 长表单里键盘弹出会把当前字段顶到可视区外；获得焦点时主动滚入视野，
     // 避免用户在半遮挡状态下猜字段位置。
     val bring = remember { BringIntoViewRequester() }
@@ -311,7 +327,8 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
     }
     JournalField(value, { if (it.length <= max) change(it) }, label,
         modifier = modifier.bringIntoViewRequester(bring).onFocusChanged { focused = it.isFocused },
-        singleLine = single, maxLines = if (single) 1 else 5)
+        singleLine = single, maxLines = if (single) 1 else 5,
+        isError = supportingError != null, supportingText = supportingError)
 }
 
 @Composable internal fun DateField(label: String, value: String, update: (String) -> Unit, required: Boolean = false, maxDate: LocalDate? = null,enabled: Boolean=true, clearLabel: String = "清除日期") {
@@ -395,10 +412,6 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
                 if (visit.actualDate != null) Text("实际就诊 ${displayDate(visit.actualDate!!)}${visit.actualTime?.let { " $it" }.orEmpty()}", style = MaterialTheme.typography.bodySmall)
                 if (!visit.actualHospital.isNullOrBlank()) Text("就诊医院：${visit.actualHospital}", style = MaterialTheme.typography.bodySmall)
             } } }
-            if (visit.status == "SCHEDULED") item { Inset {
-                VisitReminderCard(visit.reminderDate, visit.reminderTime, busy,
-                    onEdit = { editingReminder = true }, onClear = onClearReminder)
-            } }
             if (visit.preparation.isNotBlank()) item { Inset { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 JournalSectionTitle("准备事项")
                 Text(visit.preparation)
@@ -415,6 +428,10 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
                     Text(visit.advice)
                 } } }
             }
+            if (visit.status == "SCHEDULED") item { Inset {
+                VisitReminderCard(visit.reminderDate, visit.reminderTime, busy,
+                    onEdit = { editingReminder = true }, onClear = onClearReminder)
+            } }
             item { Inset { RecordRow("产检资料", "", "ic-file-text.svg", onClick = onDocuments.takeUnless { busy }) } }
             if (visit.status != "CANCELLED") {
                 item { Inset { JournalButton(if (visit.status == "COMPLETED") "修改就诊记录" else "记录实际就诊", enabled = !busy, onClick = onComplete) } }
@@ -434,14 +451,14 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     if (visit.status != "CANCELLED") {
-                        DropdownMenuItem(
+                        JournalMenuItem(
                             text = { Text("修改预约", style = MaterialTheme.typography.labelLarge) },
                             leadingIcon = { DesignIcon("ic-edit.svg", size = 20.dp) },
                             onClick = { showingActions = false; onEdit() },
                         )
                     }
                     if (visit.status == "SCHEDULED") {
-                        DropdownMenuItem(
+                        JournalMenuItem(
                             text = { Text("取消这次预约", style = MaterialTheme.typography.labelLarge) },
                             leadingIcon = { DesignIcon("ic-calendar-x.svg", size = 20.dp) },
                             modifier = Modifier.testTag("visit-cancel"),
@@ -450,7 +467,7 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
                     if (visit.status != "CANCELLED") {
                         HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                    DropdownMenuItem(
+                    JournalMenuItem(
                         text = { Text("删除产检记录", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error) },
                         leadingIcon = { DesignIcon("ic-trash.svg", size = 20.dp, tint = MaterialTheme.colorScheme.error) },
                         modifier = Modifier.testTag("visit-delete"),

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -89,9 +88,9 @@ internal fun PreconceptionVisitDetailScreen(visit: VisitEntity?,busy: Boolean,on
                 JournalTextAction("更多操作", Modifier.testTag("pre-visit-more"), enabled = !busy,
                     onClick = { showingActions = true })
                 DropdownMenu(showingActions && !busy, { showingActions = false }) {
-                    DropdownMenuItem(text = { Text("修改预约") }, modifier = Modifier.testTag("edit-pre-visit"),
+                    JournalMenuItem(text = { Text("修改预约") }, modifier = Modifier.testTag("edit-pre-visit"),
                         onClick = { showingActions = false; onEdit() })
-                    DropdownMenuItem(text = { Text("取消这次预约", color = MaterialTheme.colorScheme.error) },
+                    JournalMenuItem(text = { Text("取消这次预约", color = MaterialTheme.colorScheme.error) },
                         leadingIcon = { DesignIcon("ic-calendar-x.svg", size = 20.dp, tint = MaterialTheme.colorScheme.error) },
                         modifier = Modifier.testTag("cancel-pre-visit"),
                         onClick = { showingActions = false; onCancel(true) })

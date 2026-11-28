@@ -89,7 +89,7 @@ internal fun MeasurementScreen(pregnancy: PregnancyEntity?, model: JournalViewMo
             items(latestDefinitions.filter {it.kind=="CUSTOM"},key={"definition-${it.id}"},contentType={"definition"}) { def -> Inset { JournalTextAction("管理指标：${def.name} · ${def.unit}（第${def.version}版）",
                 onClick = { definitionEditorId = def.id }) } }
         } else {
-            item { Inset { Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(7,30,0).forEach { range -> JournalTag(days==range,{days=range},{Text(if(range==0) "全部" else "近${range}天")}) } } } }
+            item { Inset { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { listOf(7,30,0).forEach { range -> JournalTag(days==range,{days=range},{Text(if(range==0) "全部" else "近${range}天")}) } } } }
             if (groups.isEmpty() && !loading && failure == null) item { Inset {
                 JournalEmptyState("此范围没有测量数据。", action = {
                     if (days != 0 && records.size > filtered.size) {
@@ -183,6 +183,7 @@ private fun DefinitionDialog(pregnancyId: String, previous: MetricDefinitionEnti
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun MeasurementEditorScreen(form: MeasurementForm, model: JournalViewModel, busy: Boolean) {
     val definitions by remember(form.pregnancyId,model){model.measurements.definitions(form.pregnancyId)}.collectAsStateWithLifecycle(emptyList())
     val available=definitions.groupBy {it.logicalId}.values.map {it.maxBy {d->d.version}}
@@ -192,7 +193,7 @@ internal fun MeasurementEditorScreen(form: MeasurementForm, model: JournalViewMo
         if(form.id==null) Box {
             OutlinedButton({expanded=true},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),
                 shape=RoundedCornerShape(16.dp)){Text("指标：${def?.name ?: "选择指标"} · ${def?.unit.orEmpty()}")}
-            DropdownMenu(expanded,{expanded=false}) { available.forEach { item -> DropdownMenuItem({Text("${item.name} · ${item.unit}")},{expanded=false;model.updateMeasurement(form.copy(definitionId=item.id,values=emptyMap()))}) } }
+            DropdownMenu(expanded,{expanded=false}) { available.forEach { item -> JournalMenuItem({Text("${item.name} · ${item.unit}")},{expanded=false;model.updateMeasurement(form.copy(definitionId=item.id,values=emptyMap()))}) } }
         } else JournalCard {
             Text("${def?.name.orEmpty()} · ${def?.unit.orEmpty()} · 原指标第${def?.version ?: 1}版",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -204,7 +205,7 @@ internal fun MeasurementEditorScreen(form: MeasurementForm, model: JournalViewMo
                     modifier=Modifier.testTag("measurement-$key"), enabled=!busy)
             }
             if(def?.kind=="GLUCOSE") {
-                Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("FASTING" to "空腹","POST_MEAL" to "餐后","OTHER" to "其他").forEach {(value,label)->JournalTag(form.scenario==value,{model.updateMeasurement(form.copy(scenario=value))},{Text(label)},enabled=!busy)} }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { listOf("FASTING" to "空腹","POST_MEAL" to "餐后","OTHER" to "其他").forEach {(value,label)->JournalTag(form.scenario==value,{model.updateMeasurement(form.copy(scenario=value))},{Text(label)},enabled=!busy)} }
                 if(form.scenario=="POST_MEAL") JournalField(form.minutes,{model.updateMeasurement(form.copy(minutes=it))}, "餐后分钟数", enabled=!busy)
             }
             DateField("测量日期",form.date,{model.updateMeasurement(form.copy(date=it))},required=true,maxDate=LocalDate.now())

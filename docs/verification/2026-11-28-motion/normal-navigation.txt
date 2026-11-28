@@ -1,0 +1,9 @@
+
+cn.yunji.journal.NavigationExperienceTest:..
+cn.yunji.journal.UiSnapshotCoverageTest:.
+
+Time: 20.585
+
+OK (3 tests)
+
+

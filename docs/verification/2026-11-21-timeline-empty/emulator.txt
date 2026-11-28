@@ -1,0 +1,9 @@
+
+cn.yunji.journal.UiStateMatrixTest:.........
+cn.yunji.journal.NavigationExperienceTest:..
+
+Time: 71.125
+
+OK (11 tests)
+
+

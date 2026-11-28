@@ -329,6 +329,7 @@ class NavigationExperienceTest {
         val point = runBlocking { db.journalDao().occurrencesForDate(pregnancyId, date.toString()).single() }
         ui.onNodeWithText("我的").performClick(); settle()
         ui.onNodeWithText("服药记录").performScrollTo().performClick(); settle()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("补记服药").fetchSemanticsNodes().isNotEmpty() }
         listOf("今天", "历史", "方案", "补记服药").forEach { ui.onNodeWithText(it, substring = false).assertExists() }
         ui.waitUntil(10_000) {
             runCatching { ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("intake-point-${point.id}")) }.isSuccess
@@ -898,7 +899,8 @@ class NavigationExperienceTest {
         assertEquals("10:15", saved.reminderTime)
         val reminderShot = File(context.getExternalFilesDir(null), "verification/c05-visit-reminder.png").apply { parentFile!!.mkdirs() }
         reminderShot.outputStream().use { ui.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("clear-visit-reminder"))
+        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("visit-reminder-actions"))
+        ui.onNodeWithTag("visit-reminder-actions").performClick()
         ui.onNodeWithTag("clear-visit-reminder").performClick(); settle()
         ui.waitUntil(5_000) { runBlocking { db.journalDao().visit(visit.id)?.reminderDate == null } }
     }
@@ -1075,9 +1077,9 @@ class NavigationExperienceTest {
             val leavingMore = ui.onNodeWithTag("管理孕期").fetchSemanticsNode().boundsInRoot.left
             assertTrue("返回页面应向右移出", leavingMore > leaving && leaving >= 0f)
             ui.mainClock.advanceTimeBy(400)
-            ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
-        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
         } finally { ui.mainClock.autoAdvance = true }
+        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
+        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
     }
 
     @Test fun calendarMonthAndCancellationRemainConsistentAfterReturning() {
@@ -1175,10 +1177,10 @@ class NavigationExperienceTest {
             ui.mainClock.advanceTimeByFrame()
             ui.runOnUiThread { dispatcher.dispatchOnBackProgressed(BackEventCompat(300f, 300f, .7f, BackEventCompat.EDGE_LEFT)); dispatcher.onBackPressed() }
             ui.mainClock.advanceTimeBy(600)
-            ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
-        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
-            ui.onNodeWithTag("管理孕期").assertDoesNotExist()
         } finally { ui.mainClock.autoAdvance = true }
+        ui.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("home-profile-switch"))
+        ui.onNodeWithTag("home-profile-switch").assertIsDisplayed()
+        ui.onNodeWithTag("管理孕期").assertDoesNotExist()
     }
 
     /**

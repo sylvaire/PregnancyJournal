@@ -26,7 +26,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.*
 import androidx.navigation3.ui.NavDisplay
-import cn.yunji.journal.BuildConfig
 import cn.yunji.journal.core.designsystem.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -79,6 +78,8 @@ import kotlinx.serialization.Serializable
 
 internal fun isRoot(key: Any?) = key == TodayRoute || key == VisitsRoute || key == ProfilesRoute || key==RecordsRoute
 
+private const val PageSlideDurationMillis = 270
+
 @Composable
 fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null,onSecurity: (()->Unit)?=null) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -88,6 +89,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
     // Root tabs retain their own list/calendar state even when replaced in the back stack.
     val tabsState = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
+    var conversionNotice by remember { mutableStateOf<String?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
     val navigationGate=remember {NavigationTapGate()}
     fun acceptNavigation(action: Any): Boolean {
@@ -122,7 +124,10 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                     is VisitRecordRoute -> { model.editVisit(key.id, key.pregnancyId, actual = true).join(); model.hasVisitEditor(key.id, key.pregnancyId, actual = true) }
                     else -> true
                 }
-                if (prepared) stack.add(key)
+                if (prepared) {
+                    conversionNotice = null
+                    stack.add(key)
+                }
             } finally { preparing = false }
         }
     }
@@ -134,6 +139,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
     }
     fun switchTab(key: NavKey) {
         if (busy || preparing || stack.lastOrNull() == key || !acceptNavigation("tab" to key)) return
+        conversionNotice = null
         stack.clear(); stack.add(key)
     }
     // One record-kind router shared by the preconception home and records pages.
@@ -166,7 +172,12 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 JournalEvent.Saved -> { pop(force = true); launch { snackbar.showSnackbar("已保存到本机") } }
                 is JournalEvent.Deleted -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
                 is JournalEvent.FollowUpScheduled -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
-                is JournalEvent.Converted -> { stack.clear(); stack.add(TodayRoute); launch { snackbar.showSnackbar(event.message) } }
+                is JournalEvent.Converted -> {
+                    snackbar.currentSnackbarData?.dismiss()
+                    conversionNotice = event.message
+                    stack.clear()
+                    stack.add(TodayRoute)
+                }
                 is JournalEvent.ConversionUndone -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
                 is JournalEvent.Error -> launch { snackbar.showSnackbar(event.message) }
                 is JournalEvent.Notice -> launch { snackbar.showSnackbar(event.message) }
@@ -197,18 +208,18 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
             transitionSpec = {
                 if (initialState.metadata["root"] == true && targetState.metadata["root"] == true)
                     fadeIn(tween(160)) togetherWith fadeOut(tween(120))
-                else (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * direction } togetherWith
-                    slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it * direction / 4 })
+                else (slideInHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { it * direction } togetherWith
+                    slideOutHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * direction / 4 })
                     .apply { targetContentZIndex = 1f }
             },
             popTransitionSpec = {
-                (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it * direction / 4 } togetherWith
-                    slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * direction }).apply { targetContentZIndex = -1f }
+                (slideInHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * direction / 4 } togetherWith
+                    slideOutHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { it * direction }).apply { targetContentZIndex = -1f }
             },
             predictivePopTransitionSpec = { edge ->
                 val sign = if (edge == BackEventCompat.EDGE_RIGHT) -1 else 1
-                (slideInHorizontally(tween(320)) { -it * sign / 4 } togetherWith
-                    slideOutHorizontally(tween(320)) { it * sign }).apply { targetContentZIndex = -1f }
+                (slideInHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * sign / 4 } togetherWith
+                    slideOutHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { it * sign }).apply { targetContentZIndex = -1f }
             },
             entryProvider = entryProvider {
                 entry<TodayRoute>(metadata = mapOf("root" to true)) {
@@ -231,7 +242,8 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                                 onIntakes={push(IntakesRoute)},onVisits={switchTab(VisitsRoute)},onDocuments={push(TimelineRoute("DOCUMENT"))},
                                 onMeasurements={push(MeasurementsRoute)},onJournal={push(JournalEntryEditorRoute(state.active!!.id))},
                                 onDocument={push(TimelineSourceRoute(state.active!!.id,"DOCUMENT",it))},onBackup={push(CloudConnectionRoute)},
-                                onEditPregnancy={push(PregnancyEditorRoute(state.active!!.id))})
+                                onEditPregnancy={push(PregnancyEditorRoute(state.active!!.id))},
+                                onRecords={push(TimelineRoute())}, conversionNotice=conversionNotice)
                         }
                     }
                 }
@@ -265,7 +277,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                                   Inset {RecordRow("导出资料","数据包与就诊摘要 PDF","ic-export.svg") {push(ExportRoute)}}
                                 Inset { JournalSectionTitle("偏好与提醒") }
                                 Inset { RecordRow("提醒设置", "", "ic-bell.svg") { push(ReminderSettingsRoute) } }
-                                Inset { Text("孕迹 ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall) }
+                                Inset { AppUpdateEntry() }
                             }
                         }
                     }
@@ -490,7 +502,8 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 entry<PregnancyManagerRoute> {
                     JournalPage(title = "管理孕期", back = { pop() }) {
                         ProfilesScreen(state, busy, { push(PregnancyEditorRoute()) }, { push(PregnancyEditorRoute(it)) }, model::select,
-                            { id, status -> model.changeStatus(id, status) }, { push(PregnancyHistoryRoute(it)) }, { deletingRoot = "PREGNANCY" to it })
+                            { id, status -> model.changeStatus(id, status) }, { push(PregnancyHistoryRoute(it)) }, { deletingRoot = "PREGNANCY" to it },
+                            onRecords = { push(TimelineRoute()) })
                     }
                 }
                 entry<PregnancyHistoryRoute> { key ->

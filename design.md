@@ -18,7 +18,7 @@
 | 次要文字 `onSurfaceVariant` | `#5F7166` | `#B9C8BB` |
 | 主操作 `primary / onPrimary` | `#356B53 / #FFFFFF` | `#A5D0B3 / #173D2A` |
 | 强调容器 `primaryContainer / onPrimaryContainer` | `#E7F0E6 / #356B53` | `#294C39 / #D5EBD8` |
-| 控件描边 `outline` | `#91A294` | `#8A9D8D` |
+| 控件描边 `outline` | `#788A7D` | `#8A9D8D` |
 | 弱描边 `outlineVariant` | `#DDE4DA` | `#405647` |
 | 错误 `error / onError` | `#A44238 / #FFFFFF` | `#F2B8B5 / #601410` |
 | 错误容器 `errorContainer / onErrorContainer` | `#FCECE7 / #A44238` | `#8C1D18 / #F9DEDC` |

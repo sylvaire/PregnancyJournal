@@ -1,0 +1,11 @@
+
+cn.yunji.journal.NavigationExperienceTest:.
+cn.yunji.journal.ExtremeLayoutMatrixTest:
+cn.yunji.journal.ExtremeLayoutMatrixTest:
+cn.yunji.journal.LockEntryMatrixTest:.
+
+Time: 17.484
+
+OK (3 tests)
+
+

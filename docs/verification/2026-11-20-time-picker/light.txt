@@ -1,0 +1,6 @@
+cn.yunji.journal.PickerExperienceTest:....
+cn.yunji.journal.CustomReminderUiTest:...
+
+Time: 32.081
+
+OK (7 tests)
