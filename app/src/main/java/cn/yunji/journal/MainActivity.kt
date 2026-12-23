@@ -28,6 +28,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.rememberNavBackStack
+import cn.yunji.journal.core.designsystem.FullScreenMotion
+import cn.yunji.journal.core.designsystem.JournalAlertDialog
+import cn.yunji.journal.core.designsystem.JournalFullScreenDialog
 import cn.yunji.journal.core.designsystem.PregnancyTheme
 import cn.yunji.journal.core.security.*
 import cn.yunji.journal.data.*
@@ -116,41 +119,69 @@ class MainActivity: FragmentActivity() {
                 // Preserve registered system-picker callbacks until an actual session revocation.
                 if(current!=null) Box(if(covered)Modifier.alpha(0f).clearAndSetSemantics {} else Modifier) {
                     CompositionLocalProvider(LocalFileLaunch provides ::launchFile,LocalRestoreLaunch provides ::openRestore,LocalSafetyActionsAllowed provides !covered) {JournalApp(current,stack){securityMessage=null;showSecurity=true}}
-                    if(showSecurity && !covered) Dialog(onDismissRequest={showSecurity=false},properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false,securePolicy=SecureFlagPolicy.SecureOn)) {
+                    if(!covered) JournalFullScreenDialog(
+                        visible = showSecurity,
+                        onDismissRequest = { showSecurity = false },
+                        securePolicy = SecureFlagPolicy.SecureOn,
+                        motion = FullScreenMotion.Slide,
+                    ) {
                         JournalPage(title="安全设置",back={showSecurity=false}) {
                             securityTick
                             SecuritySettingsScreen(SecurityUi(settings.lockEnabled(),keys.strict(),settings.timeoutMinutes(),securityMessage),::securityAction)
                         }
                     }
-                    pendingEvent?.takeIf {!covered}?.let {event -> AlertDialog(onDismissRequest={clearPending()},title={Text(if(pending?.action==ReminderContract.ACTION_TAKEN)"确认记录为已服用？" else "稍后10分钟提醒？")},
-                        text={Text("${event.title}\n${event.body}\n请按实际情况确认。")},
-                        confirmButton={TextButton(::confirmPending,enabled=!busy){Text("确认")}},dismissButton={TextButton({clearPending()},enabled=!busy){Text("取消")}}) }
-                    backupPhase?.takeIf {!covered}?.let {phase->AlertDialog(onDismissRequest={},title={Text("正在导出备份")},text={Text(phase)},confirmButton={TextButton({applyingFile?.cancel()}){Text("取消备份")}})}
-                    fileResult?.takeIf {!covered && backupPhase==null}?.let {result -> AlertDialog(onDismissRequest={discardFile()},title={Text(if(result.backupStarted)"上次备份需要重新选择位置" else if(!result.returned)"上次文件选择尚未完成" else when(result.request.kind){"REPLACE"->REPLACE_ORIGINAL_TITLE;"EXPORT"->"继续导出原件？";"BACKUP"->"开始制作加密备份？";"SAFETY_EXPORT"->"导出这份安全副本？";else->"继续处理所选文件？"})},
-                        text={Text(if(result.backupStarted)"上次导出已中断，所选位置可能留下未验证文件。请到保存位置删除本次创建的文件（如仍存在），再取消这次选择并重新导出。原资料保持不变。" else if(!result.returned)"可以取消这次选择后重新操作。原资料保持不变。" else if(result.request.kind=="REPLACE")REPLACE_ORIGINAL_MESSAGE + "记录已变化时不会覆盖。" else if(result.request.kind=="BACKUP")"将校验完整数据后保存到所选位置。请确认恢复密钥已单独保管。" else if(result.request.kind=="SAFETY_EXPORT")"将原样保存加密副本并核对文件，需要使用该副本对应的恢复密钥。" else "已恢复${result.uris.size}个文件的选择结果，确认后继续。")},
-                        confirmButton={if(result.canApply)TextButton({applyFile(result)},enabled=!busy){Text("继续")}},dismissButton={TextButton({discardFile()},enabled=!busy){Text("取消")}}) }
+                    pendingEvent?.takeIf {!covered}?.let {event -> JournalAlertDialog(
+                        onDismissRequest = { clearPending() },
+                        title = if (pending?.action == ReminderContract.ACTION_TAKEN) "确认记录为已服用？" else "稍后10分钟提醒？",
+                        confirmLabel = "确认",
+                        confirmEnabled = !busy,
+                        dismissEnabled = !busy,
+                        onConfirm = ::confirmPending,
+                    ) { Text("${event.title}\n${event.body}\n请按实际情况确认。") } }
+                    backupPhase?.takeIf {!covered}?.let {phase -> JournalAlertDialog(
+                        onDismissRequest = {},
+                        title = "正在导出备份",
+                        confirmLabel = "取消备份",
+                        confirmDanger = true,
+                        dismissLabel = null,
+                        onConfirm = { applyingFile?.cancel() },
+                    ) { Text(phase) } }
+                    fileResult?.takeIf {!covered && backupPhase==null}?.let {result -> JournalAlertDialog(
+                        onDismissRequest = { discardFile() },
+                        title = if(result.backupStarted)"上次备份需要重新选择位置" else if(!result.returned)"上次文件选择尚未完成" else when(result.request.kind){"REPLACE"->REPLACE_ORIGINAL_TITLE;"EXPORT"->"继续导出原件？";"BACKUP"->"开始制作加密备份？";"SAFETY_EXPORT"->"导出这份安全副本？";else->"继续处理所选文件？"},
+                        confirmLabel = if (result.canApply) "继续" else "取消",
+                        confirmEnabled = !busy,
+                        onConfirm = if (result.canApply) ({ applyFile(result) }) else ({ discardFile() }),
+                        dismissLabel = if (result.canApply) "取消" else null,
+                        dismissEnabled = !busy,
+                    ) { Text(if(result.backupStarted)"上次导出已中断，所选位置可能留下未验证文件。请到保存位置删除本次创建的文件（如仍存在），再取消这次选择并重新导出。原资料保持不变。" else if(!result.returned)"可以取消这次选择后重新操作。原资料保持不变。" else if(result.request.kind=="REPLACE")REPLACE_ORIGINAL_MESSAGE + "记录已变化时不会覆盖。" else if(result.request.kind=="BACKUP")"将校验完整数据后保存到所选位置。请确认恢复密钥已单独保管。" else if(result.request.kind=="SAFETY_EXPORT")"将原样保存加密副本并核对文件，需要使用该副本对应的恢复密钥。" else "已恢复${result.uris.size}个文件的选择结果，确认后继续。") } }
                 }
                 if(covered && current!=null) Dialog(onDismissRequest={},properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false,securePolicy=SecureFlagPolicy.SecureOn)) {
                     Surface(Modifier.fillMaxSize()) {UnlockScreen(busy || authenticationRunning,error){authenticate(if(pending!=null)"NOTIFICATION" else "UNLOCK")}}
                 }
                 if(current==null) Surface(Modifier.fillMaxSize()) {UnlockScreen(busy || authenticationRunning,error){authenticate(if(pending!=null)"NOTIFICATION" else "UNLOCK")}}
                 }
-                if(restoreOpen && activityResumed && (!covered || restoreState.stage in setOf("RESTORING","DONE","ERROR"))) {
-                    Dialog(onDismissRequest={if(restoreState.stage!="RESTORING")cancelRestore()},properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false,securePolicy=SecureFlagPolicy.SecureOn)) {
-                        Surface(Modifier.fillMaxSize()) {JournalPage(title="恢复资料",back={if(restoreState.stage!="RESTORING")cancelRestore()}) {
-                            RestoreContent(restoreState,::chooseRestoreFile,restoreController::key,restoreController::prepare,
-                                restoreController::acknowledge,::confirmRestore,::cancelRestore,::reopenRestoredLibrary,hostBusy=busy,
-                                startCloud=restoreController::startCloud,findCloud=restoreController::findCloud,
-                                selectSnapshot=restoreController::selectSnapshot)
-                        }}
-                    }
+                val restoreVisible = restoreOpen && activityResumed && (!covered || restoreState.stage in setOf("RESTORING","DONE","ERROR"))
+                if (activityResumed) JournalFullScreenDialog(
+                    visible = restoreVisible,
+                    onDismissRequest = { if (restoreState.stage != "RESTORING") cancelRestore() },
+                    securePolicy = SecureFlagPolicy.SecureOn,
+                    motion = FullScreenMotion.Slide,
+                ) {
+                    Surface(Modifier.fillMaxSize()) { JournalPage(title="恢复资料",back={if(restoreState.stage!="RESTORING")cancelRestore()}) {
+                        RestoreContent(restoreState,::chooseRestoreFile,restoreController::key,restoreController::prepare,
+                            restoreController::acknowledge,::confirmRestore,::cancelRestore,::reopenRestoredLibrary,hostBusy=busy,
+                            startCloud=restoreController::startCloud,findCloud=restoreController::findCloud,
+                            selectSnapshot=restoreController::selectSnapshot)
+                    } }
                 }
                 notice?.let { message ->
-                    AlertDialog(
+                    JournalAlertDialog(
                         onDismissRequest = { notice = null },
-                        text = { Text(message) },
-                        confirmButton = { TextButton({ notice = null }) { Text("知道了") } },
-                    )
+                        confirmLabel = "知道了",
+                        dismissLabel = null,
+                        onConfirm = { notice = null },
+                    ) { Text(message) }
                 }
             }
         }

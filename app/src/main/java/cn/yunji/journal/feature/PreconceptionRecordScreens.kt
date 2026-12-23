@@ -1,17 +1,21 @@
 package cn.yunji.journal.feature
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cn.yunji.journal.core.database.BasalTemperatureEntity
 import cn.yunji.journal.core.database.DailyObservationEntity
@@ -83,7 +87,7 @@ internal fun PreconceptionRecordsScreen(profile: PreconceptionProfileEntity,reco
     busy: Boolean,onAdd: (String)->Unit,onEdit: (String,String)->Unit,onTemperatureHistory: ()->Unit,onSettings: ()->Unit) {
     LazyColumn(Modifier.testTag("preconception-records-list"),contentPadding=PaddingValues(bottom=32.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("header") {Inset {PageHeader("备孕记录",profile.title)}}
+        item("header") { PageHeader("备孕记录", profile.title) }
         item("settings") {Inset {RecordRow("档案设置","名称与当前阶段","ic-user.svg",onSettings)}}
         item("period-heading") {Inset {JournalSectionTitle("月经记录")}}
         if(!records.loaded)item("period-loading") {Inset {JournalLoading(text="正在读取记录…")}}
@@ -309,6 +313,23 @@ internal fun TemperatureEditorScreen(form: TemperatureForm,busy: Boolean,update:
     }
 }
 
+private fun temperaturePointOffset(
+    index: Int,
+    count: Int,
+    decimalValue: String,
+    min: Double,
+    span: Double,
+    height: Float,
+    plotStart: Float,
+    plotEnd: Float,
+    padY: Float,
+): Offset {
+    val value = decimalValue.toDoubleOrNull() ?: min
+    val x = plotStart + (plotEnd - plotStart) * (if (count == 1) 0.5f else index / (count - 1f))
+    val y = padY + (height - padY * 2f) * (1f - ((value - min) / span).toFloat())
+    return Offset(x, y)
+}
+
 @Composable
 internal fun TemperatureTrendScreen(records: PreconceptionRecordsState,busy: Boolean,onAdd: ()->Unit,onEdit: (String)->Unit) {
     val ordered=records.temperatures.sortedBy {it.measuredAt}
@@ -316,28 +337,74 @@ internal fun TemperatureTrendScreen(records: PreconceptionRecordsState,busy: Boo
     val primaryIds=records.primaries.map {it.recordId}.toSet()
     LazyColumn(Modifier.testTag("temperature-trend-list"),contentPadding=PaddingValues(bottom=32.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("chart") {Inset {JournalCard {
-            val axis=MaterialTheme.colorScheme.outline
-            val dot=MaterialTheme.colorScheme.primary
-            val values=points.mapNotNull {it.decimalValue.toDoubleOrNull()}
-            if(points.size<2) {
-                Text("至少两条测量后显示趋势点。",style=MaterialTheme.typography.bodyMedium)
+        item("chart") { Inset { JournalCard {
+            val axis = MaterialTheme.colorScheme.outlineVariant
+            val guideColor = axis.copy(alpha = 0.65f)
+            val dot = MaterialTheme.colorScheme.primary
+            val halo = dot.copy(alpha = 0.2f)
+            val values = points.mapNotNull { it.decimalValue.toDoubleOrNull() }
+            if (points.size < 2 || values.size < 2) {
+                Text("至少两条测量后显示趋势点。", style = MaterialTheme.typography.bodyMedium)
             } else {
-                Canvas(Modifier.fillMaxWidth().height(180.dp)) {
-                    val min=values.min();val max=values.max();val span=(max-min).takeIf {it>1e-6} ?: 1.0
-                    drawLine(axis,Offset(16f,size.height-16f),Offset(size.width-16f,size.height-16f),strokeWidth=1.5f)
-                    drawLine(axis,Offset(16f,16f),Offset(16f,size.height-16f),strokeWidth=1.5f)
-                    points.forEachIndexed {index,entry->
-                        val value=entry.decimalValue.toDoubleOrNull() ?: return@forEachIndexed
-                        val x=16f+(size.width-32f)*(if(points.size==1)0.5f else index/(points.size-1f))
-                        val y=16f+(size.height-32f)*(1f-((value-min)/span).toFloat())
-                        drawCircle(dot,5.dp.toPx(),Offset(x,y))
+                val min = values.min()
+                val max = values.max()
+                val span = (max - min).takeIf { it > 1e-6 } ?: 1.0
+                Text("基础体温（°C）", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
+                    Row(Modifier.fillMaxWidth().height(180.dp).padding(horizontal = 12.dp, vertical = 12.dp)) {
+                        Column(Modifier.fillMaxHeight().widthIn(max = 64.dp).padding(end = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                            Text(String.format(java.util.Locale.ROOT, "%.2f", max), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(String.format(java.util.Locale.ROOT, "%.2f", min), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Canvas(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .semantics { contentDescription = "基础体温散点趋势，详细数值见下方列表" }
+                                .pointerInput(points, busy) {
+                                    detectTapGestures { tap ->
+                                        if (!busy) {
+                                            val plotStart = 18.dp.toPx()
+                                            val plotEnd = (size.width - 14.dp.toPx()).coerceAtLeast(plotStart)
+                                            val padY = 12.dp.toPx()
+                                            points.indices.minByOrNull {
+                                                (temperaturePointOffset(it, points.size, points[it].decimalValue, min, span, size.height.toFloat(), plotStart, plotEnd, padY) - tap).getDistance()
+                                            }?.let { onEdit(points[it].id) }
+                                        }
+                                    }
+                                },
+                        ) {
+                            val axisX = 6.dp.toPx()
+                            val plotStart = 18.dp.toPx()
+                            val plotEnd = (size.width - 14.dp.toPx()).coerceAtLeast(plotStart)
+                            val padY = 12.dp.toPx()
+                            val topY = padY
+                            val bottomY = size.height - padY
+                            val midY = (topY + bottomY) / 2f
+                            val lineEnd = size.width - 6.dp.toPx()
+                            drawLine(guideColor, Offset(axisX, topY), Offset(lineEnd, topY), strokeWidth = 1.dp.toPx())
+                            drawLine(guideColor, Offset(axisX, midY), Offset(lineEnd, midY), strokeWidth = 1.dp.toPx())
+                            drawLine(axis, Offset(axisX, bottomY), Offset(lineEnd, bottomY), strokeWidth = 1.dp.toPx())
+                            drawLine(axis, Offset(axisX, topY), Offset(axisX, bottomY), strokeWidth = 1.dp.toPx())
+                            val lastIndex = points.lastIndex
+                            points.forEachIndexed { index, item ->
+                                val center = temperaturePointOffset(index, points.size, item.decimalValue, min, span, size.height, plotStart, plotEnd, padY)
+                                if (index == lastIndex) {
+                                    drawCircle(halo, 9.dp.toPx(), center)
+                                    drawCircle(dot, 5.5.dp.toPx(), center)
+                                } else {
+                                    drawCircle(dot, 4.5.dp.toPx(), center)
+                                }
+                            }
+                        }
                     }
                 }
-                Text("最近一次：${points.last().decimalValue}°C · ${displayDateTime(points.last().localDate,points.last().localTime)}",
-                    style=MaterialTheme.typography.bodySmall)
+                Text("最近一次：${points.last().decimalValue}°C · ${displayDateTime(points.last().localDate, points.last().localTime)}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                Text("纵轴随读数范围缩放", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }}}
+        } } }
         items(ordered.reversed(),key={"trend:"+it.id},contentType={"trend-temperature"}) {entry->Inset {
             val subtitle="${entry.decimalValue}°C · ${factorSummary(entry.factors)}"+
                 if(entry.id in primaryIds)" · 当天主记录" else ""
@@ -443,19 +510,31 @@ internal fun PregnancyTestEditorScreen(form: PregnancyTestForm,busy: Boolean,upd
         }}}
         item("cancel") {Inset {JournalSecondaryButton("取消",Modifier.testTag("cancel-pregnancy-test"),enabled=!busy,onClick=cancel)}}
     }
-    if(pendingMethod!=null)AlertDialog(onDismissRequest={pendingMethod=null},title={Text("切换检验方式？")},
-        text={Text("切换会清空当前填写的检验结果。")},
-        confirmButton={TextButton({val target=requireNotNull(pendingMethod);pendingMethod=null
-            update(form.copy(method=target,result=null,metric="",comparator="EQ",value="",unit="",referenceRange=""))}) {Text("切换")}},
-        dismissButton={TextButton({pendingMethod=null}) {Text("保留当前方式")}})
+    if (pendingMethod != null) JournalAlertDialog(
+        onDismissRequest = { pendingMethod = null },
+        title = "切换检验方式？",
+        confirmLabel = "切换",
+        confirmDanger = true,
+        dismissLabel = "保留当前方式",
+        onConfirm = {
+            val target = requireNotNull(pendingMethod)
+            pendingMethod = null
+            update(form.copy(method = target, result = null, metric = "", comparator = "EQ", value = "", unit = "", referenceRange = ""))
+        },
+    ) { Text("切换会清空当前填写的检验结果。") }
 }
 /** Soft delete with an explicit confirmation; the original values stay in the record and its revision history. */
 @Composable
-private fun DeleteRecordAction(tag: String,enabled: Boolean,onConfirm: ()->Unit) {
-    var confirming by remember {mutableStateOf(false)}
-    JournalDangerButton("删除这条记录",Modifier.testTag(tag),enabled=enabled,onClick={confirming=true})
-    if(confirming)AlertDialog(onDismissRequest={confirming=false},title={Text("删除这条记录？")},
-        text={Text("可在回收站恢复。仅此记录使用的资料会一并移入回收站。")},
-        confirmButton={TextButton({confirming=false;onConfirm()},Modifier.testTag("delete-confirm")) {Text("确认删除")}},
-        dismissButton={TextButton({confirming=false},Modifier.testTag("delete-cancel")) {Text("取消")}})
+private fun DeleteRecordAction(tag: String, enabled: Boolean, onConfirm: () -> Unit) {
+    var confirming by remember { mutableStateOf(false) }
+    JournalDangerButton("删除这条记录", Modifier.testTag(tag), enabled = enabled, onClick = { confirming = true })
+    if (confirming) JournalAlertDialog(
+        onDismissRequest = { confirming = false },
+        title = "删除这条记录？",
+        confirmLabel = "确认删除",
+        confirmDanger = true,
+        confirmModifier = Modifier.testTag("delete-confirm"),
+        dismissModifier = Modifier.testTag("delete-cancel"),
+        onConfirm = { confirming = false; onConfirm() },
+    ) { Text("可在回收站恢复。仅此记录使用的资料会一并移入回收站。") }
 }

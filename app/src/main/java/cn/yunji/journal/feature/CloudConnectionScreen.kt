@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.yunji.journal.core.designsystem.JournalButton
 import cn.yunji.journal.core.designsystem.JournalTextAction
+import cn.yunji.journal.core.designsystem.JournalAlertDialog
 import cn.yunji.journal.core.designsystem.JournalCard
 import cn.yunji.journal.core.designsystem.JournalKeyValue
 import cn.yunji.journal.core.designsystem.JournalSettingRow
@@ -58,17 +59,28 @@ fun CloudConnectionScreen(controller: CloudConnectionController, backup: CloudBa
 @Composable
 internal fun CloudDirectoryDialog(state: CloudUiState, path: List<String>, close: () -> Unit,
     parent: () -> Unit, choose: (String) -> Unit, use: () -> Unit) {
-        AlertDialog(onDismissRequest=close,title={Text("选择备份父目录")},text={
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max=320.dp).testTag("cloud-directory-list"),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text(if(path.isEmpty())"服务根目录" else path.joinToString("/")) }
-                if(state.testing) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                if(path.isNotEmpty()) item { JournalTextAction("上一级目录", enabled=!state.testing, onClick=parent) }
-                if(!state.directoryComplete && !state.testing) item { Text(state.message ?: "部分子目录不可读取，请核对云盘权限。") }
-                items(state.directoryNames,key={it},contentType={"directory"}) {name->TextButton({choose(name)},enabled=!state.testing){Text(name)}}
-                if(state.directoryNames.isEmpty() && !state.testing && state.directoryComplete)item {Text("没有可显示的子目录，可使用当前目录。")}
+    JournalAlertDialog(
+        onDismissRequest = close,
+        title = "选择备份父目录",
+        confirmLabel = "使用此目录",
+        confirmEnabled = !state.testing && state.message == null,
+        onConfirm = use,
+        onDismiss = close,
+    ) {
+        LazyColumn(
+            Modifier.fillMaxWidth().heightIn(max = 320.dp).testTag("cloud-directory-list"),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item { Text(if (path.isEmpty()) "服务根目录" else path.joinToString("/")) }
+            if (state.testing) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (path.isNotEmpty()) item { JournalTextAction("上一级目录", enabled = !state.testing, onClick = parent) }
+            if (!state.directoryComplete && !state.testing) item { Text(state.message ?: "部分子目录不可读取，请核对云盘权限。") }
+            items(state.directoryNames, key = { it }, contentType = { "directory" }) { name ->
+                JournalTextAction(name, enabled = !state.testing) { choose(name) }
             }
-        },confirmButton={TextButton(use,enabled=!state.testing && state.message==null){Text("使用此目录")}},dismissButton={TextButton(close){Text("取消")}})
+            if (state.directoryNames.isEmpty() && !state.testing && state.directoryComplete) item { Text("没有可显示的子目录，可使用当前目录。") }
+        }
+    }
 }
 
 @Composable
@@ -210,13 +222,28 @@ internal fun CloudConnectionContent(state: CloudUiState,update: (String,String)-
         JournalTextAction(if(state.saved)"清除本机连接" else "重置连接设置", enabled = enabled, danger = true, onClick = { removing = true })
         Text("服务证书必须有效；应用不会忽略证书错误。云盘端仍能看到加密文件大小、数量和访问时间。",style=MaterialTheme.typography.bodySmall)
     }
-    if(removing)AlertDialog(onDismissRequest={removing=false},title={Text("清除本机连接？")},text={Text("本机凭据会移除，云盘文件和本机孕期记录保持不变。")},confirmButton={TextButton({removing=false;disconnect()}){Text("清除")}},dismissButton={TextButton({removing=false}){Text("取消")}})
-    if(forgetting)AlertDialog(onDismissRequest={forgetting=false},title={Text("清除测试标记？")},text={Text("这不会删除云端临时项目；请在云盘核对并自行清理。此操作只影响本机测试标记。")},confirmButton={TextButton({forgetting=false;forget()}){Text("清除标记")}},dismissButton={TextButton({forgetting=false}){Text("取消")}})
-    if(cleaning && runCleanup!=null)AlertDialog(onDismissRequest={cleaning=false},
-        title={Text("立即清理云端备份？")},
-        text={Text("仅清理按保留规则过期的云端备份和不再使用的备份文件。本机资料、历史资料库和其他设备目录会保留；清理失败不会影响已有备份。")},
-        confirmButton={TextButton({cleaning=false;runCleanup()},modifier=Modifier.testTag("cloud-cleanup-confirm")){Text("开始清理")}},
-        dismissButton={TextButton({cleaning=false}){Text("取消")}})
+    if (removing) JournalAlertDialog(
+        onDismissRequest = { removing = false },
+        title = "清除本机连接？",
+        confirmLabel = "清除",
+        confirmDanger = true,
+        onConfirm = { removing = false; disconnect() },
+    ) { Text("本机凭据会移除，云盘文件和本机孕期记录保持不变。") }
+    if (forgetting) JournalAlertDialog(
+        onDismissRequest = { forgetting = false },
+        title = "清除测试标记？",
+        confirmLabel = "清除标记",
+        confirmDanger = true,
+        onConfirm = { forgetting = false; forget() },
+    ) { Text("这不会删除云端临时项目；请在云盘核对并自行清理。此操作只影响本机测试标记。") }
+    if (cleaning && runCleanup != null) JournalAlertDialog(
+        onDismissRequest = { cleaning = false },
+        title = "立即清理云端备份？",
+        confirmLabel = "开始清理",
+        confirmDanger = true,
+        confirmModifier = Modifier.testTag("cloud-cleanup-confirm"),
+        onConfirm = { cleaning = false; runCleanup() },
+    ) { Text("仅清理按保留规则过期的云端备份和不再使用的备份文件。本机资料、历史资料库和其他设备目录会保留；清理失败不会影响已有备份。") }
 }
 
 private fun formatStatusTime(value: Long): String = displayInstant(value, java.time.ZoneId.systemDefault().id)

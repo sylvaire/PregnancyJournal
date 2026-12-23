@@ -17,6 +17,7 @@ import cn.yunji.journal.core.designsystem.JournalField
 import cn.yunji.journal.core.designsystem.JournalSectionTitle
 import cn.yunji.journal.core.designsystem.JournalTextAction
 import cn.yunji.journal.core.designsystem.JournalCard
+import cn.yunji.journal.core.designsystem.JournalExpandable
 import cn.yunji.journal.core.designsystem.JournalSettingRow
 import cn.yunji.journal.core.designsystem.RecordRow
 
@@ -45,17 +46,20 @@ internal fun ExportContent(state: ExportUiState, updateRange: (String, String) -
         if (!state.rangeValid) JournalError("日期范围无效，请检查起止日期。")
 
         RecordRow("选择导出内容", "已选择 ${state.sections.size} 类资料",
-            "ic-filter.svg", { scopeExpanded = !scopeExpanded }, Modifier.testTag("export-scope-toggle"))
-        if (scopeExpanded) JournalCard {
-            cn.yunji.journal.core.export.ExportScope.ALL_SECTIONS.forEach { section ->
-                val sensitive = section in cn.yunji.journal.core.export.ExportScope.SENSITIVE_SECTIONS
-                JournalCheckboxRow(
-                    checked = section in state.sections,
-                    onCheckedChange = { toggleSection(section) },
-                    label = sectionLabel(section) + if (sensitive) "（敏感，默认不导出）" else "",
-                    enabled = !state.busy && (!sensitive || state.includeSensitive),
-                    modifier = Modifier.testTag("export-section-$section"),
-                )
+            "ic-filter.svg", { scopeExpanded = !scopeExpanded }, Modifier.testTag("export-scope-toggle"),
+            expanded = scopeExpanded)
+        JournalExpandable(visible = scopeExpanded) {
+            JournalCard {
+                cn.yunji.journal.core.export.ExportScope.ALL_SECTIONS.forEach { section ->
+                    val sensitive = section in cn.yunji.journal.core.export.ExportScope.SENSITIVE_SECTIONS
+                    JournalCheckboxRow(
+                        checked = section in state.sections,
+                        onCheckedChange = { toggleSection(section) },
+                        label = sectionLabel(section) + if (sensitive) "（敏感，默认不导出）" else "",
+                        enabled = !state.busy && (!sensitive || state.includeSensitive),
+                        modifier = Modifier.testTag("export-section-$section"),
+                    )
+                }
             }
         }
         JournalCard {

@@ -1,6 +1,16 @@
 package cn.yunji.journal.feature
 
+import androidx.compose.ui.window.SecureFlagPolicy
+import cn.yunji.journal.core.designsystem.DesignIcon
+import cn.yunji.journal.core.designsystem.FullScreenMotion
+import cn.yunji.journal.core.designsystem.JournalDivider
+import cn.yunji.journal.core.designsystem.JournalDropdownMenu
+import cn.yunji.journal.core.designsystem.JournalError
+import cn.yunji.journal.core.designsystem.JournalFullScreenDialog
+import cn.yunji.journal.core.designsystem.JournalFullScreenHeader
+import cn.yunji.journal.core.designsystem.JournalLoading
 import cn.yunji.journal.core.designsystem.JournalMenuItem
+import cn.yunji.journal.core.designsystem.JournalTextAction
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -43,9 +53,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import cn.yunji.journal.core.designsystem.DesignIcon
-import cn.yunji.journal.core.designsystem.JournalFullScreenHeader
-import cn.yunji.journal.core.designsystem.JournalTextAction
+import cn.yunji.journal.core.designsystem.JournalAlertDialog
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.yunji.journal.BuildConfig
@@ -133,20 +141,12 @@ internal fun DocumentPreviewDialog(attachment: AttachmentEntity, model: JournalV
     val replacer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) replacePending = uri
     }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val view = LocalView.current
-        val dark = isSystemInDarkTheme()
-        DisposableEffect(view, dark) {
-            val window = (view.parent as? DialogWindowProvider)?.window
-            if (!BuildConfig.DEBUG) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            window?.let {
-                WindowCompat.getInsetsController(it, it.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
-                }
-            }
-            onDispose { }
-        }
+    JournalFullScreenDialog(
+        visible = true,
+        onDismissRequest = close,
+        securePolicy = if (!BuildConfig.DEBUG) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
+        motion = FullScreenMotion.FadeScale,
+    ) {
         Surface(Modifier.fillMaxSize().testTag("document-preview"), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 JournalFullScreenHeader(
@@ -164,14 +164,18 @@ internal fun DocumentPreviewDialog(attachment: AttachmentEntity, model: JournalV
                     Box {
                         JournalTextAction("更多操作", Modifier.testTag("preview-more-actions"),
                             onClick = { showingActions = true })
-                        DropdownMenu(showingActions, { showingActions = false }) {
-                            JournalMenuItem(text = { Text("替换") }, onClick = {
+                        JournalDropdownMenu(showingActions, { showingActions = false }) {
+                            JournalMenuItem(text = { Text("替换") },
+                                leadingIcon = { DesignIcon("ic-refresh.svg", size = 20.dp) },
+                                onClick = {
                                 showingActions = false
                                 val row = latest ?: attachment
                                 if (fileLaunch != null) fileLaunch(FileRequest("REPLACE", medication = row.medicationId != null, targetId = row.id, revision = row.revision), null)
                                 else runCatching { replacer.launch(if (row.medicationId != null) arrayOf("image/*") else arrayOf("image/*", "application/pdf")) }
                             })
+                            JournalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                             JournalMenuItem(text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { DesignIcon("ic-trash.svg", size = 20.dp, tint = MaterialTheme.colorScheme.error) },
                                 modifier = Modifier.testTag("preview-delete"), onClick = {
                                     showingActions = false
                                     remove()
@@ -179,17 +183,21 @@ internal fun DocumentPreviewDialog(attachment: AttachmentEntity, model: JournalV
                         }
                     }
                 }
+                JournalDivider()
                 if (attachment.mime == "application/pdf") PdfDocumentView(attachment.id, model, Modifier.weight(1f).fillMaxWidth(),compact=compact)
                 else ZoomableDocument(attachment.id, model, Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
     replacePending?.let { uri ->
-        AlertDialog(onDismissRequest = { replacePending = null }, modifier = Modifier.testTag("replace-dialog"),
-            title = { Text(REPLACE_ORIGINAL_TITLE) },
-            text = { Text(REPLACE_ORIGINAL_MESSAGE) },
-            confirmButton = { TextButton({ replacePending = null; model.replaceDocument(attachment.id, uri, (latest ?: attachment).revision) }, Modifier.testTag("confirm-replace-original")) { Text("替换并重新加密") } },
-            dismissButton = { TextButton({ replacePending = null }) { Text("取消") } })
+        JournalAlertDialog(
+            onDismissRequest = { replacePending = null },
+            modifier = Modifier.testTag("replace-dialog"),
+            title = REPLACE_ORIGINAL_TITLE,
+            confirmLabel = "替换并重新加密",
+            confirmModifier = Modifier.testTag("confirm-replace-original"),
+            onConfirm = { replacePending = null; model.replaceDocument(attachment.id, uri, (latest ?: attachment).revision) },
+        ) { Text(REPLACE_ORIGINAL_MESSAGE) }
     }
 }
 
@@ -218,14 +226,14 @@ private fun ZoomableDocument(id: String, model: JournalViewModel, modifier: Modi
         try {
             error = null
             source = model.documents.openPreview(id)
-            withContext(Dispatchers.IO) { region = ImageRegion(source!!) }
+            withContext(Dispatchers.IO) { region = ImageRegion(source) }
             renderer = region
             awaitCancellation()
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { error = "暂时无法打开图片，原件已保留" }
         finally {
             renderer = null
-            withContext(NonCancellable + Dispatchers.IO) { if (region != null) region?.close() else source?.close() }
+            withContext(NonCancellable + Dispatchers.IO) { if (region != null) region.close() else source?.close() }
         }
     }
     var zoom by rememberSaveable(id) { mutableFloatStateOf(1f) }
@@ -276,25 +284,31 @@ private fun ZoomableDocument(id: String, model: JournalViewModel, modifier: Modi
                     native.restore()
                 }
             }
-            if (error != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(error!!, Modifier.padding(24.dp))
-                TextButton({ attempt++ }) { Text("重新打开") }
-            } else if (foreground && (current == null || tile == null)) CircularProgressIndicator()
-            else if (!foreground) Text("返回应用后重新加载图片")
+            if (error != null) Box(Modifier.padding(24.dp)) {
+                JournalError(error!!, retry = { attempt++ }, retryLabel = "重新打开")
+            } else if (foreground && (current == null || tile == null)) JournalLoading()
+            else if (!foreground) Text("返回应用后重新加载图片", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (current != null) Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val center = Offset(viewport.width / 2f, viewport.height / 2f)
-            TextButton({ transform(center, Offset.Zero, 1f / 1.5f) }, enabled = zoom > 1f,
-                modifier = Modifier.testTag("image-zoom-out")) { Text("缩小") }
-            TextButton({ zoom = 1f; pan = Offset.Zero }, modifier = Modifier
-                .testTag("image-zoom-reset")
-                .semantics { stateDescription = "${(zoom * 100).roundToInt()}%" }) { Text("复位") }
-            TextButton({ transform(center, Offset.Zero, 1.5f) }, enabled = zoom < 20f,
-                modifier = Modifier.testTag("image-zoom-in")) { Text("放大") }
+        if (current != null) {
+            JournalDivider()
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val center = Offset(viewport.width / 2f, viewport.height / 2f)
+                JournalTextAction("缩小", Modifier.testTag("image-zoom-out"), enabled = zoom > 1f) {
+                    transform(center, Offset.Zero, 1f / 1.5f)
+                }
+                JournalTextAction(
+                    "复位",
+                    Modifier.testTag("image-zoom-reset")
+                        .semantics { stateDescription = "${(zoom * 100).roundToInt()}%" },
+                ) { zoom = 1f; pan = Offset.Zero }
+                JournalTextAction("放大", Modifier.testTag("image-zoom-in"), enabled = zoom < 20f) {
+                    transform(center, Offset.Zero, 1.5f)
+                }
+            }
         }
     }
 }

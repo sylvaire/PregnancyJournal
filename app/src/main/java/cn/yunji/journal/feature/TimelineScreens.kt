@@ -82,8 +82,8 @@ internal fun RecordsHub(title: String?,canCreate: Boolean,timeline: ()->Unit,jou
         item { Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=24.dp), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf("全部", "日常", "用药", "健康").forEach { name -> JournalTag(category == name, { category = name }, { Text(name) }) }
         } }
-        item { Inset { OutlinedTextField(query, { query = it }, modifier=Modifier.fillMaxWidth().testTag("records-search"),
-            placeholder={Text("搜索记录分类")}, singleLine=true, shape=RoundedCornerShape(16.dp)) } }
+        item { Inset { JournalSearchField(query, { query = it }, modifier = Modifier.testTag("records-search"),
+            placeholder = "搜索记录分类") } }
         if (query.isBlank() && category == "全部") item { Inset { JournalButton("写一条日常备注",enabled=canCreate,onClick=newJournal) } }
         if (visible.isEmpty()) item { Inset {
             JournalEmptyState("没有找到相关分类", action = {
@@ -137,7 +137,7 @@ internal fun TimelineScreen(pregnancy: PregnancyEntity?,initialType: String,mode
                 }
             }
             if(state.loading) item {JournalLoading()}
-            else if(state.failed) item {Inset { JournalError("时间线暂时无法读取，请返回后重试。原记录未改变。") }}
+            else if(state.failed) item { JournalError("时间线暂时无法读取，请返回后重试。原记录未改变。") }
             else if(state.snapshot==null) item {Text("所属孕期已删除或不可用。")}
             else if (events.isEmpty()) item {
                 JournalEmptyState(
@@ -207,10 +207,15 @@ internal fun TimelineRecordRow(title: String,subtitle: String,icon: String,onCli
     // 与 RecordRow 同款：Surface 不带 onClick，改由 clickable 提供动作 + onClickLabel，
     // 否则 TalkBack 只念标题、不说明会到哪里。（semantics{onClick(action=null)} 会覆盖原点击，勿用。）
     val interaction = remember { MutableInteractionSource() }
-    Surface(modifier=modifier.fillMaxWidth()
-            .journalPressable(interaction)
-            .clickable(interactionSource=interaction, indication=null, onClickLabel=title, role=Role.Button, onClick=onClick),
-        shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surface) {
+    Surface(modifier = modifier.fillMaxWidth()
+            .journalClickableCard(
+                interactionSource = interaction,
+                shape = JournalCardShape,
+                onClickLabel = title,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        shape = JournalCardShape, color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().heightIn(min=72.dp).padding(horizontal=16.dp,vertical=12.dp),
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
             Surface(shape=RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.primaryContainer) {
@@ -233,19 +238,27 @@ internal fun TimelineRecordRow(title: String,subtitle: String,icon: String,onCli
 private fun JournalNoteCard(event: TimelineEvent,entry: JournalEntryEntity?,open: ()->Unit) {
     val lines=entry?.text.orEmpty().trim().lines().map {it.trim()}.filter {it.isNotBlank()}
     val title=lines.firstOrNull()?.take(80) ?: entry?.symptom?.takeIf {it.isNotBlank()}?.take(80) ?: "日常备注"
-    val body=when {
-        lines.size>1 -> lines.drop(1).joinToString("\n")
-        !entry?.symptom.isNullOrBlank() && entry?.symptom!=title -> entry!!.symptom
-        !entry?.mood.isNullOrBlank() -> entry!!.mood
+    val symptom = entry?.symptom
+    val mood = entry?.mood
+    val body = when {
+        lines.size > 1 -> lines.drop(1).joinToString("\n")
+        !symptom.isNullOrBlank() && symptom != title -> symptom
+        !mood.isNullOrBlank() -> mood
         else -> ""
     }
     val note = LocalNoteCardColors.current
     val interaction = remember { MutableInteractionSource() }
-    Surface(modifier=Modifier.fillMaxWidth().testTag("source-${event.key}")
-            .journalPressable(interaction)
-            .clickable(interactionSource=interaction, indication=null, onClickLabel="打开日常备注", role=Role.Button, onClick=open),
-        shape=RoundedCornerShape(16.dp),color=note.container) {
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    Surface(modifier = Modifier.fillMaxWidth().testTag("source-${event.key}")
+            .journalClickableCard(
+                interactionSource = interaction,
+                shape = JournalCardShape,
+                onClickLabel = "打开日常备注",
+                role = Role.Button,
+                rippleColor = note.content,
+                onClick = open,
+            ),
+        shape = JournalCardShape, color = note.container) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title,style=MaterialTheme.typography.titleMedium,color=note.content,maxLines=3,overflow=TextOverflow.Ellipsis)
             if(body.isNotBlank()) Text(body,style=MaterialTheme.typography.bodyMedium,color=note.content,maxLines=3,overflow=TextOverflow.Ellipsis)
             Text("日常备注 · ${event.time ?: "只有日期，没有具体时间"}",style=MaterialTheme.typography.bodySmall,color=note.content)
@@ -284,7 +297,7 @@ internal fun AllDocumentsScreen(pregnancyId: String?,model: JournalViewModel,ope
     LazyColumn(Modifier.fillMaxSize().testTag("all-documents-list"),
         contentPadding=PaddingValues(horizontal=24.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         if(state.loading) item {JournalLoading()}
-        else if(state.failed) item {Inset { JournalError("资料列表暂时无法读取，请返回后重试。") }}
+        else if(state.failed) item { JournalError("资料列表暂时无法读取，请返回后重试。") }
         else if(state.snapshot==null) item {JournalError("所属孕期已删除或不可用。")}
         else if(documents.isEmpty()) item {JournalEmptyState("还没有资料")}
         else documents.groupBy {it.date}.forEach {(date,rows)->
@@ -368,14 +381,18 @@ internal fun TimelineSourceScreen(pregnancyId: String,type: String,id: String,mo
                         Text(note,style=MaterialTheme.typography.bodyMedium)
                     }
                     Text("记录操作",style=MaterialTheme.typography.titleMedium)
-                    RecordRow("查看完整原始内容", "包含记录时间与来源", "ic-file-text.svg") {
+                    RecordRow("查看完整原始内容", "包含记录时间与来源", "ic-file-text.svg", {
                         originalExpanded = !originalExpanded
-                    }
-                    if(originalExpanded && journal!=null) JournalCard {
-                        if(journal.symptom.isNotBlank())Text("症状：${journal.symptom}")
-                        if(journal.mood.isNotBlank())Text("心情：${journal.mood}")
-                        if(journal.text.isNotBlank())Text("备注：${journal.text}")
-                        Text("录入时间：${displayInstant(journal.createdAt,journal.zoneId)}",style=MaterialTheme.typography.bodySmall)
+                    }, Modifier, expanded = originalExpanded)
+                    JournalExpandable(visible = originalExpanded && journal != null) {
+                        journal?.let { current ->
+                            JournalCard {
+                                if (current.symptom.isNotBlank()) Text("症状：${current.symptom}")
+                                if (current.mood.isNotBlank()) Text("心情：${current.mood}")
+                                if (current.text.isNotBlank()) Text("备注：${current.text}")
+                                Text("录入时间：${displayInstant(current.createdAt, current.zoneId)}", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 } else {
                 JournalCard {
@@ -421,7 +438,18 @@ internal fun TimelineSourceScreen(pregnancyId: String,type: String,id: String,mo
     }
     if(preview && document!=null && event!=null)DocumentPreviewDialog(document,model,{preview=false},{preview=false;deleting=true})
     if(editingDocument && document!=null && event!=null)DocumentMetadataDialog(document,{editingDocument=false},medication=document.medicationId!=null) {name,category,date,hospital,note,revision ->model.documents.updateMetadata(id,name,category,date,hospital,note,revision)}
-    if(deleting && event!=null)AlertDialog(onDismissRequest={deleting=false},title={Text("删除这条记录？")},text={Text("移入全局回收站，可在清理前恢复；不删除手机原件。")},confirmButton={TextButton({deleting=false;if(type=="DOCUMENT")model.removeDocument(id) else model.deleteRoot(when(type){"JOURNAL"->"JOURNAL";"MEASUREMENT"->"MEASUREMENT";else->"INTAKE"},id)},Modifier.testTag("confirm-source-delete")){Text("删除")}},dismissButton={TextButton({deleting=false}){Text("取消")}})
+    if (deleting && event != null) JournalAlertDialog(
+        onDismissRequest = { deleting = false },
+        title = "删除这条记录？",
+        confirmLabel = "删除",
+        confirmDanger = true,
+        confirmModifier = Modifier.testTag("confirm-source-delete"),
+        onConfirm = {
+            deleting = false
+            if (type == "DOCUMENT") model.removeDocument(id)
+            else model.deleteRoot(when (type) { "JOURNAL" -> "JOURNAL"; "MEASUREMENT" -> "MEASUREMENT"; else -> "INTAKE" }, id)
+        },
+    ) { Text("移入全局回收站，可在清理前恢复；不删除手机原件。") }
 }
 
 

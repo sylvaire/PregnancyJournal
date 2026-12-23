@@ -34,8 +34,8 @@ internal fun DrugCatalogScreen(pregnancyId: String?,model: JournalViewModel,edit
     val chosenDrug = visible.firstOrNull { it.id == selectedId } ?: visible.firstOrNull()
     var actionsCollapsed by rememberSaveable(pregnancyId) { mutableStateOf(false) }
     LazyColumn(Modifier.testTag("drug-catalog"),contentPadding=PaddingValues(bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item {Inset {OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth().testTag("drug-search"),
-            placeholder={Text("搜索药品")},singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}}
+        item { Inset { JournalSearchField(query, { query = it }, modifier = Modifier.testTag("drug-search"),
+            placeholder = "搜索药品") } }
         if (drugs.isEmpty()) item { Inset { JournalEmptyState("还没有药品") } }
         else if (visible.isEmpty()) item { Inset {
             JournalEmptyState("没有找到相关药品", action = {
@@ -44,21 +44,26 @@ internal fun DrugCatalogScreen(pregnancyId: String?,model: JournalViewModel,edit
         } }
         items(visible,key={it.id},contentType={"drug"}) {drug ->Inset {
             val expanded = chosenDrug?.id == drug.id && !actionsCollapsed
-            Column(verticalArrangement = Arrangement.spacedBy(if (expanded) 4.dp else 0.dp)) {
+            Column {
                 RecordRow(drug.name, listOf(drug.specification, drug.dosageForm).filter {it.isNotBlank()}.joinToString(" · "),
                     "ic-pill.svg", { actionsCollapsed = expanded; selectedId = drug.id }, Modifier.testTag("drug-${drug.id}")
-                        .then(if (expanded) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)) else Modifier)
+                        .then(if (expanded) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, JournalCardShape) else Modifier)
                         .semantics { selected = expanded }, expanded = expanded)
-                if (expanded) JournalCard {
-                    JournalSectionTitle("资料管理")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        JournalTextAction("药品信息", Modifier.testTag("edit-drug-${drug.id}"), enabled = !busy,
-                            onClick = {edit(drug.id)})
-                        JournalTextAction("包装照片", Modifier.testTag("drug-photos-${drug.id}"), enabled = !busy,
-                            onClick = {photos(drug.id)})
+                JournalExpandable(visible = expanded) {
+                    Column {
+                        Spacer(Modifier.height(6.dp))
+                        JournalCard {
+                            JournalSectionTitle("资料管理")
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                JournalTextAction("药品信息", Modifier.testTag("edit-drug-${drug.id}"), enabled = !busy,
+                                    onClick = {edit(drug.id)})
+                                JournalTextAction("包装照片", Modifier.testTag("drug-photos-${drug.id}"), enabled = !busy,
+                                    onClick = {photos(drug.id)})
+                            }
+                            JournalDangerButton("删除药品", Modifier.testTag("delete-drug-${drug.id}"), enabled = !busy,
+                                onClick = { deleting=drug.id })
+                        }
                     }
-                    JournalDangerButton("删除药品", Modifier.testTag("delete-drug-${drug.id}"), enabled = !busy,
-                        onClick = { deleting=drug.id })
                 }
             }
         }}

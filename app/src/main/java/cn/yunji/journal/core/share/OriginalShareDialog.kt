@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
+import cn.yunji.journal.core.designsystem.JournalAlertDialog
 import cn.yunji.journal.core.designsystem.JournalTextAction
 
 /**
@@ -32,37 +33,34 @@ internal fun OriginalShareDialog(
 ) {
     var expanded by rememberSaveable(name) { mutableStateOf(false) }
     var nameTruncated by rememberSaveable(name) { mutableStateOf(false) }
-    AlertDialog(
+    JournalAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         modifier = Modifier.testTag("share-dialog"),
-        title = { Text("分享这份原件？") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("原件会以明文交给所选应用，分享后不再受本应用加密保护，请自行妥善保管。")
-                Text(
-                    "只授予本次只读访问，不申请长期授权；返回本应用后会删除临时副本并撤销授权。",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text("原件名称", style = MaterialTheme.typography.labelMedium)
-                Text(
-                    name,
-                    maxLines = if (expanded) Int.MAX_VALUE else 1,
-                    overflow = if (expanded) TextOverflow.Clip else TextOverflow.MiddleEllipsis,
-                    onTextLayout = { if (!expanded) nameTruncated = it.hasVisualOverflow || it.isLineEllipsized(0) },
-                )
-                if (expanded || nameTruncated) {
-                    JournalTextAction(if (expanded) "收起文件名" else "查看完整文件名",
-                        enabled = !busy, onClick = { expanded = !expanded })
-                }
+        title = "分享这份原件？",
+        confirmLabel = if (busy) "准备中…" else "分享",
+        confirmEnabled = !busy,
+        confirmModifier = Modifier.testTag("confirm-share"),
+        dismissEnabled = !busy,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("原件会以明文交给所选应用，分享后不再受本应用加密保护，请自行妥善保管。")
+            Text(
+                "只授予本次只读访问，不申请长期授权；返回本应用后会删除临时副本并撤销授权。",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text("原件名称", style = MaterialTheme.typography.labelMedium)
+            Text(
+                name,
+                maxLines = if (expanded) Int.MAX_VALUE else 1,
+                overflow = if (expanded) TextOverflow.Clip else TextOverflow.MiddleEllipsis,
+                onTextLayout = { if (!expanded) nameTruncated = it.hasVisualOverflow || it.isLineEllipsized(0) },
+            )
+            if (expanded || nameTruncated) {
+                JournalTextAction(if (expanded) "收起文件名" else "查看完整文件名",
+                    enabled = !busy, onClick = { expanded = !expanded })
             }
-        },
-        confirmButton = {
-            TextButton(onConfirm, enabled = !busy, modifier = Modifier.testTag("confirm-share")) {
-                Text(if (busy) "准备中…" else "分享")
-            }
-        },
-        dismissButton = {
-            TextButton(onDismiss, enabled = !busy) { Text("取消") }
-        },
-    )
+        }
+    }
 }

@@ -2,11 +2,8 @@ package cn.yunji.journal.feature
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -33,7 +30,7 @@ internal fun PreconceptionVisitsScreen(profile: PreconceptionProfileEntity,visit
     val cancelled=owned.filter {it.status=="CANCELLED"}
     LazyColumn(Modifier.testTag("preconception-visits-list"),contentPadding=PaddingValues(bottom=32.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item("header") {Inset {PageHeader("就诊",profile.title)}}
+        item("header") { PageHeader("就诊", profile.title) }
         item("add") {Inset {JournalButton("记录就诊或预约",Modifier.testTag("add-preconception-visit"),enabled=!busy,onClick=onAdd)}}
         if (owned.isEmpty()) item("empty") { Inset { JournalEmptyState("还没有就诊记录") } }
         if (scheduled.isNotEmpty()) item("scheduled-heading") { Inset { JournalSectionTitle("待就诊") } }
@@ -87,13 +84,20 @@ internal fun PreconceptionVisitDetailScreen(visit: VisitEntity?,busy: Boolean,on
             item("actions") { Inset { Box {
                 JournalTextAction("更多操作", Modifier.testTag("pre-visit-more"), enabled = !busy,
                     onClick = { showingActions = true })
-                DropdownMenu(showingActions && !busy, { showingActions = false }) {
-                    JournalMenuItem(text = { Text("修改预约") }, modifier = Modifier.testTag("edit-pre-visit"),
-                        onClick = { showingActions = false; onEdit() })
-                    JournalMenuItem(text = { Text("取消这次预约", color = MaterialTheme.colorScheme.error) },
+                JournalDropdownMenu(showingActions && !busy, { showingActions = false }) {
+                    JournalMenuItem(
+                        text = { Text("修改预约") },
+                        leadingIcon = { DesignIcon("ic-edit.svg", size = 20.dp) },
+                        modifier = Modifier.testTag("edit-pre-visit"),
+                        onClick = { showingActions = false; onEdit() },
+                    )
+                    JournalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                    JournalMenuItem(
+                        text = { Text("取消这次预约", color = MaterialTheme.colorScheme.error) },
                         leadingIcon = { DesignIcon("ic-calendar-x.svg", size = 20.dp, tint = MaterialTheme.colorScheme.error) },
                         modifier = Modifier.testTag("cancel-pre-visit"),
-                        onClick = { showingActions = false; onCancel(true) })
+                        onClick = { showingActions = false; onCancel(true) },
+                    )
                 }
             } } }
         }
@@ -102,12 +106,18 @@ internal fun PreconceptionVisitDetailScreen(visit: VisitEntity?,busy: Boolean,on
         if(visit.status=="COMPLETED")item("follow-up") {Inset {JournalButton("安排复查",
             Modifier.testTag("arrange-follow-up"),enabled=!busy,onClick={followUp=true})}}
     }
-    if(followUp)AlertDialog(onDismissRequest={followUp=false},title={Text("安排复查")},
-        text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            DateField("复查日期",followUpDate,{followUpDate=it},required=true)
-        }},
-        confirmButton={TextButton({followUp=false
-            onFollowUp(LocalDate.parse(followUpDate),visit.items,visit.hospital)},
-            Modifier.testTag("confirm-follow-up")) {Text("保存复查安排")}},
-        dismissButton={TextButton({followUp=false}) {Text("取消")}})
+    if (followUp) JournalAlertDialog(
+        onDismissRequest = { followUp = false },
+        title = "安排复查",
+        confirmLabel = "保存复查安排",
+        confirmModifier = Modifier.testTag("confirm-follow-up"),
+        onConfirm = {
+            followUp = false
+            onFollowUp(LocalDate.parse(followUpDate), visit.items, visit.hospital)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DateField("复查日期", followUpDate, { followUpDate = it }, required = true)
+        }
+    }
 }

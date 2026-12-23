@@ -64,9 +64,14 @@ internal fun PreconceptionProfileEditorScreen(form: PreconceptionProfileForm,bus
         item("save") {Inset {JournalButton(if(form.id==null)"创建档案" else "保存修改",Modifier.testTag("save-pre-profile"),enabled=!busy && valid,onClick=save)}}
         item("cancel") {Inset {JournalSecondaryButton("取消",enabled=!busy,onClick=cancel)}}
     }
-    if(confirmReload)AlertDialog(onDismissRequest={confirmReload=false},title={Text("重新载入档案？")},
-        text={Text("当前未保存的草稿会移除，已保存的档案和记录不受影响。")},
-        confirmButton={TextButton({confirmReload=false;reload()}) {Text("确认重新载入")}},dismissButton={TextButton({confirmReload=false}) {Text("保留草稿")}})
+    if (confirmReload) JournalAlertDialog(
+        onDismissRequest = { confirmReload = false },
+        title = "重新载入档案？",
+        confirmLabel = "确认重新载入",
+        confirmDanger = true,
+        dismissLabel = "保留草稿",
+        onConfirm = { confirmReload = false; reload() },
+    ) { Text("当前未保存的草稿会移除，已保存的档案和记录不受影响。") }
 }
 
 @Composable

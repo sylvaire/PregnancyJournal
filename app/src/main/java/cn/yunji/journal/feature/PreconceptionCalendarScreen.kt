@@ -144,30 +144,22 @@ private fun dayEntries(records: PreconceptionRecordsState,day: LocalDate,filter:
 @Composable
 private fun CalendarDayCell(day: LocalDate,marks: DayMarks,selected: Boolean,today: Boolean,
     modifier: Modifier,onClick: ()->Unit) {
-    val interaction=remember {MutableInteractionSource()}
     val description=cellDescription(day,marks)
-    Surface(modifier.height(48.dp)
-        .journalPressable(interaction)
-        .clickable(interactionSource=interaction,indication=null,onClickLabel=description,onClick=onClick)
-        .semantics {contentDescription=description}
-        .testTag("cal-day-${day}"),
-        shape=if(selected||today)MaterialTheme.shapes.medium else CircleShape,
-        color=when {selected->MaterialTheme.colorScheme.primaryContainer
-            today->MaterialTheme.colorScheme.surface
-            else->Color.Transparent},
-        border=if(today&&!selected)BorderStroke(1.dp,MaterialTheme.colorScheme.outline) else null) {
-        Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,
-            verticalArrangement=Arrangement.Center) {
-            Text(day.dayOfMonth.toString(),style=MaterialTheme.typography.bodyMedium,
-                color=if(selected)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
-            if(marks.any)Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-                val dotModifier=Modifier.size(5.dp)
-                if(marks.period)Dot(MaterialTheme.colorScheme.primary,dotModifier)
-                if(marks.test)Dot(MaterialTheme.colorScheme.secondary,dotModifier)
-                if(marks.temperature)Dot(MaterialTheme.colorScheme.tertiary,dotModifier)
-                if(marks.other)Dot(MaterialTheme.colorScheme.onSurfaceVariant,dotModifier)
-            } else Spacer(Modifier.height(7.dp))
-        }
+    JournalCalendarDayCell(
+        dayNumber = day.dayOfMonth,
+        selected = selected,
+        today = today,
+        onClick = onClick,
+        modifier = modifier
+            .semantics { contentDescription = description }
+            .testTag("cal-day-${day}"),
+        onClickLabel = description,
+    ) {
+        val dotModifier = Modifier.size(5.dp)
+        if (marks.period) Dot(MaterialTheme.colorScheme.primary, dotModifier)
+        if (marks.test) Dot(MaterialTheme.colorScheme.secondary, dotModifier)
+        if (marks.temperature) Dot(MaterialTheme.colorScheme.tertiary, dotModifier)
+        if (marks.other) Dot(MaterialTheme.colorScheme.onSurfaceVariant, dotModifier)
     }
 }
 

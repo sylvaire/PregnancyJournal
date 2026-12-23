@@ -6,6 +6,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
@@ -150,10 +151,12 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
             if (pickerError != null) item { Inset { JournalError(pickerError!!) } }
             if (shareError != null) item { Inset { JournalError(shareError!!) } }
             item { Inset { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(query, { query = it }, label = { Text(if(medication)"搜索名称或备注" else "搜索名称、备注或医院") }, singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("document-search"),
-                    trailingIcon = { if (query.isNotEmpty()) TextButton({ query = "" }) { Text("清除") } })
+                JournalSearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = if (medication) "搜索名称或备注" else "搜索名称、备注或医院",
+                    modifier = Modifier.testTag("document-search"),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if(!medication) DocumentChoice(if (category.isEmpty()) "全部分类" else DOCUMENT_CATEGORIES.getValue(category), listOf("" to "全部分类") + DOCUMENT_CATEGORIES.toList(), modifier=Modifier.weight(1f)) { category = it }
                     DocumentChoice(DOCUMENT_SORTS[sort], DOCUMENT_SORTS.mapIndexed { index, label -> index.toString() to label }, modifier=Modifier.weight(1f)) { sort = it.toInt() }
@@ -169,8 +172,15 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
                 val attachment = attachments.firstOrNull { it.id == job.id && it.deletedAt == null }
                 val canOpen = attachment != null && (attachment.mime.startsWith("image/") || attachment.mime == "application/pdf")
                 val openLabel = if (attachment?.mime == "application/pdf") "查看 PDF" else "查看大图"
-                Inset { Column(Modifier.testTag("document-${job.id}").clip(JournalCardShape)
-                    .clickable(enabled = canOpen, onClickLabel = openLabel) { openDocument(job.id) }) { JournalCard(animateSize = job.state == "READY") {
+                val cardInteraction = remember { MutableInteractionSource() }
+                Inset { Column(Modifier.testTag("document-${job.id}")
+                    .journalClickableCard(
+                        interactionSource = cardInteraction,
+                        shape = JournalCardShape,
+                        enabled = canOpen,
+                        onClickLabel = openLabel,
+                        onClick = { openDocument(job.id) },
+                    )) { JournalCard(animateSize = job.state == "READY") {
                     val status = when {
                         job.state == "READY" && job.phase == "THUMBNAIL" -> "已加密保存 · 正在生成缩略图…"
                         job.state == "READY" -> "已加密保存"
@@ -206,7 +216,8 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
                                 onClick = { expandedJobId = job.id })
                     }
                     if (attachment != null && (!compactReadyRows || expandedJobId == job.id)) Text("${DOCUMENT_CATEGORIES[attachment.category] ?: "其他"} · ${if (attachment.mime == "application/pdf") "PDF" else "图片"} · ${formatFileSize(attachment.plainSize)}", style = MaterialTheme.typography.bodySmall)
-                    if (attachment?.documentDate != null && (!compactReadyRows || expandedJobId == job.id)) Text("报告日期：${displayDate(attachment.documentDate!!)}", style = MaterialTheme.typography.bodySmall)
+                    val documentDate = attachment?.documentDate
+                    if (documentDate != null && (!compactReadyRows || expandedJobId == job.id)) Text("报告日期：${displayDate(documentDate)}", style = MaterialTheme.typography.bodySmall)
                     if (expandedJobId == job.id) {
                         if(!attachment?.hospital.isNullOrBlank())Text(attachment.hospital,style=MaterialTheme.typography.bodySmall)
                         if(!attachment?.note.isNullOrBlank())Text(attachment.note,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -301,19 +312,23 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
             }
         }
     }
-    if (showImportOptions) AlertDialog(
+    if (showImportOptions) JournalAlertDialog(
         onDismissRequest = { showImportOptions = false },
-        title = { Text(if (medication) "添加包装照片" else "添加检查资料") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        title = if (medication) "添加包装照片" else "添加检查资料",
+        confirmLabel = "取消",
+        onConfirm = { showImportOptions = false },
+        dismissLabel = null,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 if (medication) "图片 · 单份最多 100 MiB · 一次最多 20 项"
                 else "图片或 PDF · 单份最多 100 MiB · 一次最多 20 项",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton({ showImportOptions = false; if(fileLaunch!=null)fileLaunch(FileRequest("IMAGES",visitId,medication),null) else runCatching { images.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.onFailure { pickerError = "无法打开图片选择器" } }, Modifier.fillMaxWidth()) { Text("选图片") }
-            if (!medication) TextButton({ showImportOptions = false; if(fileLaunch!=null)fileLaunch(FileRequest("PDF",visitId),null) else runCatching { pdfs.launch(arrayOf("application/pdf")) }.onFailure { pickerError = "无法打开文件选择器" } }, Modifier.fillMaxWidth()) { Text("选 PDF") }
-            TextButton({
+            JournalTextAction("选图片", Modifier.fillMaxWidth()) { showImportOptions = false; if(fileLaunch!=null)fileLaunch(FileRequest("IMAGES",visitId,medication),null) else runCatching { images.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.onFailure { pickerError = "无法打开图片选择器" } }
+            if (!medication) JournalTextAction("选 PDF", Modifier.fillMaxWidth()) { showImportOptions = false; if(fileLaunch!=null)fileLaunch(FileRequest("PDF",visitId),null) else runCatching { pdfs.launch(arrayOf("application/pdf")) }.onFailure { pickerError = "无法打开文件选择器" } }
+            JournalTextAction("拍照", Modifier.fillMaxWidth()) {
                 showImportOptions = false
                 if(fileLaunch!=null)fileLaunch(FileRequest("CAMERA",visitId,medication),null) else {
                     val file = File(context.cacheDir, "capture/${UUID.randomUUID()}.jpg")
@@ -321,10 +336,9 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
                     runCatching { camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.capture", file)) }
                         .onFailure { file.delete(); cameraFile = null; pickerError = "没有可用的相机应用，请选择已有图片" }
                 }
-            }, Modifier.fillMaxWidth()) { Text("拍照") }
-        } },
-        confirmButton = { TextButton({ showImportOptions = false }) { Text("取消") } },
-    )
+            }
+        }
+    }
     val preview = attachments.firstOrNull { it.id == selected && it.deletedAt == null }
     if (preview != null) DocumentPreviewDialog(preview, model, close = { selected = null }, remove = { confirmation = RemovalConfirmation(preview.id, false, false) })
     attachments.firstOrNull { it.id == editing && it.deletedAt == null }?.let { attachment ->
@@ -332,32 +346,47 @@ internal fun DocumentScreen(visitId: String, model: JournalViewModel,medication:
     }
     relinking?.let { id ->
         val attachment = attachments.firstOrNull { it.id == id && it.deletedAt == null }
-        if (attachment != null) AlertDialog(onDismissRequest = { relinking = null }, modifier = Modifier.testTag("relink-dialog"),
-            title = { Text("关联到其他产检") },
-            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (attachment != null) JournalAlertDialog(
+            onDismissRequest = { relinking = null },
+            modifier = Modifier.testTag("relink-dialog"),
+            title = "关联到其他产检",
+            confirmLabel = "取消",
+            onConfirm = { relinking = null },
+            dismissLabel = null,
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("只改变资料归属，原件、名称、分类和备注都不变。")
                 if (visits.isEmpty()) Text("当前孕期没有其他可关联的产检。")
                 visits.forEach { target ->
-                    TextButton({ relinking = null; model.relinkDocument(id, target.id, attachment.revision) }, Modifier.fillMaxWidth()) {
-                        Text("${displayDate(target.actualDate ?: target.scheduledDate)} · ${target.items.ifBlank { target.hospital.ifBlank { "产检记录" } }}")
-                    }
+                    JournalTextAction(
+                        "${displayDate(target.actualDate ?: target.scheduledDate)} · ${target.items.ifBlank { target.hospital.ifBlank { "产检记录" } }}",
+                        Modifier.fillMaxWidth(),
+                    ) { relinking = null; model.relinkDocument(id, target.id, attachment.revision) }
                 }
-            } },
-            confirmButton = { TextButton({ relinking = null }) { Text("取消") } })
+            }
+        }
     }
     replacePending?.let { request ->
-        AlertDialog(onDismissRequest = { replacePending = null }, modifier = Modifier.testTag("replace-dialog"),
-            title = { Text(REPLACE_ORIGINAL_TITLE) },
-            text = { Text(REPLACE_ORIGINAL_MESSAGE) },
-            confirmButton = { TextButton({ replacePending = null; model.replaceDocument(request.id, request.uri, request.revision) }, Modifier.testTag("confirm-replace-original")) { Text("替换并重新加密") } },
-            dismissButton = { TextButton({ replacePending = null }) { Text("取消") } })
+        JournalAlertDialog(
+            onDismissRequest = { replacePending = null },
+            modifier = Modifier.testTag("replace-dialog"),
+            title = REPLACE_ORIGINAL_TITLE,
+            confirmLabel = "替换并重新加密",
+            confirmModifier = Modifier.testTag("confirm-replace-original"),
+            onConfirm = { replacePending = null; model.replaceDocument(request.id, request.uri, request.revision) },
+        ) { Text(REPLACE_ORIGINAL_MESSAGE) }
     }
     val request = confirmation
-    if (request != null) AlertDialog(onDismissRequest = { confirmation = null },
-        title = { Text(if (request.permanent) "彻底删除这份资料？" else if (request.pending) "移除这项导入？" else "将资料移入回收站？") },
-        text = { Text(if (request.permanent) "这将删除本应用保存的原件与缩略图，无法恢复。手机相册和文件原件不受影响。" else if (request.pending) "停止这项导入并从列表移除，不影响手机原件。" else if(medication) "保留30天，之后由系统安排清理。可在药品包装照片或全局回收站恢复，手机相册和文件原件不受影响。" else "保留30天，之后由系统安排清理。可在本次产检或全局回收站恢复，手机原件和历史云端备份不受影响。") },
-        confirmButton = { TextButton({ confirmation = null; selected = null; if (request.permanent) model.purgeDocument(request.id) else model.removeDocument(request.id) }, Modifier.testTag("confirm-document-removal"), colors = ButtonDefaults.textButtonColors(contentColor = if (request.permanent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)) { Text(if (request.permanent) "彻底删除" else if (request.pending) "确认移除" else "移入回收站") } },
-        dismissButton = { TextButton({ confirmation = null }) { Text("取消") } })
+    if (request != null) JournalAlertDialog(
+        onDismissRequest = { confirmation = null },
+        title = if (request.permanent) "彻底删除这份资料？" else if (request.pending) "移除这项导入？" else "将资料移入回收站？",
+        confirmLabel = if (request.permanent) "彻底删除" else if (request.pending) "确认移除" else "移入回收站",
+        confirmDanger = request.permanent,
+        confirmModifier = Modifier.testTag("confirm-document-removal"),
+        onConfirm = { confirmation = null; selected = null; if (request.permanent) model.purgeDocument(request.id) else model.removeDocument(request.id) },
+    ) {
+        Text(if (request.permanent) "这将删除本应用保存的原件与缩略图，无法恢复。手机相册和文件原件不受影响。" else if (request.pending) "停止这项导入并从列表移除，不影响手机原件。" else if(medication) "保留30天，之后由系统安排清理。可在药品包装照片或全局回收站恢复，手机相册和文件原件不受影响。" else "保留30天，之后由系统安排清理。可在本次产检或全局回收站恢复，手机原件和历史云端备份不受影响。")
+    }
     shareTarget?.let { target ->
         OriginalShareDialog(
             name = target.name,
@@ -411,18 +440,13 @@ private fun DocumentChoice(label: String, options: List<Pair<String, String>>,mo
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         JournalSecondaryButton(label, enabled = enabled, onClick = { expanded = true })
-        DropdownMenu(
+        JournalDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = JournalCardShape,
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            shadowElevation = 4.dp,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             options.forEach { (key, title) -> JournalMenuItem(text = { Text(title) },
-                trailingIcon = if(title==label) ({Text("✓")}) else null,
-                modifier = Modifier.semantics {selected=title==label},
+                trailingIcon = if (title == label) ({ DesignIcon("ic-check.svg", size = 18.dp) }) else null,
+                modifier = Modifier.semantics { selected = title == label },
                 onClick = { expanded = false; select(key) }) }
         }
     }
@@ -440,28 +464,39 @@ internal fun DocumentMetadataDialog(attachment: AttachmentEntity, close: () -> U
     var error by remember {mutableStateOf<String?>(null)}
     val scope=rememberCoroutineScope()
     val valid = name.trim().isNotEmpty() && name.length <= 160 && !name.any { it.isISOControl() || it == '/' || it == '\\' }
-    AlertDialog(onDismissRequest = {if(!saving)close()}, title = { Text(if(medication)"编辑包装照片" else "编辑资料") }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            JournalField(name, { name = it }, if(medication)"照片名称" else "资料名称", isError = !valid,
+    JournalAlertDialog(
+        onDismissRequest = { if (!saving) close() },
+        title = if (medication) "编辑包装照片" else "编辑资料",
+        confirmLabel = if (saving) "保存中…" else "保存",
+        confirmEnabled = !saving && valid && hospital.length <= 120 && note.length <= 10_000,
+        dismissEnabled = !saving,
+        onDismiss = close,
+        onConfirm = {
+            saving = true
+            scope.launch {
+                try { save(name.trim(), category, date, hospital, note, editingRevision); close() }
+                catch (e: CancellationException) { throw e }
+                catch (_: java.time.format.DateTimeParseException) { error = "请选择有效报告日期" }
+                catch (e: IllegalArgumentException) { error = e.message ?: "请核对资料信息" }
+                catch (_: Exception) { error = "保存失败，填写内容已保留，请重试" }
+                finally { saving = false }
+            }
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            JournalField(name, { name = it }, if (medication) "照片名称" else "资料名称", isError = !valid,
                 supportingText = if (valid) "${name.length}/160" else "请填写名称，不能包含斜杠或控制字符",
                 modifier = Modifier.testTag("document-name"), enabled = !saving)
-            if(!medication) {
-                DocumentChoice(DOCUMENT_CATEGORIES[category] ?: "其他", DOCUMENT_CATEGORIES.toList(),enabled=!saving) { category = it }
-                DateField("报告日期（选填）",date,{date=it},enabled=!saving)
-                JournalField(hospital,{hospital=it}, "医院（选填）", isError=hospital.length>120, enabled=!saving,
-                    modifier=Modifier.testTag("document-hospital"))
+            if (!medication) {
+                DocumentChoice(DOCUMENT_CATEGORIES[category] ?: "其他", DOCUMENT_CATEGORIES.toList(), enabled = !saving) { category = it }
+                DateField("报告日期（选填）", date, { date = it }, enabled = !saving)
+                JournalField(hospital, { hospital = it }, "医院（选填）", isError = hospital.length > 120, enabled = !saving,
+                    modifier = Modifier.testTag("document-hospital"))
             }
-            JournalField(note,{note=it}, if(medication)"备注（选填，例如药盒信息）" else "备注（选填）", singleLine=false, minLines=2,
-                isError=note.length>10_000, enabled=!saving, modifier=Modifier.testTag("document-note"))
-            error?.let {JournalError(it)}
+            JournalField(note, { note = it }, if (medication) "备注（选填，例如药盒信息）" else "备注（选填）", singleLine = false, minLines = 2,
+                isError = note.length > 10_000, enabled = !saving, modifier = Modifier.testTag("document-note"))
+            error?.let { JournalError(it) }
         }
-    }, confirmButton = { TextButton({saving=true;scope.launch {
-        try {save(name.trim(),category,date,hospital,note,editingRevision);close()}
-        catch(e:CancellationException){throw e}
-        catch(_:java.time.format.DateTimeParseException){error="请选择有效报告日期"}
-        catch(e:IllegalArgumentException){error=e.message ?: "请核对资料信息"}
-        catch(_:Exception){error="保存失败，填写内容已保留，请重试"}
-        finally {saving=false}
-    }}, enabled = !saving && valid && hospital.length<=120 && note.length<=10_000) { Text(if(saving)"保存中…" else "保存") } }, dismissButton = { TextButton(close,enabled=!saving) { Text("取消") } })
+    }
 }
 private fun formatFileSize(size: Long): String = if (size < 1024 * 1024) "${maxOf(1, (size + 1023) / 1024)} KB" else String.format(java.util.Locale.ROOT, "%.1f MB", size / 1048576.0)

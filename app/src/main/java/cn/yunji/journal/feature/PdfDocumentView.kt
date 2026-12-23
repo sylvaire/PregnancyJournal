@@ -1,5 +1,11 @@
 package cn.yunji.journal.feature
 
+import cn.yunji.journal.core.designsystem.JournalAlertDialog
+import cn.yunji.journal.core.designsystem.JournalDivider
+import cn.yunji.journal.core.designsystem.JournalDropdownMenu
+import cn.yunji.journal.core.designsystem.JournalError
+import cn.yunji.journal.core.designsystem.JournalField
+import cn.yunji.journal.core.designsystem.JournalLoading
 import cn.yunji.journal.core.designsystem.JournalMenuItem
 
 import android.graphics.Bitmap
@@ -102,17 +108,22 @@ internal fun PdfDocumentView(id: String, model: JournalViewModel, modifier: Modi
         var opened: PdfSession? = null
         try {
             error = null
-            source = model.documents.openPreview(id)
-            withContext(Dispatchers.IO) { opened = PdfSession(source!!) }
-            require(opened!!.pageCount > 0)
-            page = page.coerceIn(0, opened!!.pageCount - 1)
-            session = opened
+            val preview = model.documents.openPreview(id)
+            source = preview
+            val pdf = withContext(Dispatchers.IO) { PdfSession(preview) }
+            opened = pdf
+            require(pdf.pageCount > 0)
+            page = page.coerceIn(0, pdf.pageCount - 1)
+            session = pdf
             awaitCancellation()
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { error = "无法预览此 PDF，可能已损坏或设置了密码。加密保存的原件仍然保留。" }
         finally {
             session = null
-            withContext(NonCancellable + Dispatchers.IO) { if (opened != null) opened?.close() else source?.close() }
+            withContext(NonCancellable + Dispatchers.IO) {
+                val active = opened
+                if (active != null) active.close() else source?.close()
+            }
         }
     }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
@@ -151,34 +162,33 @@ internal fun PdfDocumentView(id: String, model: JournalViewModel, modifier: Modi
                             .pointerInput(id, page, zoom) { detectTapGestures(onDoubleTap = { zoom = if (zoom == 1) 3 else 1 }) })
                     }
                 }
-                if (renderError) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("本页无法显示，原件已保留")
-                    JournalTextAction("重试", onClick = { attempt++ })
+                if (renderError) Box(Modifier.padding(24.dp)) {
+                    JournalError("本页无法显示，原件已保留", retry = { attempt++ })
                 }
-                if (rendering) CircularProgressIndicator()
-            } else if (error != null) Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(error!!)
-                JournalTextAction("重试", onClick = { attempt++ })
-            } else if (foreground) CircularProgressIndicator()
+                if (rendering) JournalLoading()
+            } else if (error != null) Box(Modifier.padding(24.dp)) {
+                JournalError(error!!, retry = { attempt++ })
+            } else if (foreground) JournalLoading()
         }
         if (current != null) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ page-- }, enabled = page > 0) { Text("上一页") }
-                TextButton({ jumping = true }, Modifier.testTag("pdf-page-count")) { Text("${page + 1} / ${current.pageCount}") }
-                TextButton({ page++ }, enabled = page < current.pageCount - 1) { Text("下一页") }
-                if(compact) Box {
-                    TextButton({zoomMenu=true},Modifier.testTag("pdf-zoom-menu")) {Text(if(zoom==1) "缩放" else "${zoom*100}%")}
-                    DropdownMenu(zoomMenu,{zoomMenu=false}) {
-                        JournalMenuItem(text={Text("缩小")},enabled=zoom>1,onClick={zoom--;zoomMenu=false})
-                        JournalMenuItem(text={Text("适合页面")},onClick={zoom=1;zoomMenu=false})
-                        JournalMenuItem(text={Text("放大")},enabled=zoom<4,onClick={zoom++;zoomMenu=false})
+            JournalDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                JournalTextAction("上一页", enabled = page > 0) { page-- }
+                JournalTextAction("${page + 1} / ${current.pageCount}", Modifier.testTag("pdf-page-count")) { jumping = true }
+                JournalTextAction("下一页", enabled = page < current.pageCount - 1) { page++ }
+                if (compact) Box {
+                    JournalTextAction(if (zoom == 1) "缩放" else "${zoom * 100}%", Modifier.testTag("pdf-zoom-menu")) { zoomMenu = true }
+                    JournalDropdownMenu(zoomMenu, { zoomMenu = false }) {
+                        JournalMenuItem(text = { Text("缩小") }, enabled = zoom > 1, onClick = { zoom--; zoomMenu = false })
+                        JournalMenuItem(text = { Text("适合页面") }, onClick = { zoom = 1; zoomMenu = false })
+                        JournalMenuItem(text = { Text("放大") }, enabled = zoom < 4, onClick = { zoom++; zoomMenu = false })
                     }
                 }
             }
-            if(!compact) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ zoom-- }, enabled = zoom > 1) { Text("缩小") }
-                TextButton({ zoom = 1 }) { Text(if (zoom == 1) "适合页面" else "${zoom * 100}% · 复位") }
-                TextButton({ zoom++ }, enabled = zoom < 4) { Text("放大") }
+            if (!compact) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                JournalTextAction("缩小", enabled = zoom > 1) { zoom-- }
+                JournalTextAction(if (zoom == 1) "适合页面" else "${zoom * 100}% · 复位") { zoom = 1 }
+                JournalTextAction("放大", enabled = zoom < 4) { zoom++ }
             }
         }
     }
@@ -186,25 +196,22 @@ internal fun PdfDocumentView(id: String, model: JournalViewModel, modifier: Modi
         var number by rememberSaveable(id) { mutableStateOf((page + 1).toString()) }
         val target = number.trim().toIntOrNull()?.takeIf { it in 1..current.pageCount }
         val invalid = number.isNotBlank() && target == null
-        AlertDialog(onDismissRequest = { jumping = false }, title = { Text("跳转到页码") },
-            text = {
-                OutlinedTextField(
-                    value = number,
-                    onValueChange = { number = it },
-                    singleLine = true,
-                    label = { Text("页码") },
-                    supportingText = { Text(if (invalid) "请输入 1 至 ${current.pageCount} 的整数" else "1 至 ${current.pageCount}") },
-                    isError = invalid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().testTag("pdf-page-input"),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { target?.let { page = it - 1; jumping = false } },
-                    enabled = target != null,
-                ) { Text("跳转") }
-            },
-            dismissButton = { TextButton({ jumping = false }) { Text("取消") } })
+        JournalAlertDialog(
+            onDismissRequest = { jumping = false },
+            title = "跳转到页码",
+            confirmLabel = "跳转",
+            confirmEnabled = target != null,
+            onConfirm = { target?.let { page = it - 1; jumping = false } },
+        ) {
+            JournalField(
+                value = number,
+                onValueChange = { number = it },
+                label = "页码",
+                supportingText = if (invalid) "请输入 1 至 ${current.pageCount} 的整数" else "1 至 ${current.pageCount}",
+                isError = invalid,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.testTag("pdf-page-input"),
+            )
+        }
     }
 }

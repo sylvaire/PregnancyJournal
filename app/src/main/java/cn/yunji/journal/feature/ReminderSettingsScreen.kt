@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -73,6 +73,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
     val customReminders by model.customReminders.collectAsState()
     var editingReminder by remember { mutableStateOf<CustomReminderEntity?>(null) }
     var showReminderEditor by remember { mutableStateOf(false) }
+    var editorSession by remember { mutableIntStateOf(0) }
     var deletingReminder by remember { mutableStateOf<CustomReminderEntity?>(null) }
     val permissionTarget = remember { BringIntoViewRequester() }
     val visitTarget = remember { BringIntoViewRequester() }
@@ -159,7 +160,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
             val today=LocalDate.now()
             if (activeId == null) Text("请先创建或选择进行中的档案。", style = MaterialTheme.typography.bodySmall)
             else JournalButton("新建提醒", secondary = true, modifier = Modifier.testTag("custom-reminder-add")) {
-                editingReminder = null; showReminderEditor = true
+                editingReminder = null; editorSession++; showReminderEditor = true
             }
             customReminders.filter { it.pregnancyId == activeId }.forEach { row ->
                 var showingActions by remember(row.id) { mutableStateOf(false) }
@@ -169,12 +170,13 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
                     JournalKeyValue("提醒时间",displayDateTime(row.startDate,row.localTime))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         JournalTextAction("编辑", Modifier.testTag("custom-reminder-edit-${row.id}"),
-                            onClick = { editingReminder = row; showReminderEditor = true })
+                            onClick = { editingReminder = row; editorSession++; showReminderEditor = true })
                         Box {
                             JournalTextAction("更多操作", Modifier.testTag("custom-reminder-more-${row.id}"),
                                 onClick = { showingActions = true })
-                            DropdownMenu(showingActions, { showingActions = false }) {
+                            JournalDropdownMenu(showingActions, { showingActions = false }) {
                                 JournalMenuItem(text = { Text(if (row.enabled) "暂停" else "恢复") },
+                                    leadingIcon = { DesignIcon(if (row.enabled) "ic-clock.svg" else "ic-refresh.svg", size = 20.dp) },
                                     modifier = Modifier.testTag("custom-reminder-toggle-${row.id}"), onClick = {
                                         showingActions = false
                                         scope.launch { model.setCustomReminderEnabled(row.id, !row.enabled) }
@@ -183,6 +185,7 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
                                     val skippedToday = row.skipDate == today.toString()
                                     val action = if (skippedToday) "unskip" else "skip"
                                     JournalMenuItem(text = { Text(if (skippedToday) "取消跳过" else "跳过今天") },
+                                        leadingIcon = { DesignIcon(if (skippedToday) "ic-calendar-check.svg" else "ic-calendar-x.svg", size = 20.dp) },
                                         modifier = Modifier.testTag("custom-reminder-$action-${row.id}"), onClick = {
                                             showingActions = false
                                             scope.launch {
@@ -191,7 +194,9 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
                                             }
                                         })
                                 }
+                                JournalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                                 JournalMenuItem(text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                                    leadingIcon = { DesignIcon("ic-trash.svg", size = 20.dp, tint = MaterialTheme.colorScheme.error) },
                                     modifier = Modifier.testTag("custom-reminder-delete-${row.id}"), onClick = {
                                         showingActions = false
                                         deletingReminder = row
@@ -213,18 +218,30 @@ internal fun ReminderSettingsScreen(model: JournalViewModel) {
         }
         Inset { Text("提醒只在本机生成，不上传药名、医院或检查内容。系统省电、强行停止或拒绝权限时可能延迟或不显示；应用内待办始终保留。", style = MaterialTheme.typography.bodySmall) }
     }
-    if (showReminderEditor) CustomReminderEditor(editingReminder,
-        onDismiss = { showReminderEditor = false },
-        onSave = { title,note,date,time,repeat,end ->
-            val active = state.active ?: return@CustomReminderEditor
-            model.saveCustomReminder(editingReminder?.id,active.id,title,note,date,time,repeat,end)
-            showReminderEditor = false
-        })
+    JournalFullScreenDialog(
+        visible = showReminderEditor,
+        onDismissRequest = { showReminderEditor = false },
+        motion = FullScreenMotion.Slide,
+    ) {
+        key(editorSession) {
+            CustomReminderEditor(editingReminder,
+                onDismiss = { showReminderEditor = false },
+                onSave = { title,note,date,time,repeat,end ->
+                    val active = state.active ?: return@CustomReminderEditor
+                    model.saveCustomReminder(editingReminder?.id,active.id,title,note,date,time,repeat,end)
+                    showReminderEditor = false
+                })
+        }
+    }
     deletingReminder?.let { row ->
-        AlertDialog(onDismissRequest = { deletingReminder = null }, title = { Text("删除提醒？") },
-            text = { Text("“${row.title}”将被删除，之后不会再通知。") },
-            confirmButton = { TextButton(onClick = { model.deleteCustomReminder(row.id); deletingReminder = null },Modifier.testTag("custom-reminder-confirm-delete")) { Text("删除") } },
-            dismissButton = { TextButton(onClick = { deletingReminder = null }) { Text("取消") } })
+        JournalAlertDialog(
+            onDismissRequest = { deletingReminder = null },
+            title = "删除提醒？",
+            confirmLabel = "删除",
+            confirmDanger = true,
+            confirmModifier = Modifier.testTag("custom-reminder-confirm-delete"),
+            onConfirm = { model.deleteCustomReminder(row.id); deletingReminder = null },
+        ) { Text("“${row.title}”将被删除，之后不会再通知。") }
     }
 }
 
@@ -237,8 +254,6 @@ private fun reminderShortcutStatus(enabled: Boolean, notifications: Boolean): St
 @Composable
 private fun CustomReminderEditor(row: CustomReminderEntity?, onDismiss: () -> Unit,
     onSave: (String,String,String,String,String,String?) -> Unit) {
-    val context = LocalContext.current
-    val pickerContext = chinesePickerContext()
     val focusManager = LocalFocusManager.current
     val initial = remember { java.time.LocalDateTime.now().plusHours(1) }
     var title by remember(row?.id) { mutableStateOf(row?.title.orEmpty()) }
@@ -246,6 +261,7 @@ private fun CustomReminderEditor(row: CustomReminderEntity?, onDismiss: () -> Un
     var date by remember(row?.id) { mutableStateOf(row?.startDate ?: initial.toLocalDate().toString()) }
     var time by remember(row?.id) { mutableStateOf(row?.localTime ?: initial.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))) }
     var showTimePicker by remember(row?.id) { mutableStateOf(false) }
+    var showEndDatePicker by remember(row?.id) { mutableStateOf(false) }
     if (showTimePicker) {
         val selected = remember { runCatching { LocalTime.parse(time) }.getOrDefault(LocalTime.now()) }
         JournalTimePicker(selected, onDismiss = { showTimePicker = false }) { hour, minute ->
@@ -255,10 +271,12 @@ private fun CustomReminderEditor(row: CustomReminderEntity?, onDismiss: () -> Un
     var repeat by remember(row?.id) { mutableStateOf(row?.repeat ?: "NONE") }
     var end by remember(row?.id) { mutableStateOf(row?.endDate) }
     var error by remember(row?.id) { mutableStateOf<String?>(null) }
-    fun pickDate(current: String?, accept: (String)->Unit) {
-        val initial = runCatching { LocalDate.parse(current) }.getOrDefault(LocalDate.now())
-        android.app.DatePickerDialog(pickerContext,{ _,year,month,day -> accept(LocalDate.of(year,month+1,day).toString()) },
-            initial.year,initial.monthValue-1,initial.dayOfMonth).show()
+    if (showEndDatePicker) {
+        JournalDatePickerDialog(
+            initialDate = end ?: date,
+            onDismiss = { showEndDatePicker = false },
+            onConfirm = { end = it },
+        )
     }
     fun save() {
             error=when {
@@ -270,70 +288,48 @@ private fun CustomReminderEditor(row: CustomReminderEntity?, onDismiss: () -> Un
             }
             if(error==null)onSave(title,note,date,time,repeat,if(repeat=="NONE")null else end)
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val view = LocalView.current
-        val dark = isSystemInDarkTheme()
-        DisposableEffect(view, dark) {
-            (view.parent as? DialogWindowProvider)?.window?.let { window ->
-                window.setDimAmount(0f)
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
-                }
-            }
-            onDispose { }
-        }
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                JournalFullScreenHeader(
-                    title = if (row == null) "新建自定义提醒" else "编辑自定义提醒",
-                    subtitle = "返回提醒设置 · 内容仅保存在本机",
-                    onBack = onDismiss,
-                )
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    JournalField(title, { title = it.take(100) }, "提醒标题",
-                        modifier = Modifier.testTag("custom-reminder-title"))
-                    JournalField(note, { note = it.take(1000) }, "备注（选填）", singleLine = false, minLines = 2,
-                        maxLines = 3, modifier = Modifier.fillMaxWidth())
-                    OutlinedButton(onClick = { focusManager.clearFocus(); pickDate(date) { date = it } },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text("提醒日期", style = MaterialTheme.typography.bodySmall)
-                            Text(displayDate(date), style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                    OutlinedButton(onClick = {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            JournalFullScreenHeader(
+                title = if (row == null) "新建自定义提醒" else "编辑自定义提醒",
+                subtitle = "内容仅保存在本机",
+                onBack = onDismiss,
+            )
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                JournalField(title, { title = it.take(100) }, "提醒标题",
+                    modifier = Modifier.testTag("custom-reminder-title"))
+                JournalField(note, { note = it.take(1000) }, "备注（选填）", singleLine = false, minLines = 2,
+                    maxLines = 3, modifier = Modifier.fillMaxWidth())
+                DateField("提醒日期", date, { focusManager.clearFocus(); date = it }, required = true)
+                JournalPickerField(
+                    label = "提醒时间",
+                    value = time,
+                    icon = "ic-clock.svg",
+                    onClick = {
                         focusManager.clearFocus()
                         showTimePicker = true
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text("提醒时间", style = MaterialTheme.typography.bodySmall)
-                            Text(time, style = MaterialTheme.typography.bodyLarge)
-                        }
+                    },
+                )
+                JournalSectionTitle("重复规则")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("NONE" to "一次", "DAILY" to "每天", "WEEKLY" to "每周").forEach { (value, label) ->
+                        JournalTag(repeat == value, { repeat = value }, label = { Text(label) },
+                            modifier = Modifier.testTag("custom-reminder-repeat-$value"))
                     }
-                    Text("重复规则", style = MaterialTheme.typography.titleMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf("NONE" to "一次", "DAILY" to "每天", "WEEKLY" to "每周").forEach { (value, label) ->
-                            JournalTag(repeat == value, { repeat = value }, label = { Text(label) },
-                                modifier = Modifier.testTag("custom-reminder-repeat-$value"))
-                        }
-                    }
-                    if (repeat != "NONE") FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        JournalTextAction(if (end == null) "设置结束日期" else "结束 ${end?.let(::displayDate)}",
-                            onClick = { focusManager.clearFocus(); pickDate(end) { end = it } })
-                        if (end != null) JournalTextAction("不限期", onClick = { end = null })
-                    }
-                    Text("提醒预览", style = MaterialTheme.typography.titleMedium)
-                    RecordRow("${when (repeat) { "DAILY" -> "每天"; "WEEKLY" -> "每周"; else -> displayDate(date) }} $time",
-                        "通知默认隐藏私人信息", "ic-bell.svg")
-                    error?.let { JournalError(it) }
                 }
-                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    JournalButton("保存提醒", modifier = Modifier.testTag("custom-reminder-save"), onClick = ::save)
-                    JournalTextAction("返回提醒设置", Modifier.fillMaxWidth(), onClick = onDismiss)
+                if (repeat != "NONE") FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    JournalTextAction(if (end == null) "设置结束日期" else "结束 ${end?.let(::displayDate)}",
+                        onClick = { focusManager.clearFocus(); showEndDatePicker = true })
+                    if (end != null) JournalTextAction("不限期", onClick = { end = null })
                 }
+                JournalSectionTitle("提醒预览")
+                RecordRow("${when (repeat) { "DAILY" -> "每天"; "WEEKLY" -> "每周"; else -> displayDate(date) }} $time",
+                    "通知默认隐藏私人信息", "ic-bell.svg")
+                error?.let { JournalError(it) }
+            }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
+                JournalButton("保存提醒", modifier = Modifier.testTag("custom-reminder-save"), onClick = ::save)
             }
         }
     }

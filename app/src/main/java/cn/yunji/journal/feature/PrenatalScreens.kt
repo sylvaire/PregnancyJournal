@@ -4,6 +4,7 @@ package cn.yunji.journal.feature
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -70,38 +71,49 @@ internal fun VisitsScreen(state: JournalState, onAdd: () -> Unit, onSelect: (Str
             Text("${month.year}年${month.monthValue}月", style = MaterialTheme.typography.titleLarge)
             JournalTextAction("切换月份", onClick = { monthPickerExpanded = !monthPickerExpanded })
         } } }
-        if (calendar && monthPickerExpanded) item { Inset { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            JournalTextAction("上月", onClick = { monthText = month.minusMonths(1).toString(); day = "" })
-            JournalTextAction("本月", onClick = { monthText = YearMonth.now().toString(); day = "" })
-            JournalTextAction("下月", onClick = { monthText = month.plusMonths(1).toString(); day = "" })
-        } } }
-        if (calendar) item { Inset { Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (calendar) item {
+            JournalExpandable(visible = monthPickerExpanded) {
+                Inset { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    JournalTextAction("上月", onClick = { monthText = month.minusMonths(1).toString(); day = "" })
+                    JournalTextAction("本月", onClick = { monthText = YearMonth.now().toString(); day = "" })
+                    JournalTextAction("下月", onClick = { monthText = month.plusMonths(1).toString(); day = "" })
+                } }
+            }
+        }
+        if (calendar) item { Inset { Surface(shape = JournalCardShape, color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth()) { listOf("一", "二", "三", "四", "五", "六", "日").forEach { label ->
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } }
             val offset = month.atDay(1).dayOfWeek.value - 1
+            val todayIso = today.toString()
             repeat((offset + month.lengthOfMonth() + 6) / 7) { week ->
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     repeat(7) { weekday ->
                         val number = week * 7 + weekday - offset + 1
-                        Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                            if (number in 1..month.lengthOfMonth()) {
-                                val date = month.atDay(number).toString()
-                                val hasVisit = visits.any { it.scheduledDate == date && it.status != "CANCELLED" }
-                                TextButton({ day = if (day == date) "" else date },
-                                    Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
-                                        contentDescription = month.atDay(number).format(DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.CHINA))
-                                        selected = day == date
-                                        stateDescription = if (hasVisit) "有产检安排" else "暂无产检安排"
-                                    }, contentPadding = PaddingValues(vertical = 4.dp),
-                                    colors = ButtonDefaults.textButtonColors(containerColor = if (day == date) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(number.toString(), color = if (day == date) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                        Box(Modifier.size(4.dp).background(if (hasVisit) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, CircleShape))
-                                    }
+                        if (number in 1..month.lengthOfMonth()) {
+                            val cellDate = month.atDay(number)
+                            val date = cellDate.toString()
+                            val hasVisit = visits.any { it.scheduledDate == date && it.status != "CANCELLED" }
+                            val description = cellDate.format(DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.CHINA))
+                            JournalCalendarDayCell(
+                                dayNumber = number,
+                                selected = day == date,
+                                today = date == todayIso,
+                                onClick = { day = if (day == date) "" else date },
+                                modifier = Modifier.weight(1f).semantics {
+                                    contentDescription = description
+                                    selected = day == date
+                                    stateDescription = if (hasVisit) "有产检安排" else "暂无产检安排"
+                                },
+                                onClickLabel = description,
+                            ) {
+                                if (hasVisit) {
+                                    Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
                                 }
                             }
+                        } else {
+                            Box(Modifier.weight(1f).height(48.dp))
                         }
                     }
                 }
@@ -139,8 +151,18 @@ internal fun VisitsScreen(state: JournalState, onAdd: () -> Unit, onSelect: (Str
                 RecordRow(title, summary, "42641.svg", { onSelect(v.id) },
                     Modifier.testTag("visit-appointment-${v.id}"))
             } else {
-                Surface(onClick = { onSelect(v.id) }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val cardInteraction = remember { MutableInteractionSource() }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().journalClickableCard(
+                        interactionSource = cardInteraction,
+                        shape = JournalCardShape,
+                        onClickLabel = title,
+                        onClick = { onSelect(v.id) },
+                    ),
+                    shape = JournalCardShape,
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         JournalContentHeading(title, summary)
                     }
                 }
@@ -170,10 +192,17 @@ private fun FeaturedVisitCard(visit: VisitEntity, date: LocalDate, today: LocalD
     val time = visit.scheduledTime?.takeIf(String::isNotBlank) ?: "时间待定"
     val reminderDate = visit.reminderDate?.takeIf(String::isNotBlank)
     val reminderTime = visit.reminderTime?.takeIf(String::isNotBlank)
+    val interaction = remember { MutableInteractionSource() }
     Surface(
-        onClick = onOpen,
-        modifier = Modifier.fillMaxWidth().testTag("visit-appointment-${visit.id}"),
-        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth()
+            .testTag("visit-appointment-${visit.id}")
+            .journalClickableCard(
+                interactionSource = interaction,
+                shape = JournalCardShape,
+                onClickLabel = "查看产检详情",
+                onClick = onOpen,
+            ),
+        shape = JournalCardShape,
         color = colors.surface,
         contentColor = colors.onSurface,
     ) {
@@ -251,8 +280,8 @@ internal fun PregnancyHistoryScreen(state: JournalState, id: String) {
         item { Inset { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("全部", "预产期", "末次月经", "修订").forEach { name -> JournalTag(filter == name, { filter = name }, { Text(name) }) }
         } } }
-        item { Inset { OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().testTag("dating-history-search"),
-            placeholder = { Text("搜索日期或依据说明") }, singleLine = true, shape=RoundedCornerShape(16.dp)) } }
+        item { Inset { JournalSearchField(query, { query = it }, modifier = Modifier.testTag("dating-history-search"),
+            placeholder = "搜索日期或依据说明") } }
         if (history.isEmpty()) item { Inset { JournalEmptyState("暂无日期修订记录") } }
         else if (visible.isEmpty()) item { Inset {
             JournalEmptyState("没有找到相关依据", action = {
@@ -264,17 +293,21 @@ internal fun PregnancyHistoryScreen(state: JournalState, id: String) {
         } }
         items(visible, key = { it.id }, contentType = { "dating" }) { revision -> Inset {
             val current = revision.id == history.firstOrNull()?.id
+            val expanded = expandedId == revision.id
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecordRow(if (current) "当前日期依据" else "历史日期依据",
                     listOfNotNull(revision.lmpDate?.let { "末次月经 ${displayDate(it)}" },
                         revision.confirmedEdd?.let { "预产期 ${displayDate(it)}" }).joinToString(" · ").ifBlank { "日期未填写" },
-                    "cdc29.svg", { expandedId = if (expandedId == revision.id) null else revision.id })
+                    "cdc29.svg", { expandedId = if (expanded) null else revision.id },
+                    Modifier, expanded = expanded)
                 Text("生效于 ${displayInstant(revision.effectiveAt, ZoneId.systemDefault().id)}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                if (expandedId == revision.id) JournalCard(soft = current) {
-                    JournalKeyValue("医生确认预产期", revision.confirmedEdd?.let(::displayDate) ?: "未填写")
-                    JournalKeyValue("末次月经", revision.lmpDate?.let(::displayDate) ?: "未填写")
-                    JournalKeyValue("依据说明", revision.source.ifBlank { "未填写" })
-                    Text("生效时间：${displayInstant(revision.effectiveAt, ZoneId.systemDefault().id)}", style = MaterialTheme.typography.bodySmall)
+                JournalExpandable(visible = expanded) {
+                    JournalCard(soft = current) {
+                        JournalKeyValue("医生确认预产期", revision.confirmedEdd?.let(::displayDate) ?: "未填写")
+                        JournalKeyValue("末次月经", revision.lmpDate?.let(::displayDate) ?: "未填写")
+                        JournalKeyValue("依据说明", revision.source.ifBlank { "未填写" })
+                        Text("生效时间：${displayInstant(revision.effectiveAt, ZoneId.systemDefault().id)}", style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         } }

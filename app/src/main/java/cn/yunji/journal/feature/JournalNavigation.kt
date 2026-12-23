@@ -6,15 +6,22 @@ import androidx.activity.BackEventCompat
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -76,7 +83,21 @@ import kotlinx.serialization.Serializable
 @Serializable data class VisitDocumentsRoute(val id: String) : NavKey
 @Serializable data class VisitRecordRoute(val pregnancyId: String, val id: String) : NavKey
 
-internal fun isRoot(key: Any?) = key == TodayRoute || key == VisitsRoute || key == ProfilesRoute || key==RecordsRoute
+internal fun isRoot(key: Any?) = key == TodayRoute || key == VisitsRoute || key == ProfilesRoute || key == RecordsRoute
+
+private fun rootTabId(key: Any?): String = when (key) {
+    VisitsRoute -> "VISITS"
+    RecordsRoute -> "RECORDS"
+    ProfilesRoute -> "PROFILES"
+    else -> "TODAY"
+}
+
+private fun rootTabKey(id: String): NavKey = when (id) {
+    "VISITS" -> VisitsRoute
+    "RECORDS" -> RecordsRoute
+    "PROFILES" -> ProfilesRoute
+    else -> TodayRoute
+}
 
 private const val PageSlideDurationMillis = 270
 
@@ -86,6 +107,8 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
     val busy by model.busy.collectAsStateWithLifecycle()
     var deletingRoot by remember { mutableStateOf<Pair<String, String>?>(null) }
     val stack = externalStack ?: rememberNavBackStack(TodayRoute)
+    var activeTabId by rememberSaveable { mutableStateOf(rootTabId(stack.firstOrNull())) }
+    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     // Root tabs retain their own list/calendar state even when replaced in the back stack.
     val tabsState = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
@@ -138,9 +161,11 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
         }
     }
     fun switchTab(key: NavKey) {
-        if (busy || preparing || stack.lastOrNull() == key || !acceptNavigation("tab" to key)) return
+        val targetId = rootTabId(key)
+        if (busy || preparing || (stack.size == 1 && activeTabId == targetId) || !acceptNavigation("tab" to key)) return
         conversionNotice = null
-        stack.clear(); stack.add(key)
+        activeTabId = targetId
+        while (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
     // One record-kind router shared by the preconception home and records pages.
     val addPreRecord: (String)->Unit = {kind->when(kind) {
@@ -175,8 +200,8 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 is JournalEvent.Converted -> {
                     snackbar.currentSnackbarData?.dismiss()
                     conversionNotice = event.message
-                    stack.clear()
-                    stack.add(TodayRoute)
+                    activeTabId = "TODAY"
+                    while (stack.size > 1) stack.removeAt(stack.lastIndex)
                 }
                 is JournalEvent.ConversionUndone -> { pop(force = true); launch { snackbar.showSnackbar(event.message) } }
                 is JournalEvent.Error -> launch { snackbar.showSnackbar(event.message) }
@@ -197,7 +222,114 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
         }
     }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    Box(Modifier.fillMaxSize().clipToBounds()) {
+    val activeTab = rootTabKey(activeTabId)
+    @Composable fun RootTabShell() {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            bottomBar = {
+                Column(Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {
+                    JournalDivider()
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                        val preconception = state.activePreconception != null
+                        listOf(
+                            Triple(TodayRoute, "今天", "acf3f.svg"),
+                            Triple(VisitsRoute, if (preconception) "就诊" else "产检", "da483.svg"),
+                            Triple(RecordsRoute, "记录", "cdc29.svg"),
+                            Triple(ProfilesRoute, "我的", "d9f3c.svg"),
+                        ).forEach { (key, label, icon) ->
+                            NavigationBarItem(
+                                selected = activeTab == key,
+                                onClick = { switchTab(key) },
+                                icon = { DesignIcon(icon, tint = LocalContentColor.current) },
+                                label = { Text(label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
+                    }
+                }
+            },
+        ) { padding ->
+            AnimatedContent(
+                targetState = activeTab,
+                modifier = Modifier.fillMaxSize().padding(padding),
+                transitionSpec = {
+                    fadeIn(tween(160, easing = JournalEnterEasing)) togetherWith
+                        fadeOut(tween(120, easing = FastOutSlowInEasing))
+                },
+                label = "rootTabContent",
+            ) { tab ->
+                Box(Modifier.fillMaxSize().testTag(tab.toString())) {
+                    when (tab) {
+                        TodayRoute -> tabsState.SaveableStateProvider("today:" + state.activeOwnerId) {
+                            if (state.activePreconception != null) {
+                                val records by model.preconceptionRecords.collectAsStateWithLifecycle()
+                                PreconceptionHomeScreen(state.activePreconception!!, records, state.visits, rememberHomeDate(), busy,
+                                    addPreRecord, editPreRecord, { switchTab(RecordsRoute) }, { push(PreconceptionCalendarRoute) }, { switchTab(VisitsRoute) },
+                                    { push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id)) }, { push(CareProfilesRoute) })
+                            } else if (!state.activePreconceptionId.isNullOrBlank()) {
+                                if (busy) JournalLoading() else Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    JournalError("当前档案暂不可用，请选择其他档案")
+                                    JournalButton("我的档案", onClick = { push(CareProfilesRoute) })
+                                }
+                            } else if (state.active == null) WelcomeScreen(onCreate = { push(PregnancyEditorRoute()) }, onPreconception = { push(PreconceptionProfileEditorRoute()) }, onRestore = { push(RecoveryRoute) })
+                            else HomeScreen(state, { push(PregnancyManagerRoute) }, { push(VisitEditorRoute(state.active!!.id)) }, { push(VisitDetailRoute(it)) }, model,
+                                onIntakes = { push(IntakesRoute) }, onVisits = { switchTab(VisitsRoute) }, onDocuments = { push(TimelineRoute("DOCUMENT")) },
+                                onMeasurements = { push(MeasurementsRoute) }, onJournal = { push(JournalEntryEditorRoute(state.active!!.id)) },
+                                onDocument = { push(TimelineSourceRoute(state.active!!.id, "DOCUMENT", it)) }, onBackup = { push(CloudConnectionRoute) },
+                                onEditPregnancy = { push(PregnancyEditorRoute(state.active!!.id)) },
+                                onRecords = { push(TimelineRoute()) }, conversionNotice = conversionNotice)
+                        }
+                        VisitsRoute -> tabsState.SaveableStateProvider("visits:" + state.activeOwnerId) {
+                            if (state.activePreconception != null) {
+                                val profile = state.activePreconception!!
+                                PreconceptionVisitsScreen(profile, state.visits, busy,
+                                    { push(VisitEditorRoute(profile.id)) }, { push(PreconceptionVisitDetailRoute(it)) })
+                            } else VisitsScreen(state, { state.active?.let { push(VisitEditorRoute(it.id)) } }, { push(VisitDetailRoute(it)) })
+                        }
+                        RecordsRoute -> tabsState.SaveableStateProvider("records:" + state.activeOwnerId) {
+                            if (state.activePreconception != null) {
+                                val records by model.preconceptionRecords.collectAsStateWithLifecycle()
+                                PreconceptionRecordsScreen(state.activePreconception!!, records, busy, addPreRecord, editPreRecord,
+                                    { push(PreconceptionTemperatureHistoryRoute) },
+                                    { push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id)) })
+                            } else RecordsHub(state.active?.title, state.active != null, { push(TimelineRoute()) }, { push(TimelineRoute("JOURNAL")) },
+                                { push(MedicationsRoute) }, { push(IntakesRoute) }, { push(MeasurementsRoute) }, { push(TimelineRoute("DOCUMENT")) },
+                                { state.active?.let { push(JournalEntryEditorRoute(it.id)) } })
+                        }
+                        ProfilesRoute -> tabsState.SaveableStateProvider("profiles") {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("profiles-root-list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                PageHeader("我的", "")
+                                Inset { JournalSectionTitle("档案与记录") }
+                                Inset { RecordRow("我的档案", "", "d9f3c.svg") { push(CareProfilesRoute) } }
+                                Inset { RecordRow("用药方案", "", "ic-pill.svg") { push(MedicationsRoute) } }
+                                Inset { RecordRow("服药记录", "", "ic-pill-check.svg") { push(IntakesRoute) } }
+                                Inset { RecordRow("健康指标", "", "ic-activity.svg") { push(MeasurementsRoute) } }
+                                Inset { JournalSectionTitle("数据保护") }
+                                Inset { RecordRow("全局回收站", "", "ic-trash.svg") { push(TrashRoute) } }
+                                if (onSecurity != null) Inset { RecordRow("安全设置", "应用锁、严格模式与立即锁定", "ic-shield.svg", onSecurity) }
+                                Inset { RecordRow("云盘连接", "", "ic-cloud.svg") { push(CloudConnectionRoute) } }
+                                Inset { RecordRow("本地备份", "加密备份与恢复密钥", "ic-backup.svg") { push(RecoveryRoute) } }
+                                Inset { RecordRow("导出资料", "数据包与就诊摘要 PDF", "ic-export.svg") { push(ExportRoute) } }
+                                Inset { JournalSectionTitle("偏好与提醒") }
+                                Inset { RecordRow("提醒设置", "", "ic-bell.svg") { push(ReminderSettingsRoute) } }
+                                Inset { AppUpdateEntry() }
+                                Spacer(Modifier.height(12.dp))
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black).clipToBounds()) {
         if (state.loading || state.error != null) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                 if (state.error != null) Box(Modifier.padding(24.dp)) { JournalError(state.error!!) } else JournalLoading()
@@ -209,109 +341,26 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                 if (initialState.metadata["root"] == true && targetState.metadata["root"] == true)
                     fadeIn(tween(160)) togetherWith fadeOut(tween(120))
                 else (slideInHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { it * direction } togetherWith
-                    slideOutHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * direction / 4 })
+                    (slideOutHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * direction / 4 } +
+                        fadeOut(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing), targetAlpha = 0.88f)))
                     .apply { targetContentZIndex = 1f }
             },
             popTransitionSpec = {
-                (slideInHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * direction / 4 } togetherWith
+                ((slideInHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * direction / 4 } +
+                    fadeIn(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing), initialAlpha = 0.88f)) togetherWith
                     slideOutHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { it * direction }).apply { targetContentZIndex = -1f }
             },
             predictivePopTransitionSpec = { edge ->
                 val sign = if (edge == BackEventCompat.EDGE_RIGHT) -1 else 1
-                (slideInHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * sign / 4 } togetherWith
+                ((slideInHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { -it * sign / 4 } +
+                    fadeIn(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing), initialAlpha = 0.88f)) togetherWith
                     slideOutHorizontally(tween(PageSlideDurationMillis, easing = FastOutSlowInEasing)) { it * sign }).apply { targetContentZIndex = -1f }
             },
             entryProvider = entryProvider {
-                entry<TodayRoute>(metadata = mapOf("root" to true)) {
-                    tabsState.SaveableStateProvider("today:"+state.activeOwnerId) {
-                        JournalPage(root = TodayRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
-                            if(state.activePreconception!=null) {
-                                val records by model.preconceptionRecords.collectAsStateWithLifecycle()
-                                PreconceptionHomeScreen(state.activePreconception!!,records,state.visits,rememberHomeDate(),busy,
-                                    addPreRecord,editPreRecord,{switchTab(RecordsRoute)},{push(PreconceptionCalendarRoute)},{switchTab(VisitsRoute)},
-                                    {push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))},{push(CareProfilesRoute)})
-                            }
-                            else if(!state.activePreconceptionId.isNullOrBlank()) {
-                                if(busy)JournalLoading() else Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                                    JournalError("当前档案暂不可用，请选择其他档案")
-                                    JournalButton("我的档案",onClick={push(CareProfilesRoute)})
-                                }
-                            }
-                            else if (state.active == null) WelcomeScreen(onCreate={push(PregnancyEditorRoute())},onPreconception={push(PreconceptionProfileEditorRoute())},onRestore={push(RecoveryRoute)})
-                            else HomeScreen(state, { push(PregnancyManagerRoute) }, { push(VisitEditorRoute(state.active!!.id)) }, { push(VisitDetailRoute(it)) }, model,
-                                onIntakes={push(IntakesRoute)},onVisits={switchTab(VisitsRoute)},onDocuments={push(TimelineRoute("DOCUMENT"))},
-                                onMeasurements={push(MeasurementsRoute)},onJournal={push(JournalEntryEditorRoute(state.active!!.id))},
-                                onDocument={push(TimelineSourceRoute(state.active!!.id,"DOCUMENT",it))},onBackup={push(CloudConnectionRoute)},
-                                onEditPregnancy={push(PregnancyEditorRoute(state.active!!.id))},
-                                onRecords={push(TimelineRoute())}, conversionNotice=conversionNotice)
-                        }
-                    }
-                }
-                entry<VisitsRoute>(metadata = mapOf("root" to true)) {
-                    tabsState.SaveableStateProvider("visits:"+state.activeOwnerId) {
-                        JournalPage(root = VisitsRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
-                            if(state.activePreconception!=null) {
-                                val profile=state.activePreconception!!
-                                PreconceptionVisitsScreen(profile,state.visits,busy,
-                                    {push(VisitEditorRoute(profile.id))},{push(PreconceptionVisitDetailRoute(it))})
-                            }
-                            else VisitsScreen(state, { state.active?.let { push(VisitEditorRoute(it.id)) } }, { push(VisitDetailRoute(it)) })
-                        }
-                    }
-                }
-                entry<ProfilesRoute>(metadata = mapOf("root" to true)) {
-                    tabsState.SaveableStateProvider("profiles") {
-                        JournalPage(root = ProfilesRoute, hasProfile = state.activeOwnerId != null, switchTab = ::switchTab,preconception=state.activePreconception!=null) {
-                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("profiles-root-list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                PageHeader("我的", "")
-                                Inset { JournalSectionTitle("档案与记录") }
-                                Inset { RecordRow("我的档案", "", "d9f3c.svg") { push(CareProfilesRoute) } }
-                                Inset { RecordRow("用药方案", "", "ic-pill.svg") { push(MedicationsRoute) } }
-                                Inset { RecordRow("服药记录", "", "ic-pill-check.svg") { push(IntakesRoute) } }
-                                Inset { RecordRow("健康指标", "", "ic-activity.svg") { push(MeasurementsRoute) } }
-                                Inset { JournalSectionTitle("数据保护") }
-                                Inset { RecordRow("全局回收站", "", "ic-trash.svg") { push(TrashRoute) } }
-                                if(onSecurity!=null)Inset {RecordRow("安全设置","应用锁、严格模式与立即锁定","ic-shield.svg",onSecurity)}
-                                  Inset {RecordRow("云盘连接","","ic-cloud.svg") {push(CloudConnectionRoute)}}
-                                  Inset {RecordRow("本地备份","加密备份与恢复密钥","ic-backup.svg") {push(RecoveryRoute)}}
-                                  Inset {RecordRow("导出资料","数据包与就诊摘要 PDF","ic-export.svg") {push(ExportRoute)}}
-                                Inset { JournalSectionTitle("偏好与提醒") }
-                                Inset { RecordRow("提醒设置", "", "ic-bell.svg") { push(ReminderSettingsRoute) } }
-                                Inset { AppUpdateEntry() }
-                            }
-                        }
-                    }
-                }
-                entry<RecordsRoute>(metadata=mapOf("root" to true)) {
-                    tabsState.SaveableStateProvider("records:"+state.activeOwnerId) {
-                        JournalPage(root=RecordsRoute,hasProfile=state.activeOwnerId!=null,switchTab=::switchTab,preconception=state.activePreconception!=null) {
-                            if(state.activePreconception!=null) {
-                                val records by model.preconceptionRecords.collectAsStateWithLifecycle()
-                                val onAdd:(String)->Unit={kind->when(kind) {
-                                    PRE_RECORD_PERIOD->push(PreconceptionPeriodEditorRoute())
-                                    PRE_RECORD_OBSERVATION->push(PreconceptionObservationEditorRoute())
-                                    PRE_RECORD_LH->push(PreconceptionLhTestEditorRoute())
-                                    PRE_RECORD_TEMPERATURE->push(PreconceptionTemperatureEditorRoute())
-                                    PRE_RECORD_INTIMATE->push(PreconceptionIntimateEditorRoute())
-                                    PRE_RECORD_PREGNANCY_TEST->push(PreconceptionPregnancyTestEditorRoute())
-                                    else->Unit }}
-                                val onEdit:(String,String)->Unit={kind,id->when(kind) {
-                                    PRE_RECORD_PERIOD->push(PreconceptionPeriodEditorRoute(id))
-                                    PRE_RECORD_OBSERVATION->push(PreconceptionObservationEditorRoute(id))
-                                    PRE_RECORD_LH->push(PreconceptionLhTestEditorRoute(id))
-                                    PRE_RECORD_TEMPERATURE->push(PreconceptionTemperatureEditorRoute(id))
-                                    PRE_RECORD_INTIMATE->push(PreconceptionIntimateEditorRoute(id))
-                                    PRE_RECORD_PREGNANCY_TEST->push(PreconceptionPregnancyTestEditorRoute(id))
-                                    else->Unit }}
-                                PreconceptionRecordsScreen(state.activePreconception!!,records,busy,onAdd,onEdit,
-                                    {push(PreconceptionTemperatureHistoryRoute)},
-                                    {push(PreconceptionProfileSettingsRoute(state.activePreconception!!.id))})
-                            } else RecordsHub(state.active?.title,state.active!=null,{push(TimelineRoute())},{push(TimelineRoute("JOURNAL"))},
-                                {push(MedicationsRoute)},{push(IntakesRoute)},{push(MeasurementsRoute)},{push(TimelineRoute("DOCUMENT"))},
-                                {state.active?.let { push(JournalEntryEditorRoute(it.id)) }})
-                        }
-                    }
-                }
+                entry<TodayRoute>(metadata = mapOf("root" to true)) { RootTabShell() }
+                entry<VisitsRoute>(metadata = mapOf("root" to true)) { RootTabShell() }
+                entry<ProfilesRoute>(metadata = mapOf("root" to true)) { RootTabShell() }
+                entry<RecordsRoute>(metadata = mapOf("root" to true)) { RootTabShell() }
                 entry<TimelineRoute> { route ->
                     val pregnancy = state.active
                     if (route.type == "DOCUMENT") {
@@ -380,7 +429,7 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
                         PreconceptionProfileSettingsScreen(profile,busy,
                             {push(PreconceptionProfileEditorRoute(it))},{id,target->push(PreconceptionStageRoute(id,target))},{push(CareProfilesRoute)},
                             {push(PreconceptionConvertRoute(route.id))},{push(PreconceptionUndoConversionRoute(route.id))},
-                            {linked->model.select(linked);stack.clear();stack.add(TodayRoute)},
+                            { linked -> model.select(linked); activeTabId = "TODAY"; while (stack.size > 1) stack.removeAt(stack.lastIndex) },
                             profile?.convertedPregnancyId?.let {id->state.pregnancies.firstOrNull {it.id==id}?.title})
                     }
                 }
@@ -612,12 +661,44 @@ fun JournalApp(model: JournalViewModel,externalStack: NavBackStack<NavKey>?=null
             })
         deletingRoot?.let { (kind, id) -> RootDeletionDialog(kind, id, model, { deletingRoot = null }) }
         if (preparing) CircularProgressIndicator(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp).size(20.dp), strokeWidth = 2.dp)
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
-            .padding(horizontal = 12.dp).padding(bottom = if (isRoot(stack.lastOrNull())) 92.dp else 12.dp)) {
-            // 默认 Snackbar 是直角矩形，与全站 20 dp 圆角卡片不一致。
-            Snackbar(snackbarData = it, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                containerColor = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface)
+        val density = LocalDensity.current
+        val onRoot = isRoot(stack.lastOrNull())
+        val snackbarBottom = if (onRoot) {
+            (with(density) { bottomBarHeightPx.toDp() }.takeIf { it > 0.dp } ?: 92.dp) + 8.dp
+        } else 12.dp
+        SnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter)
+                .then(if (onRoot) Modifier else Modifier.navigationBarsPadding())
+                .imePadding()
+                .padding(horizontal = 12.dp)
+                .padding(bottom = snackbarBottom),
+        ) { data ->
+            // 默认 Snackbar 是直角矩形，与全站 20 dp 圆角卡片不一致；
+            // 无操作按钮的轻提示改用非拦截容器，避免保存后立即点击底部按钮时被 Surface 吞掉触摸事件。
+            if (data.visuals.actionLabel != null || data.visuals.withDismissAction) {
+                Snackbar(
+                    snackbarData = data,
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                )
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp)
+                        .shadow(6.dp, RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    Text(
+                        data.visuals.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
+                    )
+                }
+            }
         }
     }
 }
@@ -629,11 +710,11 @@ internal fun JournalPage(title: String? = null, root: NavKey? = null, hasProfile
     Scaffold(modifier = Modifier.testTag(title ?: root.toString()), containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = { if (title != null) JournalPageHeader(title = title, subtitle = subtitle, onBack = back) },
-        bottomBar = { if (root != null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        bottomBar = { if (root != null) Column { JournalDivider(); NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
             listOf(Triple(TodayRoute, "今天", "acf3f.svg"), Triple(VisitsRoute, if(preconception)"就诊" else "产检", "da483.svg"),Triple(RecordsRoute,"记录","cdc29.svg"), Triple(ProfilesRoute, "我的", "d9f3c.svg")).forEach { (key, label, icon) ->
                 NavigationBarItem(selected = root == key, onClick = { switchTab(key) }, icon = { DesignIcon(icon, tint = LocalContentColor.current) }, label = { Text(label) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary,
                         indicatorColor = MaterialTheme.colorScheme.primaryContainer, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant))
             }
-        } }) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { content() } }
+        } } }) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { content() } }
 }

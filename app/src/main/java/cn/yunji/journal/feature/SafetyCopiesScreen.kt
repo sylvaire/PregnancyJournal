@@ -14,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import cn.yunji.journal.core.backup.*
+import cn.yunji.journal.core.designsystem.JournalAlertDialog
 import cn.yunji.journal.core.designsystem.JournalCard
 import cn.yunji.journal.core.designsystem.JournalDivider
 import cn.yunji.journal.core.designsystem.JournalEmptyState
@@ -64,22 +65,29 @@ internal val LocalSafetyActionsAllowed=staticCompositionLocalOf {true}
     SafetyCopiesContent(copies,loading,busy,message,::refresh,
         export={copy->launch?.invoke(FileRequest("SAFETY_EXPORT",ownerId=vaultId,targetId=copy.id,revision=copy.modifiedAt,sourceSize=copy.size),"孕迹安全副本-${copy.id.take(8)}.yunji")},
         delete={if(allowed && active)selected=it},canExport=launch!=null && active && allowed)
-    selected?.takeIf {active && allowed}?.let {copy->AlertDialog(
-        onDismissRequest={if(!busy)selected=null},
-        title={Text("删除这份安全副本？")},
-        text={Text("删除后无法撤销，将无法再用这份本机副本找回恢复前的资料。当前资料和已导出的文件保留。请先确认已另存需要的副本。")},
-        confirmButton={TextButton(enabled=!busy,onClick={
-            if(!allowed || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))return@TextButton
-            busy=true
-            scope.launch {
-                try {withContext(Dispatchers.IO){store.delete(copy)};selected=null;refresh()}
-                catch(e:CancellationException){throw e}
-                catch(_:Exception){selected=null;message="副本未能删除或已变化，请刷新后核对。"}
-                finally {busy=false}
-            }
-        }){Text("确认删除")}},
-        dismissButton={TextButton(enabled=!busy,onClick={selected=null}){Text("保留")}},
-        properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn))}
+    selected?.takeIf { active && allowed }?.let { copy ->
+        JournalAlertDialog(
+            onDismissRequest = { if (!busy) selected = null },
+            title = "删除这份安全副本？",
+            confirmLabel = "确认删除",
+            confirmEnabled = !busy,
+            confirmDanger = true,
+            dismissLabel = "保留",
+            dismissEnabled = !busy,
+            onDismiss = { selected = null },
+            onConfirm = {
+                if (!allowed || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@JournalAlertDialog
+                busy = true
+                scope.launch {
+                    try { withContext(Dispatchers.IO) { store.delete(copy) }; selected = null; refresh() }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { selected = null; message = "副本未能删除或已变化，请刷新后核对。" }
+                    finally { busy = false }
+                }
+            },
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        ) { Text("删除后无法撤销，将无法再用这份本机副本找回恢复前的资料。当前资料和已导出的文件保留。请先确认已另存需要的副本。") }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

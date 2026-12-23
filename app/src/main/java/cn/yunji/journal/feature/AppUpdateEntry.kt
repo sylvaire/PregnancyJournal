@@ -3,12 +3,11 @@ package cn.yunji.journal.feature
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import cn.yunji.journal.BuildConfig
+import cn.yunji.journal.core.designsystem.JournalAlertDialog
 import cn.yunji.journal.core.designsystem.RecordRow
 import cn.yunji.journal.core.network.GitHubUpdates
 import kotlinx.coroutines.CancellationException
@@ -47,34 +46,29 @@ internal fun AppUpdateEntry() {
     val status = message
     if (available != null || status != null) {
         val dismiss = { update = null; message = null }
-        AlertDialog(
+        JournalAlertDialog(
             onDismissRequest = dismiss,
-            title = { Text(available?.let { "发现新版本 ${it.version}" } ?: "检查更新") },
-            text = {
-                Text(status ?: if (available?.downloadUrl != null) {
-                    "将在浏览器下载 APK，下载完成后可打开安装。"
-                } else {
-                    "新版的正式安装包尚未上线，可以到 GitHub 查看发布详情。"
-                })
-            },
-            confirmButton = {
-                TextButton({
-                    val url = available?.downloadUrl ?: GitHubUpdates.releasesPage
-                    dismiss()
-                    if (available != null) {
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        } catch (_: ActivityNotFoundException) {
-                            message = "无法打开浏览器。"
-                        }
+            title = available?.let { "发现新版本 ${it.version}" } ?: "检查更新",
+            confirmLabel = if (available == null) "确定" else if (available.downloadUrl != null) "下载 APK" else "查看发布",
+            onConfirm = {
+                val url = available?.downloadUrl ?: GitHubUpdates.releasesPage
+                dismiss()
+                if (available != null) {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    } catch (_: ActivityNotFoundException) {
+                        message = "无法打开浏览器。"
                     }
-                }) {
-                    Text(if (available == null) "确定" else if (available.downloadUrl != null) "下载 APK" else "查看发布")
                 }
             },
-            dismissButton = if (available != null) {
-                { TextButton(onClick = dismiss) { Text("稍后") } }
-            } else null,
-        )
+            dismissLabel = if (available != null) "稍后" else null,
+            onDismiss = dismiss,
+        ) {
+            Text(status ?: if (available?.downloadUrl != null) {
+                "将在浏览器下载 APK，下载完成后可打开安装。"
+            } else {
+                "新版的正式安装包尚未上线，可以到 GitHub 查看发布详情。"
+            })
+        }
     }
 }

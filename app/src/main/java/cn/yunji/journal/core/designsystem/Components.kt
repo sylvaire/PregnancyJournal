@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -176,31 +177,38 @@ internal val JournalCardShape = RoundedCornerShape(20.dp)
                 }
             }
             if (onClick != null) {
-                Box(Modifier.rotate(when (expanded) {
-                    true -> -90f
-                    false -> 90f
-                    null -> 0f
-                })) { DesignIcon("cfd63.svg", size = 20.dp) }
+                val chevronAngle by animateFloatAsState(
+                    targetValue = when (expanded) {
+                        true -> -90f
+                        false -> 90f
+                        null -> 0f
+                    },
+                    animationSpec = tween(180, easing = JournalEnterEasing),
+                    label = "recordRowChevron",
+                )
+                Box(Modifier.rotate(chevronAngle)) { DesignIcon("cfd63.svg", size = 20.dp) }
             }
         }
     }
     if (onClick != null) {
-        // Surface(onClick=...) 没有 onClickLabel 参数；改用 clickable 才能给读屏一个动作描述，
-        // 否则 TalkBack 只念出标题、不说明点击后会进入何处。
-        // 同时加统一按压反馈（缩到 0.97 回弹）：水波纹在白卡/软绿卡上几乎不可见，点下去像没反应。
+        // Surface(onClick=...) 没有 onClickLabel 参数；改用 journalClickableCard 同时保留读屏动作描述、
+        // 统一 0.975 缩放回弹与沿 20 dp 圆角裁剪的主题色轻水波纹。
         val interaction = remember { MutableInteractionSource() }
         val focused by interaction.collectIsFocusedAsState()
         Surface(
-            modifier = modifier
-                .journalPressable(interaction)
-                .clickable(interactionSource = interaction, indication = null,
-                    onClickLabel = title, role = Role.Button, onClick = onClick),
-            shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
+            modifier = modifier.journalClickableCard(
+                interactionSource = interaction,
+                shape = JournalCardShape,
+                onClickLabel = title,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+            shape = JournalCardShape, color = MaterialTheme.colorScheme.surface,
             border = if (focused) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
             content = content,
         )
     } else {
-        Surface(modifier = modifier, shape = RoundedCornerShape(20.dp),
+        Surface(modifier = modifier, shape = JournalCardShape,
             color = MaterialTheme.colorScheme.surface, content = content)
     }
 }
@@ -228,7 +236,7 @@ internal val JournalCardShape = RoundedCornerShape(20.dp)
 @Composable fun JournalPageHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth()
         .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-        .padding(horizontal = 24.dp, vertical = 12.dp),
+        .padding(start = if (onBack != null) 12.dp else 24.dp, end = 24.dp, top = 12.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack, Modifier.testTag("navigate-up")) {
             Box(Modifier.rotate(if (LocalLayoutDirection.current == LayoutDirection.Ltr) 180f else 0f)) {

@@ -50,17 +50,22 @@ internal fun MedicationListScreen(pregnancyId: String?, model: JournalViewModel,
                     } else Box {
                         JournalTextAction("更多操作", Modifier.testTag("medication-more-${plan.logicalPlanId}"),
                             onClick = { showingActions = true })
-                        DropdownMenu(showingActions, { showingActions = false }) {
-                            JournalMenuItem(text = { Text("历史版本") }, onClick = {
+                        JournalDropdownMenu(showingActions, { showingActions = false }) {
+                            JournalMenuItem(text = { Text("历史版本") },
+                                leadingIcon = { DesignIcon("ic-history.svg", size = 20.dp) },
+                                onClick = {
                                 showingActions = false
                                 history(plan.logicalPlanId)
                             })
                             JournalMenuItem(text = { Text(if (plan.status == "ACTIVE") "暂停" else "恢复方案") },
+                                leadingIcon = { DesignIcon(if (plan.status == "ACTIVE") "ic-clock.svg" else "ic-refresh.svg", size = 20.dp) },
                                 enabled = !busy, onClick = {
                                     showingActions = false
                                     statusChange = plan.id to if (plan.status == "ACTIVE") "PAUSED" else "ACTIVE"
                                 })
+                            JournalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                             JournalMenuItem(text = { Text("结束方案", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { DesignIcon("ic-calendar-x.svg", size = 20.dp, tint = MaterialTheme.colorScheme.error) },
                                 enabled = !busy, onClick = {
                                     showingActions = false
                                     statusChange = plan.id to "ENDED"
@@ -73,10 +78,16 @@ internal fun MedicationListScreen(pregnancyId: String?, model: JournalViewModel,
     }
     statusChange?.let { (id, status) ->
         val label = when(status) { "PAUSED" -> "暂停"; "ACTIVE" -> "恢复"; else -> "结束" }
-        AlertDialog(onDismissRequest = { statusChange = null }, title = { Text("${label}记录中的方案？") },
-            text = { Text(if (status == "ENDED") "将记录为已结束，历史版本保留。需要再次记录时请新增方案；这里只记录状态，不代替医生的用药安排。" else "状态变更会保留为新版本，之前的内容仍可查看；这里只记录状态，不代替医生的用药安排。") },
-            confirmButton = { TextButton({ statusChange = null; model.medicationStatus(id, status) }, Modifier.testTag("confirm-medication-status")) { Text("确认$label") } },
-            dismissButton = { TextButton({ statusChange = null }) { Text("取消") } })
+        JournalAlertDialog(
+            onDismissRequest = { statusChange = null },
+            title = "${label}记录中的方案？",
+            confirmLabel = "确认$label",
+            confirmDanger = status == "ENDED",
+            confirmModifier = Modifier.testTag("confirm-medication-status"),
+            onConfirm = { statusChange = null; model.medicationStatus(id, status) },
+        ) {
+            Text(if (status == "ENDED") "将记录为已结束，历史版本保留。需要再次记录时请新增方案；这里只记录状态，不代替医生的用药安排。" else "状态变更会保留为新版本，之前的内容仍可查看；这里只记录状态，不代替医生的用药安排。")
+        }
     }
 }
 
@@ -95,10 +106,21 @@ internal fun MedicationEditorScreen(form: MedicationForm, model: JournalViewMode
         inputError?.takeIf { attempted && it.input == input }?.message
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (form.id == null && drugs.isNotEmpty()) Box {
-            JournalSecondaryButton(if (form.medicationId == null) "选择已有药品" else "更换药品", onClick = { chooseDrug = true })
-            DropdownMenu(chooseDrug, { chooseDrug = false }) {
-                JournalMenuItem(text = { Text("录入新药品") }, onClick = { chooseDrug = false; update(form.copy(medicationId = null, name = "", specification = "", dosageForm = "",expectedMedicationRevision=null)) })
-                drugs.forEach { drug -> JournalMenuItem(text = { Text(listOf(drug.name, drug.specification).filter { it.isNotBlank() }.joinToString(" · ")) }, onClick = {
+            JournalPickerField(
+                label = if (form.medicationId == null) "选择已有药品（可选）" else "关联药品",
+                value = if (form.medicationId == null) null else form.name.ifBlank { "已选药品" },
+                onClick = { chooseDrug = true },
+                enabled = !busy,
+                icon = "cfd63.svg",
+                iconRotation = 90f,
+            )
+            JournalDropdownMenu(chooseDrug, { chooseDrug = false }) {
+                JournalMenuItem(text = { Text("录入新药品") },
+                    trailingIcon = if (form.medicationId == null) ({ DesignIcon("ic-check.svg", size = 18.dp) }) else null,
+                    onClick = { chooseDrug = false; update(form.copy(medicationId = null, name = "", specification = "", dosageForm = "",expectedMedicationRevision=null)) })
+                drugs.forEach { drug -> JournalMenuItem(text = { Text(listOf(drug.name, drug.specification).filter { it.isNotBlank() }.joinToString(" · ")) },
+                    trailingIcon = if (form.medicationId == drug.id) ({ DesignIcon("ic-check.svg", size = 18.dp) }) else null,
+                    onClick = {
                     chooseDrug = false; update(form.copy(medicationId = drug.id, name = drug.name, specification = drug.specification, dosageForm = drug.dosageForm,expectedMedicationRevision=drug.revision))
                 }) }
             }
@@ -121,8 +143,15 @@ internal fun MedicationEditorScreen(form: MedicationForm, model: JournalViewMode
                 isError = errorFor(MedicationInput.UNIT) != null, supportingText = errorFor(MedicationInput.UNIT))
         }
         Box {
-            JournalSecondaryButton(MEDICATION_FREQUENCIES.getValue(form.frequency), onClick = { chooseFrequency = true })
-            DropdownMenu(chooseFrequency, { chooseFrequency = false }) { MEDICATION_FREQUENCIES.forEach { (key, label) -> JournalMenuItem(text = { Text(label) }, onClick = { chooseFrequency = false; update(form.copy(frequency = key)) }) } }
+            JournalPickerField(
+                label = "用药频次",
+                value = MEDICATION_FREQUENCIES.getValue(form.frequency),
+                onClick = { chooseFrequency = true },
+                enabled = !busy,
+                icon = "cfd63.svg",
+                iconRotation = 90f,
+            )
+            JournalDropdownMenu(chooseFrequency, { chooseFrequency = false }) { MEDICATION_FREQUENCIES.forEach { (key, label) -> JournalMenuItem(text = { Text(label) }, trailingIcon = if (form.frequency == key) ({ DesignIcon("ic-check.svg", size = 18.dp) }) else null, onClick = { chooseFrequency = false; update(form.copy(frequency = key)) }) } }
         }
         if (form.frequency in setOf("DAILY_TIMES", "WEEKLY_TIMES", "ONCE")) {
             RecordTimeField(form.times, { update(form.copy(times = it)) }, "固定时刻", enabled=!busy, appendToList=form.frequency!="ONCE")

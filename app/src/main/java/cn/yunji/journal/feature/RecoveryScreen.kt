@@ -26,6 +26,7 @@ import cn.yunji.journal.core.designsystem.JournalDivider
 import cn.yunji.journal.core.designsystem.JournalError
 import cn.yunji.journal.core.designsystem.JournalLoading
 import cn.yunji.journal.core.designsystem.JournalSectionTitle
+import cn.yunji.journal.core.designsystem.JournalAlertDialog
 import cn.yunji.journal.core.designsystem.JournalCard
 import cn.yunji.journal.core.designsystem.JournalField
 import kotlinx.coroutines.Dispatchers
@@ -135,12 +136,21 @@ internal data class ReclaimPanelState(
         JournalButton(if(state.busy)"正在回收…" else "回收上一代资料",Modifier.testTag("reclaim-previous"),enabled=state.canAct && !state.busy,secondary=true,onClick=onReclaim)
     }
     state.message?.let {JournalError(it)}
-    if(state.confirming && state.available){
-        AlertDialog(onDismissRequest={if(!state.busy)onDismiss()},title={Text("回收恢复前的旧资料？")},
-            text={Text("回收会删除恢复前的旧资料代际，无法撤销；当前资料不受影响。本机安全副本与已导出的备份不受影响。请确认不再需要回退到恢复前的资料。")},
-            confirmButton={TextButton(onConfirm,Modifier.testTag("reclaim-confirm"),enabled=!state.busy){Text("确认回收")}},
-            dismissButton={TextButton(onDismiss,Modifier.testTag("reclaim-cancel"),enabled=!state.busy){Text("保留")}},
-            properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn))
+    if (state.confirming && state.available) {
+        JournalAlertDialog(
+            onDismissRequest = { if (!state.busy) onDismiss() },
+            title = "回收恢复前的旧资料？",
+            confirmLabel = "确认回收",
+            confirmEnabled = !state.busy,
+            confirmDanger = true,
+            confirmModifier = Modifier.testTag("reclaim-confirm"),
+            dismissLabel = "保留",
+            dismissEnabled = !state.busy,
+            dismissModifier = Modifier.testTag("reclaim-cancel"),
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        ) { Text("回收会删除恢复前的旧资料代际，无法撤销；当前资料不受影响。本机安全副本与已导出的备份不受影响。请确认不再需要回退到恢复前的资料。") }
     }
 }
 

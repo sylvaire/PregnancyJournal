@@ -7,8 +7,22 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.view.ContextThemeWrapper
 import android.view.WindowManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -18,11 +32,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.yunji.journal.core.designsystem.DesignIcon
 import cn.yunji.journal.core.designsystem.JournalField
 import cn.yunji.journal.core.designsystem.JournalError
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -106,6 +124,71 @@ internal fun JournalTimePicker(initial: LocalTime, onDismiss: () -> Unit, onConf
         onDispose {
             dialog.setOnDismissListener(null)
             dialog.dismiss()
+        }
+    }
+}
+
+/** 全站统一的中文日期选择弹窗，遵循主题容器色与 24 dp 圆角。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun JournalDatePickerDialog(
+    initialDate: String?,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+    maxDate: LocalDate? = null,
+) {
+    ChinesePickerContent {
+        val initial = initialDate?.takeIf(String::isNotBlank)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = initial?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    maxDate == null || !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isAfter(maxDate)
+            },
+        )
+        val calendarMaxHeight = with(LocalDensity.current) {
+            (LocalWindowInfo.current.containerSize.height.toDp() - 100.dp).coerceAtLeast(120.dp)
+        }
+        val surface = MaterialTheme.colorScheme.surface
+        DatePickerDialog(
+            onDismissRequest = onDismiss,
+            shape = RoundedCornerShape(24.dp),
+            colors = DatePickerDefaults.colors(containerColor = surface),
+            confirmButton = {
+                TextButton(
+                    enabled = state.selectedDateMillis != null,
+                    onClick = {
+                        state.selectedDateMillis?.let {
+                            onConfirm(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString())
+                        }
+                        onDismiss()
+                    },
+                ) { Text("确定") }
+            },
+            dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        ) {
+            Box(
+                Modifier.heightIn(max = calendarMaxHeight).testTag("date-picker-scroll")
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                ChinesePickerContent {
+                    DatePicker(
+                        state = state,
+                        colors = DatePickerDefaults.colors(containerColor = surface),
+                        headline = {
+                            val selected = state.selectedDateMillis?.let {
+                                Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                            }
+                            Text(
+                                selected?.format(DateTimeFormatter.ofPattern("yyyy年M月d日", Locale.CHINA)) ?: "未选择日期",
+                                Modifier.padding(start = 24.dp, end = 12.dp, bottom = 12.dp),
+                                style = if (LocalDensity.current.fontScale > 1.3f) MaterialTheme.typography.titleMedium
+                                    else MaterialTheme.typography.headlineSmall,
+                            )
+                        },
+                    )
+                }
+            }
         }
     }
 }

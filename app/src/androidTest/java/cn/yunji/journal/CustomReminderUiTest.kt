@@ -1,7 +1,6 @@
 package cn.yunji.journal
 
 import android.view.View
-import android.widget.DatePicker
 import android.widget.TimePicker
 import androidx.compose.ui.test.*
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -18,10 +17,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Uses the isolated encrypted fixture from PageMatrixBaseTest; never touches the installed journal. */
 class CustomReminderUiTest : PageMatrixBaseTest() {
     @Test fun invalidTitleAndPastSingleReminderStayInEditor() {
+        val initialDate = java.time.LocalDateTime.now().plusHours(1).toLocalDate()
+        val pastDate = LocalDate.now().minusDays(1)
         launchApp();openProfileRow("提醒设置")
         ui.onNodeWithTag("custom-reminder-add").performScrollTo().performClick()
         ui.onNodeWithTag("custom-reminder-save").performClick()
@@ -30,14 +34,14 @@ class CustomReminderUiTest : PageMatrixBaseTest() {
         ui.onNodeWithTag("custom-reminder-title").performTextInput("过期测试")
         closeSoftKeyboard();settle()
         ui.onNodeWithText("提醒日期",substring=true).performScrollTo().assertIsDisplayed().performClick()
-        onView(isAssignableFrom(DatePicker::class.java)).perform(changeDate(LocalDate.now().minusDays(1)))
-        onView(withId(android.R.id.button1)).perform(click())
+        pickComposeDate(initialDate, pastDate)
         ui.onNodeWithTag("custom-reminder-save").performClick()
         ui.onNodeWithText("单次提醒时间必须在未来").assertExists()
         assertTrue(runBlocking { db.journalDao().allCustomReminders().isEmpty() })
     }
 
     @Test fun dateTimeAndWeeklyEndPickersPersistChosenValues() {
+        val initialDate = java.time.LocalDateTime.now().plusHours(1).toLocalDate()
         val start=LocalDate.now().plusDays(2)
         val end=start.plusDays(7)
         launchApp();openProfileRow("提醒设置")
@@ -45,8 +49,7 @@ class CustomReminderUiTest : PageMatrixBaseTest() {
         ui.onNodeWithTag("custom-reminder-title").performTextInput("选择器合成提醒")
         closeSoftKeyboard()
         ui.onNodeWithText("提醒日期",substring=true).performScrollTo().performClick()
-        onView(isAssignableFrom(DatePicker::class.java)).perform(changeDate(start))
-        onView(withId(android.R.id.button1)).perform(click())
+        pickComposeDate(initialDate, start)
         ui.onNode(hasText("提醒时间",substring=true) and hasClickAction()).performScrollTo().performClick()
         onView(isAssignableFrom(TimePicker::class.java)).perform(changeTime(10,15))
         onView(isAssignableFrom(TimePicker::class.java)).check { view, error ->
@@ -58,8 +61,7 @@ class CustomReminderUiTest : PageMatrixBaseTest() {
         ui.waitUntil(5_000) { ui.onAllNodes(hasText("10:15", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("custom-reminder-repeat-WEEKLY").performScrollTo().performClick()
         ui.onNodeWithText("设置结束日期").performScrollTo().performClick()
-        onView(isAssignableFrom(DatePicker::class.java)).perform(changeDate(end))
-        onView(withId(android.R.id.button1)).perform(click())
+        pickComposeDate(start, end)
         ui.onNodeWithTag("custom-reminder-save").performClick()
         ui.waitUntil(10_000) { runBlocking { db.journalDao().allCustomReminders().size==1 } }
         val row=runBlocking { db.journalDao().allCustomReminders().single() }
@@ -69,13 +71,22 @@ class CustomReminderUiTest : PageMatrixBaseTest() {
         assertEquals(end.toString(),row.endDate)
     }
 
-    private fun changeDate(date:LocalDate)=object:ViewAction {
-        override fun getConstraints(): Matcher<View> = isAssignableFrom(DatePicker::class.java)
-        override fun getDescription()="set date to $date"
-        override fun perform(controller:UiController,view:View) {
-            (view as DatePicker).updateDate(date.year,date.monthValue-1,date.dayOfMonth)
-            controller.loopMainThreadUntilIdle()
+    private fun pickComposeDate(initial: LocalDate, target: LocalDate) {
+        ui.waitUntil(5_000) { ui.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
+        val delta = (target.year - initial.year) * 12 + (target.monthValue - initial.monthValue)
+        val navLabel = if (delta >= 0) "转到下个月" else "转到上个月"
+        repeat(kotlin.math.abs(delta)) {
+            ui.onNodeWithContentDescription(navLabel).performClick()
+            ui.waitForIdle()
         }
+        val dayLabel = target.format(DateTimeFormatter.ofPattern("yyyy年M月d日EEEE", Locale.CHINA))
+        if (ui.onAllNodesWithText(dayLabel).fetchSemanticsNodes().isEmpty() ||
+            runCatching { ui.onNodeWithText(dayLabel).assertIsDisplayed() }.isFailure) {
+            repeat(2) { ui.onNodeWithTag("date-picker-scroll").performTouchInput { swipeUp() } }
+        }
+        ui.onNodeWithText(dayLabel).performClick()
+        ui.onNodeWithText("确定").performClick()
+        ui.waitForIdle()
     }
 
     private fun changeTime(hour:Int,minute:Int)=object:ViewAction {

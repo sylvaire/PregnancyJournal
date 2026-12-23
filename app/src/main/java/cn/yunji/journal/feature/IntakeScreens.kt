@@ -1,5 +1,8 @@
 package cn.yunji.journal.feature
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -167,18 +170,22 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
             JournalTag(false, openPlans, label = { Text("方案") })
         } } }
         if (!history) {
-            item { Inset { OutlinedTextField(dayQuery, { dayQuery = it }, modifier = Modifier.fillMaxWidth().testTag("intake-day-search"), label = { Text("搜索服药记录") }, placeholder = { Text("输入药品名称或计划时间") }, singleLine = true, shape=RoundedCornerShape(16.dp)) } }
+            item { Inset { JournalSearchField(dayQuery, { dayQuery = it }, modifier = Modifier.testTag("intake-day-search"), label = "搜索服药记录", placeholder = "输入药品名称或计划时间") } }
             item { Inset { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(if (date == today.toString()) "今天的服药" else "${displayDate(date)}的服药", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
                 JournalTextAction("切换日期", Modifier.align(Alignment.CenterVertically), onClick = { datePickerExpanded = !datePickerExpanded })
             } } }
-            if (datePickerExpanded) {
-                item { Inset { DateField("计划日期", date, { date = it }, required = true) } }
-                item { Inset { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    JournalTextAction("前一天", onClick = { date = LocalDate.parse(date).minusDays(1).toString() })
-                    JournalTextAction("今天", onClick = { date = LocalDate.now().toString() })
-                    JournalTextAction("后一天", onClick = { date = LocalDate.parse(date).plusDays(1).toString() })
-                } } }
+            item {
+                JournalExpandable(visible = datePickerExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Inset { DateField("计划日期", date, { date = it }, required = true) }
+                        Inset { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            JournalTextAction("前一天", onClick = { date = LocalDate.parse(date).minusDays(1).toString() })
+                            JournalTextAction("今天", onClick = { date = LocalDate.now().toString() })
+                            JournalTextAction("后一天", onClick = { date = LocalDate.parse(date).plusDays(1).toString() })
+                        } }
+                    }
+                }
             }
             if (error != null) item { Inset { JournalError(error!!, retry = { attempt++ }) } }
             if (loadedVersions == null && error == null) item { Inset { JournalLoading(text = "正在加载用药方案") } }
@@ -192,28 +199,33 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                 var expanded by rememberSaveable(point.id) { mutableStateOf(false) }
                 val name = plan?.medicationName?.takeIf { it.isNotBlank() } ?: drug?.name ?: "药品"
                 val state = when (record?.status) { "TAKEN" -> "已服用"; "SKIPPED" -> "已跳过"; else -> "待确认" }
-                Inset {
+                Inset { Column {
                     IntakeRecordCard(name,state,"计划时刻",point.localTime.take(5),"${if(record==null) "固定计划" else "计划记录"} · 第${plan?.version ?: "?"}版方案",
                         if(record?.status=="TAKEN") "实际用量" else "方案用量",
                         if(record?.status=="TAKEN") intakeDose(record.dose,record.unit) else intakeDose(plan?.dose,plan?.unit),
                         expanded,Modifier.testTag("intake-point-${point.id}")) {expanded=!expanded}
-                    if (expanded) JournalCard {
-                        JournalKeyValue("计划时间",displayDateTime(point.plannedDate,point.localTime))
-                        JournalKeyValue("方案版本","第${plan?.version ?: "?"}版")
-                        if (plan?.dose != null) JournalKeyValue("方案用量",intakeDose(plan.dose,plan.unit))
-                        JournalKeyValue("计划时区", displayZoneName(point.zoneId))
-                        if (record == null) FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                            JournalTextAction("已服用", Modifier.testTag("take-${point.id}"), onClick = { open(point.id, null, "TAKEN", date) })
-                            JournalTextAction("跳过", onClick = { open(point.id, null, "SKIPPED", date) })
-                        } else {
-                            IntakeSummary(record)
-                            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                                JournalTextAction("修改记录", onClick = { open(point.id, record.id, record.status, date) })
-                                JournalTextAction("删除记录", danger = true, onClick = { removing = record.id })
+                    JournalExpandable(visible = expanded) {
+                        Column {
+                            Spacer(Modifier.height(8.dp))
+                            JournalCard {
+                                JournalKeyValue("计划时间",displayDateTime(point.plannedDate,point.localTime))
+                                JournalKeyValue("方案版本","第${plan?.version ?: "?"}版")
+                                if (plan?.dose != null) JournalKeyValue("方案用量",intakeDose(plan.dose,plan.unit))
+                                JournalKeyValue("计划时区", displayZoneName(point.zoneId))
+                                if (record == null) FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+                                    JournalTextAction("已服用", Modifier.testTag("take-${point.id}"), onClick = { open(point.id, null, "TAKEN", date) })
+                                    JournalTextAction("跳过", onClick = { open(point.id, null, "SKIPPED", date) })
+                                } else {
+                                    IntakeSummary(record)
+                                    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+                                        JournalTextAction("修改记录", onClick = { open(point.id, record.id, record.status, date) })
+                                        JournalTextAction("删除记录", danger = true, onClick = { removing = record.id })
+                                    }
+                                }
                             }
                         }
                     }
-                }
+                } }
             }
             val manualForDate = records.filter { record ->
                 val plan = versions.firstOrNull { it.id == record.planVersionId }
@@ -232,27 +244,32 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                 val plan = versions.firstOrNull { it.id == record.planVersionId }
                 var expanded by rememberSaveable(record.id) { mutableStateOf(false) }
                 val name = plan?.medicationName?.takeIf { it.isNotBlank() } ?: drugs.firstOrNull { it.id == plan?.medicationId }?.name ?: "药品"
-                Inset {
+                Inset { Column {
                     IntakeRecordCard(name,if(record.status=="TAKEN") "已服用" else "已跳过",
                         if(record.actualAt!=null) "实际时间" else "记录日期",
                         record.actualAt?.let {displayInstant(it,record.zoneId)} ?: displayDate(record.eventDate),
                         "补记 · 第${plan?.version ?: "?"}版方案","实际用量",intakeDose(record.dose,record.unit),
                         expanded,Modifier.testTag("intake-manual-${record.id}")) {expanded=!expanded}
-                    if (expanded) JournalCard {
-                        IntakeSummary(record)
-                        FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                            JournalTextAction("修改记录", onClick = { open(null, record.id, record.status, date) })
-                            JournalTextAction("删除记录", danger = true, onClick = { removing = record.id })
+                    JournalExpandable(visible = expanded) {
+                        Column {
+                            Spacer(Modifier.height(8.dp))
+                            JournalCard {
+                                IntakeSummary(record)
+                                FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+                                    JournalTextAction("修改记录", onClick = { open(null, record.id, record.status, date) })
+                                    JournalTextAction("删除记录", danger = true, onClick = { removing = record.id })
+                                }
+                            }
                         }
                     }
-                }
+                } }
             }
         } else {
             item { Inset { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("服药历史", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
                 JournalTag(manualOnly, { manualOnly = !manualOnly }, modifier = Modifier.align(Alignment.CenterVertically), label = { Text("仅看补记") })
             } } }
-            item { Inset { OutlinedTextField(historyQuery, { historyQuery = it }, modifier = Modifier.fillMaxWidth().testTag("intake-history-search"), label = { Text("搜索服药记录") }, placeholder = { Text("输入日期或药品名称") }, singleLine = true, shape=RoundedCornerShape(16.dp)) } }
+            item { Inset { JournalSearchField(historyQuery, { historyQuery = it }, modifier = Modifier.testTag("intake-history-search"), label = "搜索服药记录", placeholder = "输入日期或药品名称") } }
             if (visibleHistory.isEmpty()) item { Inset {
                 val clearLabel = when {
                     historyQuery.isNotBlank() && manualOnly -> "清除搜索与筛选"
@@ -274,21 +291,26 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
                 val name = plan?.medicationName?.takeIf { it.isNotBlank() }
                     ?: drugs.firstOrNull { it.id == plan?.medicationId }?.name ?: "药品"
                 val status = if (record.status == "TAKEN") "已服用" else "已跳过"
-                Inset {
+                Inset { Column {
                     IntakeRecordCard(name,status,if(record.actualAt!=null) "实际时间" else "记录日期",
                         record.actualAt?.let {displayInstant(it,record.zoneId)} ?: displayDate(record.eventDate),
                         "${if(record.sourceOccurrenceId==null) "补记" else "计划记录"} · 第${plan?.version ?: "?"}版方案",
                         "实际用量",intakeDose(record.dose,record.unit),expanded,
                         Modifier.testTag("intake-history-${record.id}")) {expanded=!expanded}
-                    if (expanded) JournalCard {
-                        if (point != null) JournalKeyValue("原计划",displayDateTime(point.plannedDate,point.localTime))
-                        IntakeSummary(record)
-                        FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                            JournalTextAction("修改记录", onClick = { open(record.sourceOccurrenceId, record.id, record.status, record.eventDate) })
-                            JournalTextAction("删除记录", danger = true, onClick = { removing = record.id })
+                    JournalExpandable(visible = expanded) {
+                        Column {
+                            Spacer(Modifier.height(8.dp))
+                            JournalCard {
+                                if (point != null) JournalKeyValue("原计划",displayDateTime(point.plannedDate,point.localTime))
+                                IntakeSummary(record)
+                                FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+                                    JournalTextAction("修改记录", onClick = { open(record.sourceOccurrenceId, record.id, record.status, record.eventDate) })
+                                    JournalTextAction("删除记录", danger = true, onClick = { removing = record.id })
+                                }
+                            }
                         }
                     }
-                }
+                } }
             }
         }
     }
@@ -299,10 +321,16 @@ internal fun IntakeScreen(pregnancyId: String?, model: JournalViewModel, openPla
         )
     }
     }
-    removing?.let { id -> AlertDialog(onDismissRequest = { removing = null }, title = { Text("删除这条服药记录？") },
-        text = { Text("移入全局回收站保留30天。药品、方案和原计划时刻不变；如果重新记录同一计划，恢复旧记录前需处理冲突。") },
-        confirmButton = { TextButton({ removing = null; model.deleteRoot("INTAKE", id) }, Modifier.testTag("confirm-intake-removal")) { Text("移入回收站") } },
-        dismissButton = { TextButton({ removing = null }) { Text("取消") } }) }
+    removing?.let { id ->
+        JournalAlertDialog(
+            onDismissRequest = { removing = null },
+            title = "删除这条服药记录？",
+            confirmLabel = "移入回收站",
+            confirmDanger = true,
+            confirmModifier = Modifier.testTag("confirm-intake-removal"),
+            onConfirm = { removing = null; model.deleteRoot("INTAKE", id) },
+        ) { Text("移入全局回收站保留30天。药品、方案和原计划时刻不变；如果重新记录同一计划，恢复旧记录前需处理冲突。") }
+    }
 }
 
 @Composable private fun IntakeSummary(record: MedicationIntakeEntity) {
@@ -317,8 +345,22 @@ private fun intakeDose(dose:String?,unit:String?):String = dose?.let {"$it ${uni
 /** Medication cards distribute identity/status and time/quantity across the available width. */
 @Composable internal fun IntakeRecordCard(name:String,status:String,timeLabel:String,time:String,origin:String,
     doseLabel:String,dose:String,expanded:Boolean,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Surface(onClick=onClick,modifier=modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),
-        color=MaterialTheme.colorScheme.surface) {
+    val interaction = remember { MutableInteractionSource() }
+    val arrowAngle by animateFloatAsState(
+        targetValue = if (expanded) 270f else 90f,
+        animationSpec = tween(180, easing = JournalEnterEasing),
+        label = "intakeChevron",
+    )
+    Surface(
+        modifier = modifier.fillMaxWidth().journalClickableCard(
+            interactionSource = interaction,
+            shape = JournalCardShape,
+            onClickLabel = if (expanded) "收起 $name" else "展开 $name",
+            onClick = onClick,
+        ),
+        shape = JournalCardShape,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Column(Modifier.padding(horizontal=20.dp,vertical=16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.Top) {
                 Text(name,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
@@ -342,7 +384,7 @@ private fun intakeDose(dose:String?,unit:String?):String = dose?.let {"$it ${uni
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
                 Text(origin,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(if(expanded) "收起" else "展开",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
-                Box(Modifier.rotate(if(expanded)270f else 90f)) {DesignIcon("cfd63.svg",size=16.dp)}
+                Box(Modifier.rotate(arrowAngle)) {DesignIcon("cfd63.svg",size=16.dp)}
             }
         }
     }
@@ -382,9 +424,18 @@ internal fun IntakeEditorScreen(form: IntakeForm, model: JournalViewModel, busy:
             )
             if (manual) {
                 if (form.recordId == null) Box {
-                    JournalSecondaryButton("药品：$medicineName · 第${plan?.version ?: "?"}版") { expanded = true }
-                    DropdownMenu(expanded, { expanded = false }) { versions.sortedByDescending { it.effectiveAt }.forEach { version ->
-                        JournalMenuItem(text = { Text("${version.medicationName.ifBlank { drugs.firstOrNull { it.id == version.medicationId }?.name ?: "药品" }} · 第${version.version}版 · ${version.dose.orEmpty()} ${version.unit.orEmpty()}") }, onClick = {
+                    JournalPickerField(
+                        label = "药品与方案",
+                        value = "$medicineName · 第${plan?.version ?: "?"}版",
+                        onClick = { expanded = true },
+                        enabled = !busy,
+                        icon = "cfd63.svg",
+                        iconRotation = 90f,
+                    )
+                    JournalDropdownMenu(expanded, { expanded = false }) { versions.sortedByDescending { it.effectiveAt }.forEach { version ->
+                        JournalMenuItem(text = { Text("${version.medicationName.ifBlank { drugs.firstOrNull { it.id == version.medicationId }?.name ?: "药品" }} · 第${version.version}版 · ${version.dose.orEmpty()} ${version.unit.orEmpty()}") },
+                            trailingIcon = if (form.planVersionId == version.id) ({ DesignIcon("ic-check.svg", size = 18.dp) }) else null,
+                            onClick = {
                             expanded = false; update(form.copy(planVersionId = version.id, dose = version.dose.orEmpty(), unit = version.unit.orEmpty()))
                         })
                     } }

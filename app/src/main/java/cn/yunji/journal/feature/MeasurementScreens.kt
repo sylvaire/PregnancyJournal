@@ -117,15 +117,50 @@ internal fun MeasurementScreen(pregnancy: PregnancyEntity?, model: JournalViewMo
     if(newDefinition || definitionEditor!=null) DefinitionDialog(id,definitionEditor,model,{newDefinition=false;definitionEditorId=null})
     selected?.let { recordId -> records.firstOrNull {it.id==recordId}?.let { row ->
         val def=definitions.firstOrNull {it.id==row.definitionId}
-        AlertDialog(onDismissRequest={selected=null},title={Text(def?.name ?: "测量详情")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text(measuredLabel(row)); Text("时区：${displayZoneName(row.zoneId)}"); if(scenarioLabel(row).isNotBlank()) Text(scenarioLabel(row))
-            values.filter {it.measurementId==row.id}.forEach {Text("${measurementKeyLabel(it.valueKey)}：${it.decimalValue} ${if(it.valueKey=="pulse") "次/分" else def?.unit.orEmpty()}")}
-            Text("原指标第${def?.version ?: 1}版 · 来源：${row.source.ifBlank {"未填写"}}")
-            if(row.note.isNotBlank()) Text(row.note)
-            Text("录入时间：${displayInstant(row.recordedAt, row.zoneId)}")
-        }},confirmButton={TextButton({selected=null}){Text("关闭")}})
+        JournalAlertDialog(
+            onDismissRequest = { selected = null },
+            title = def?.name ?: "测量详情",
+            confirmLabel = "关闭",
+            onConfirm = { selected = null },
+            dismissLabel = null,
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(measuredLabel(row))
+                Text("时区：${displayZoneName(row.zoneId)}")
+                if (scenarioLabel(row).isNotBlank()) Text(scenarioLabel(row))
+                values.filter { it.measurementId == row.id }.forEach { Text("${measurementKeyLabel(it.valueKey)}：${it.decimalValue} ${if (it.valueKey == "pulse") "次/分" else def?.unit.orEmpty()}") }
+                Text("原指标第${def?.version ?: 1}版 · 来源：${row.source.ifBlank { "未填写" }}")
+                if (row.note.isNotBlank()) Text(row.note)
+                Text("录入时间：${displayInstant(row.recordedAt, row.zoneId)}")
+            }
+        }
     } }
-    deleting?.let { recordId -> AlertDialog(onDismissRequest={deleting=null},title={Text("删除这条测量？")},text={Text("移入全局回收站，可恢复；30天后安排清理。")},confirmButton={TextButton({deleting=null;model.deleteRoot("MEASUREMENT",recordId)},Modifier.testTag("confirm-measurement-delete")){Text("删除")}},dismissButton={TextButton({deleting=null}){Text("取消")}}) }
+    deleting?.let { recordId ->
+        JournalAlertDialog(
+            onDismissRequest = { deleting = null },
+            title = "删除这条测量？",
+            confirmLabel = "删除",
+            onConfirm = { deleting = null; model.deleteRoot("MEASUREMENT", recordId) },
+            confirmDanger = true,
+            confirmModifier = Modifier.testTag("confirm-measurement-delete"),
+        ) { Text("移入全局回收站，可恢复；30天后安排清理。") }
+    }
+}
+
+private fun measurementPointOffset(
+    point: MeasurementRules.Point,
+    start: Long,
+    end: Long,
+    min: Double,
+    max: Double,
+    height: Float,
+    plotStart: Float,
+    plotEnd: Float,
+    padY: Float,
+): Offset {
+    val x = if (end == start) 0.5 else (point.measurement.measuredAt - start).toDouble() / (end - start)
+    val y = if (max == min) 0.5 else (point.value.toDouble() - min) / (max - min)
+    return Offset(plotStart + (plotEnd - plotStart) * x.toFloat(), padY + (height - padY * 2f) * (1 - y.toFloat()))
 }
 
 @Composable
@@ -136,34 +171,64 @@ private fun MeasurementPlot(all: List<MeasurementRules.Point>, unit: String, sel
     // Plot coordinates may use doubles, while persisted/displayed values stay exact decimal strings.
     val min=points.minOf {it.value.toDouble()}; val max=points.maxOf {it.value.toDouble()}
     val start=points.first().measurement.measuredAt; val end=points.last().measurement.measuredAt
-    fun location(index: Int,width: Float,height: Float): Offset {
-        val x=if(end==start) .5 else (points[index].measurement.measuredAt-start).toDouble()/(end-start)
-        val y=if(max==min) .5 else (points[index].value.toDouble()-min)/(max-min)
-        return Offset(16f+(width-32f)*x.toFloat(),16f+(height-32f)*(1-y.toFloat()))
-    }
     fun axisLabel(value: java.math.BigDecimal): String {
         val rounded=value.round(java.math.MathContext(5)).stripTrailingZeros()
         return (if(rounded.compareTo(value)!=0) "约" else "")+rounded.toEngineeringString()
     }
-    Text("数值（$unit）",style=MaterialTheme.typography.bodySmall)
-    Row(Modifier.fillMaxWidth().height(160.dp)) {
-    Column(Modifier.fillMaxHeight().widthIn(max=96.dp).padding(end=8.dp),verticalArrangement=Arrangement.SpaceBetween) {
-        Text(axisLabel(points.maxOf {it.value.toBigDecimal()}),style=MaterialTheme.typography.bodySmall)
-        Text(axisLabel(points.minOf {it.value.toBigDecimal()}),style=MaterialTheme.typography.bodySmall)
+    Text("数值（$unit）", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Row(Modifier.fillMaxWidth().height(168.dp).padding(horizontal = 12.dp, vertical = 12.dp)) {
+            Column(Modifier.fillMaxHeight().widthIn(max = 96.dp).padding(end = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(axisLabel(points.maxOf { it.value.toBigDecimal() }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(axisLabel(points.minOf { it.value.toBigDecimal() }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            val guideColor = axis.copy(alpha = 0.65f)
+            val haloColor = color.copy(alpha = 0.2f)
+            Canvas(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "测量散点趋势，详细数值见下方列表" }.pointerInput(points) {
+                detectTapGestures { tap ->
+                    val plotStart = 18.dp.toPx()
+                    val plotEnd = (size.width - 14.dp.toPx()).coerceAtLeast(plotStart)
+                    val padY = 12.dp.toPx()
+                    points.indices.minByOrNull {
+                        (measurementPointOffset(points[it], start, end, min, max, size.height.toFloat(), plotStart, plotEnd, padY) - tap).getDistance()
+                    }?.let { select(points[it].measurement.id) }
+                }
+            }) {
+                val axisX = 6.dp.toPx()
+                val plotStart = 18.dp.toPx()
+                val plotEnd = (size.width - 14.dp.toPx()).coerceAtLeast(plotStart)
+                val padY = 12.dp.toPx()
+                val topY = padY
+                val bottomY = size.height - padY
+                val midY = (topY + bottomY) / 2f
+                val lineEnd = size.width - 6.dp.toPx()
+                drawLine(guideColor, Offset(axisX, topY), Offset(lineEnd, topY), strokeWidth = 1.dp.toPx())
+                drawLine(guideColor, Offset(axisX, midY), Offset(lineEnd, midY), strokeWidth = 1.dp.toPx())
+                drawLine(axis, Offset(axisX, bottomY), Offset(lineEnd, bottomY), strokeWidth = 1.dp.toPx())
+                drawLine(axis, Offset(axisX, topY), Offset(axisX, bottomY), strokeWidth = 1.dp.toPx())
+                val lastIndex = points.lastIndex
+                points.indices.forEach { idx ->
+                    val center = measurementPointOffset(points[idx], start, end, min, max, size.height, plotStart, plotEnd, padY)
+                    if (idx == lastIndex) {
+                        drawCircle(haloColor, 9.dp.toPx(), center)
+                        drawCircle(color, 5.5.dp.toPx(), center)
+                    } else {
+                        drawCircle(color, 4.5.dp.toPx(), center)
+                    }
+                }
+            }
+        }
     }
-    Canvas(Modifier.weight(1f).fillMaxHeight().semantics {contentDescription="测量散点趋势，详细数值见下方列表"}.pointerInput(points){detectTapGestures {tap -> points.indices.minByOrNull { (location(it,size.width.toFloat(),size.height.toFloat())-tap).getDistance() }?.let {select(points[it].measurement.id)} }}) {
-        drawLine(axis,Offset(16f,size.height-16f),Offset(size.width-16f,size.height-16f))
-        drawLine(axis,Offset(16f,16f),Offset(16f,size.height-16f))
-        points.indices.forEach {drawCircle(color,5.dp.toPx(),location(it,size.width,size.height))}
-    }
-    }
-    Text("最近一条：${points.last().value} $unit · ${measuredLabel(points.last().measurement)}",style=MaterialTheme.typography.bodySmall)
-    Text("纵轴随读数范围缩放",style=MaterialTheme.typography.bodySmall)
+    Text("最近一条：${points.last().value} $unit · ${measuredLabel(points.last().measurement)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+    Text("纵轴随读数范围缩放", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (start != end) {
-        Text("${measuredLabel(points.first().measurement)} 至 ${measuredLabel(points.last().measurement)}",style=MaterialTheme.typography.bodySmall)
+        Text("${measuredLabel(points.first().measurement)} 至 ${measuredLabel(points.last().measurement)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (all.size > points.size) {
-        Text("图中显示最近 ${points.size} 条，下方列出全部读数",style=MaterialTheme.typography.bodySmall)
+        Text("图中显示最近 ${points.size} 条，下方列出全部读数", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -174,12 +239,31 @@ private fun DefinitionDialog(pregnancyId: String, previous: MetricDefinitionEnti
     var saving by remember {mutableStateOf(false)}
     var error by remember {mutableStateOf<String?>(null)}
     val scope=rememberCoroutineScope()
-    AlertDialog(onDismissRequest={if(!saving)close()},title={Text(if(previous==null) "自定义指标" else "更新指标定义")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        JournalField(name,{name=it}, "指标名称")
-        JournalField(unit,{unit=it}, "单位")
-        Text("自定义指标使用一个数值字段。修改会保留旧版本及历史单位。",style=MaterialTheme.typography.bodySmall)
-        error?.let {JournalError(it)}
-    }},confirmButton={TextButton({saving=true; scope.launch {try {model.measurements.saveDefinition(pregnancyId,name,unit,previous?.id);close()}catch(e:CancellationException){throw e}catch(e:IllegalArgumentException){error=e.message ?: "请核对指标"}catch(_:Exception){error="保存失败，原指标已保留"}finally{saving=false}}},enabled=!saving){Text("保存指标")}},dismissButton={TextButton(close,enabled=!saving){Text("取消")}})
+    JournalAlertDialog(
+        onDismissRequest = { if (!saving) close() },
+        title = if (previous == null) "自定义指标" else "更新指标定义",
+        confirmLabel = "保存指标",
+        confirmEnabled = !saving,
+        dismissEnabled = !saving,
+        onDismiss = close,
+        onConfirm = {
+            saving = true
+            scope.launch {
+                try { model.measurements.saveDefinition(pregnancyId, name, unit, previous?.id); close() }
+                catch (e: CancellationException) { throw e }
+                catch (e: IllegalArgumentException) { error = e.message ?: "请核对指标" }
+                catch (_: Exception) { error = "保存失败，原指标已保留" }
+                finally { saving = false }
+            }
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            JournalField(name, { name = it }, "指标名称")
+            JournalField(unit, { unit = it }, "单位")
+            Text("自定义指标使用一个数值字段。修改会保留旧版本及历史单位。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            error?.let { JournalError(it) }
+        }
+    }
 }
 
 @Composable
@@ -191,9 +275,18 @@ internal fun MeasurementEditorScreen(form: MeasurementForm, model: JournalViewMo
     var expanded by remember {mutableStateOf(false)}
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         if(form.id==null) Box {
-            OutlinedButton({expanded=true},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),
-                shape=RoundedCornerShape(16.dp)){Text("指标：${def?.name ?: "选择指标"} · ${def?.unit.orEmpty()}")}
-            DropdownMenu(expanded,{expanded=false}) { available.forEach { item -> JournalMenuItem({Text("${item.name} · ${item.unit}")},{expanded=false;model.updateMeasurement(form.copy(definitionId=item.id,values=emptyMap()))}) } }
+            JournalPickerField(
+                label = "指标",
+                value = def?.let { "${it.name} · ${it.unit}" },
+                onClick = { expanded = true },
+                enabled = !busy,
+                icon = "cfd63.svg",
+                iconRotation = 90f,
+            )
+            JournalDropdownMenu(expanded,{expanded=false}) { available.forEach { item -> JournalMenuItem(
+                text = { Text("${item.name} · ${item.unit}") },
+                trailingIcon = if (form.definitionId == item.id) ({ DesignIcon("ic-check.svg", size = 18.dp) }) else null,
+                onClick = { expanded=false; model.updateMeasurement(form.copy(definitionId=item.id,values=emptyMap())) }) } }
         } else JournalCard {
             Text("${def?.name.orEmpty()} · ${def?.unit.orEmpty()} · 原指标第${def?.version ?: 1}版",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,14 +1,36 @@
 package cn.yunji.journal.core.designsystem
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -136,6 +158,84 @@ import androidx.compose.ui.unit.dp
         visualTransformation = visualTransformation)
 }
 
+/** 统一的搜索框：沿用 16 dp / 56 dp 表单规格，有输入内容时自动提供一键清除。 */
+@Composable fun JournalSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    placeholder: String? = null,
+    enabled: Boolean = true,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        enabled = enabled,
+        label = label?.let { { Text(it) } },
+        placeholder = placeholder?.let { { Text(it) } },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        trailingIcon = if (value.isNotEmpty() && enabled) {
+            {
+                TextButton(
+                    onClick = { onValueChange("") },
+                    modifier = Modifier.padding(end = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text("清除", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        } else null,
+    )
+}
+
+/** 统一的可点击表单选择框：与 JournalField 共用 16 dp 圆角、1 dp outline 描边与 16 dp 内缩。 */
+@Composable fun JournalPickerField(
+    label: String,
+    value: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: String? = null,
+    iconRotation: Float = 0f,
+) {
+    val hasValue = !value.isNullOrBlank()
+    val borderColor = if (enabled) MaterialTheme.colorScheme.outline
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val labelColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val valueColor = if (enabled) MaterialTheme.colorScheme.onSurface
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val iconTint = if (enabled) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, borderColor),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                label,
+                style = if (hasValue) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
+                color = labelColor,
+            )
+            if (hasValue) {
+                Text(value, style = MaterialTheme.typography.bodyLarge, color = valueColor)
+            }
+        }
+        if (icon != null) {
+            Spacer(Modifier.width(12.dp))
+            Box(if (iconRotation != 0f) Modifier.rotate(iconRotation) else Modifier) {
+                DesignIcon(icon, tint = iconTint)
+            }
+        }
+    }
+}
+
 /**
  * 统一的勾选框。
  *
@@ -216,7 +316,12 @@ import androidx.compose.ui.unit.dp
 @Composable fun JournalFullScreenHeader(title: String, subtitle: String? = null,
     onBack: (() -> Unit)? = null, compact: Boolean = false, actions: @Composable FlowRowScope.() -> Unit = {}) {
     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
-        .padding(horizontal = 12.dp, vertical = 8.dp)) {
+        .padding(
+            start = if (onBack != null) 12.dp else 24.dp,
+            end = 24.dp,
+            top = if (compact) 8.dp else 12.dp,
+            bottom = if (compact) 8.dp else 12.dp,
+        )) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
           verticalAlignment = Alignment.CenterVertically) {
         // 全屏 Dialog 会叠在 JournalPage 之上，两者顶栏若都用 navigate-up 会让语义树出现两个
@@ -237,20 +342,259 @@ import androidx.compose.ui.unit.dp
     }
 }
 
+/** 全站柔和减速曲线：用于展开、回弹与模态入场。 */
+val JournalEnterEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+private val JournalPressEasing = CubicBezierEasing(0.25f, 0.46f, 0.45f, 0.94f)
+
 /**
- * 可点卡片的统一按压反馈。
+ * 可点卡片的统一按压缩放反馈。
  *
- * 全站可点行（RecordRow、TimelineRecordRow、HomeQuickAction、杏色备注卡）此前只有 Material 默认水波纹，
- * 没有任何缩放/提亮反馈，在深色背景或软绿卡片上水波纹几乎看不见，点下去像没反应。
- * 按下立即缩到 0.97，松手后平滑回位。缩放只作用于绘制层。
+ * 按下 65 ms 平滑缩到 0.975，松手 140 ms 无过冲回位；仅作用于绘制层，不触发重布局。
  */
 fun Modifier.journalPressable(interactionSource: MutableInteractionSource): Modifier = composed {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale = animateFloatAsState(
-        targetValue = if (pressed) 0.97f else 1f,
-        animationSpec = if (pressed) snap() else tween(120, easing = LinearOutSlowInEasing),
-        label = "pressScale")
+        targetValue = if (pressed) 0.975f else 1f,
+        animationSpec = if (pressed) tween(65, easing = JournalPressEasing)
+            else tween(140, easing = JournalEnterEasing),
+        label = "pressScale",
+    )
     this.graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+}
+
+/**
+ * 全站可点击卡片/入口行的统一交互修饰符：
+ * 缩放回弹 + 沿控件圆角裁剪的主题色轻水波纹，消除不同页面卡片按压手感割裂。
+ */
+fun Modifier.journalClickableCard(
+    interactionSource: MutableInteractionSource,
+    shape: Shape = JournalCardShape,
+    enabled: Boolean = true,
+    onClickLabel: String? = null,
+    role: Role = Role.Button,
+    rippleColor: Color = Color.Unspecified,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val tint = if (rippleColor != Color.Unspecified) rippleColor else MaterialTheme.colorScheme.primary
+    this
+        .journalPressable(interactionSource)
+        .clip(shape)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = ripple(color = tint),
+            enabled = enabled,
+            onClickLabel = onClickLabel,
+            role = role,
+            onClick = onClick,
+        )
+}
+
+/** 全站统一的用户主动展开/收起过渡：200 ms 平滑展开，160 ms 轻快收起。 */
+@Composable
+fun JournalExpandable(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = expandVertically(tween(200, easing = JournalEnterEasing)) + fadeIn(tween(160)),
+        exit = shrinkVertically(tween(160, easing = FastOutSlowInEasing)) + fadeOut(tween(120)),
+    ) {
+        content()
+    }
+}
+
+enum class FullScreenMotion { Slide, FadeScale }
+
+/**
+ * 全站统一的全屏模态页面容器，为全屏 Dialog 提供与导航一致的平滑入场/退场过渡。
+ *
+ * - [FullScreenMotion.Slide]：用于设置/编辑/恢复向导（220 ms 轻上浮淡入，160 ms 退场）。
+ * - [FullScreenMotion.FadeScale]：用于图片/PDF 原件预览（200 ms 缩放淡入，140 ms 退场）。
+ */
+@Composable
+fun JournalFullScreenDialog(
+    visible: Boolean,
+    onDismissRequest: () -> Unit,
+    securePolicy: SecureFlagPolicy = SecureFlagPolicy.Inherit,
+    motion: FullScreenMotion = FullScreenMotion.Slide,
+    content: @Composable () -> Unit,
+) {
+    val transitionState = remember { MutableTransitionState(false) }
+    transitionState.targetState = visible
+    if (visible || !transitionState.isIdle || transitionState.currentState) {
+        Dialog(
+            onDismissRequest = onDismissRequest,
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+                securePolicy = securePolicy,
+            ),
+        ) {
+            val view = LocalView.current
+            val dark = isSystemInDarkTheme()
+            DisposableEffect(view, dark) {
+                (view.parent as? DialogWindowProvider)?.window?.let { window ->
+                    window.setWindowAnimations(0)
+                    window.setDimAmount(0f)
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
+                onDispose { }
+            }
+            val enter = when (motion) {
+                FullScreenMotion.Slide -> fadeIn(tween(200, easing = JournalEnterEasing)) +
+                    slideInVertically(tween(220, easing = JournalEnterEasing)) { it / 18 }
+                FullScreenMotion.FadeScale -> fadeIn(tween(180, easing = JournalEnterEasing)) +
+                    scaleIn(tween(200, easing = JournalEnterEasing), initialScale = 0.96f)
+            }
+            val exit = when (motion) {
+                FullScreenMotion.Slide -> fadeOut(tween(140, easing = FastOutSlowInEasing)) +
+                    slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { it / 24 }
+                FullScreenMotion.FadeScale -> fadeOut(tween(130, easing = FastOutSlowInEasing)) +
+                    scaleOut(tween(140, easing = FastOutSlowInEasing), targetScale = 0.97f)
+            }
+            AnimatedVisibility(
+                visibleState = transitionState,
+                enter = enter,
+                exit = exit,
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+internal val JournalDialogShape = RoundedCornerShape(24.dp)
+
+/**
+ * 全站统一的确认弹窗：24 dp 圆角、纯主题表面、无 tonalElevation，高风险确认键统一使用危险色。
+ */
+@Composable
+fun JournalAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    confirmEnabled: Boolean = true,
+    confirmDanger: Boolean = false,
+    confirmModifier: Modifier = Modifier,
+    dismissLabel: String? = "取消",
+    onDismiss: (() -> Unit)? = onDismissRequest,
+    dismissEnabled: Boolean = true,
+    dismissModifier: Modifier = Modifier,
+    properties: DialogProperties = DialogProperties(),
+    text: @Composable () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        shape = JournalDialogShape,
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
+        properties = properties,
+        title = title?.let { { Text(it, style = MaterialTheme.typography.titleLarge) } },
+        text = text,
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = confirmModifier.heightIn(min = 48.dp),
+                enabled = confirmEnabled,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = if (confirmDanger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                ),
+            ) {
+                Text(confirmLabel, style = MaterialTheme.typography.labelLarge)
+            }
+        },
+        dismissButton = if (dismissLabel != null && onDismiss != null) {
+            {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = dismissModifier.heightIn(min = 48.dp),
+                    enabled = dismissEnabled,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) {
+                    Text(dismissLabel, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        } else null,
+    )
+}
+
+/**
+ * 全站统一的月历日期格：12 dp 圆角、160 ms 选中色过渡、「今天」outline 描边、统一按压反馈与 5 dp 状态点区。
+ */
+@Composable
+fun JournalCalendarDayCell(
+    dayNumber: Int,
+    selected: Boolean,
+    today: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClickLabel: String? = null,
+    dots: @Composable RowScope.() -> Unit = {},
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val fill by animateColorAsState(
+        targetValue = when {
+            selected -> MaterialTheme.colorScheme.primaryContainer
+            today -> MaterialTheme.colorScheme.surface
+            else -> Color.Transparent
+        },
+        animationSpec = tween(160),
+        label = "calDayFill",
+    )
+    val textColor by animateColorAsState(
+        targetValue = when {
+            selected -> MaterialTheme.colorScheme.onPrimaryContainer
+            today -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = tween(160),
+        label = "calDayText",
+    )
+    Surface(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .journalClickableCard(
+                interactionSource = interaction,
+                shape = shape,
+                enabled = enabled,
+                onClickLabel = onClickLabel,
+                onClick = onClick,
+            ),
+        shape = shape,
+        color = fill,
+        border = if (today && !selected) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+        ) {
+            Text(
+                dayNumber.toString(),
+                style = if (selected || today) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
+                color = textColor,
+            )
+            Row(
+                Modifier.height(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = dots,
+            )
+        }
+    }
 }
 
 /**
@@ -296,7 +640,28 @@ fun Modifier.journalPressable(interactionSource: MutableInteractionSource): Modi
     }
 }
 
-/** 将菜单项的按压和焦点反馈限制在内缩的圆角区域。 */
+/** 全站统一的下拉菜单容器：沿用 20 dp 卡片圆角、主题表面、1 dp 弱描边和轻量阴影。 */
+@Composable
+fun JournalDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        shape = JournalCardShape,
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        content = content,
+    )
+}
+
+/** 将菜单项的按压和焦点反馈限制在内缩的圆角区域，并统一字阶。 */
 @Composable
 fun JournalMenuItem(
     text: @Composable () -> Unit,
@@ -307,14 +672,14 @@ fun JournalMenuItem(
     enabled: Boolean = true,
 ) {
     DropdownMenuItem(
-        text = text,
+        text = { ProvideTextStyle(MaterialTheme.typography.labelLarge) { text() } },
         onClick = onClick,
-        modifier = Modifier.padding(horizontal = 4.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+        modifier = Modifier.padding(horizontal = 6.dp)
+            .clip(RoundedCornerShape(12.dp))
             .then(modifier),
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         enabled = enabled,
-        contentPadding = PaddingValues(horizontal = 8.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp),
     )
 }

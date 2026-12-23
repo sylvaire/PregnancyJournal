@@ -5,7 +5,7 @@ package cn.yunji.journal.feature
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import cn.yunji.journal.core.designsystem.journalPressable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -149,13 +149,23 @@ internal fun WelcomeScreen(onCreate: () -> Unit,onPreconception: (()->Unit)?=nul
         recentDocument?.let { document -> item(key = "recent-document") { Inset {
             RecordRow(document.title, displayDate(document.date), "ic-file-text.svg") {onDocument(document.id)}
         } } }
-        item { Inset { Text(
-            if(backup.hasSuccess) "最近云端完整备份：${displayInstant(backup.lastSuccessAt,ZoneId.systemDefault().id)}" else "尚无云端完整备份 · 查看备份状态",
-            // 保持 bodySmall 视觉密度，但用 clickable(minimumInteractiveComponentSize 补足触摸目标)
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(onClickLabel = "查看备份状态", role = Role.Button, onClick = onBackup)
-                .padding(vertical = 14.dp),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) } }
+        item { Inset {
+            val backupInteraction = remember { MutableInteractionSource() }
+            Text(
+                if (backup.hasSuccess) "最近云端完整备份：${displayInstant(backup.lastSuccessAt, ZoneId.systemDefault().id)}" else "尚无云端完整备份 · 查看备份状态",
+                // 保持 bodySmall 视觉密度，裁剪 12 dp 圆角并沿用统一按压反馈。
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .journalClickableCard(
+                        interactionSource = backupInteraction,
+                        shape = RoundedCornerShape(12.dp),
+                        onClickLabel = "查看备份状态",
+                        role = Role.Button,
+                        onClick = onBackup,
+                    )
+                    .padding(vertical = 14.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+            )
+        } }
         item { Inset { RecordRow("管理我的孕期", "", "ic-user.svg", onProfile) } }
 
     }
@@ -202,9 +212,18 @@ private fun dailyHomeGreeting(date: LocalDate): String {
 
 @Composable
 internal fun HomeProfileHeader(today: LocalDate, profileTitle: String, actionLabel: String, onProfile: () -> Unit, titleTag: String, enabled: Boolean = true) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)
+    val interaction = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
         .heightIn(min = 48.dp).testTag("home-profile-switch")
-        .clickable(enabled = enabled, role = Role.Button, onClickLabel = actionLabel, onClick = onProfile),
+        .journalClickableCard(
+            interactionSource = interaction,
+            shape = RoundedCornerShape(16.dp),
+            enabled = enabled,
+            role = Role.Button,
+            onClickLabel = actionLabel,
+            onClick = onProfile,
+        )
+        .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val greeting = remember(today) { dailyHomeGreeting(today) }
@@ -250,10 +269,16 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
 @Composable private fun HomeQuickAction(label:String,icon:String,modifier:Modifier=Modifier,enabled:Boolean,onClick:()->Unit) {
     // 横排图标与文字减少纵向占用；列数按文字实测宽度计算，大字时整项换行。
     val interaction = remember { MutableInteractionSource() }
-    Surface(modifier=modifier.heightIn(min=64.dp)
-            .journalPressable(interaction)
-            .clickable(interactionSource=interaction, indication=null, enabled=enabled, onClickLabel=label, role=Role.Button, onClick=onClick),
-        shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surface) {
+    Surface(modifier = modifier.heightIn(min = 64.dp)
+            .journalClickableCard(
+                interactionSource = interaction,
+                shape = JournalCardShape,
+                enabled = enabled,
+                onClickLabel = label,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        shape = JournalCardShape, color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().padding(12.dp),horizontalArrangement=Arrangement.spacedBy(8.dp), verticalAlignment=Alignment.CenterVertically) {
             DesignIcon(icon)
             Text(label,Modifier.weight(1f),style=MaterialTheme.typography.labelMedium)
@@ -293,8 +318,15 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
         } }
         item { Inset { Text("孕迹 ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     }
-    ending?.let { p -> AlertDialog(onDismissRequest = { ending = null }, title = { Text("结束本次孕期？") }, text = { Text("已有记录会完整保留，你仍可以查看和补录。") },
-        confirmButton = { TextButton({ onStatus(p.id, "ENDED"); ending = null }) { Text("确认结束") } }, dismissButton = { TextButton({ ending = null }) { Text("取消") } }) }
+    ending?.let { p ->
+        JournalAlertDialog(
+            onDismissRequest = { ending = null },
+            title = "结束本次孕期？",
+            confirmLabel = "确认结束",
+            confirmDanger = true,
+            onConfirm = { onStatus(p.id, "ENDED"); ending = null },
+        ) { Text("已有记录会完整保留，你仍可以查看和补录。") }
+    }
 }
 
 @Composable internal fun PregnancyEditor(form: PregnancyForm, busy: Boolean, update: (PregnancyForm) -> Unit, save: () -> Unit) {
@@ -331,55 +363,26 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
         isError = supportingError != null, supportingText = supportingError)
 }
 
-@Composable internal fun DateField(label: String, value: String, update: (String) -> Unit, required: Boolean = false, maxDate: LocalDate? = null,enabled: Boolean=true, clearLabel: String = "清除日期") {
+@Composable internal fun DateField(label: String, value: String, update: (String) -> Unit, required: Boolean = false, maxDate: LocalDate? = null, enabled: Boolean = true, clearLabel: String = "清除日期") {
     var show by remember { mutableStateOf(false) }
     val displayedDate = value.takeIf(String::isNotBlank)?.let(::displayDate)
     Column {
-        OutlinedButton({ show = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled=enabled,shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(label, style = if (displayedDate == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall)
-                displayedDate?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            }
-            DesignIcon("42641.svg")
-        }
+        JournalPickerField(
+            label = label,
+            value = displayedDate,
+            onClick = { show = true },
+            enabled = enabled,
+            icon = "42641.svg",
+        )
         if (!required && value.isNotBlank()) JournalTextAction(clearLabel, enabled = enabled, onClick = { update("") })
     }
-    if (show && enabled) ChinesePickerContent {
-        val initial = value.takeIf(String::isNotBlank)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val state = rememberDatePickerState(initialSelectedDateMillis = initial?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean = maxDate == null || !java.time.Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isAfter(maxDate)
-            })
-        val calendarMaxHeight=with(LocalDensity.current) {
-            (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp()-100.dp).coerceAtLeast(120.dp)
-        }
-        DatePickerDialog(
-            onDismissRequest = { show = false },
-            confirmButton = {
-                TextButton(
-                    enabled = state.selectedDateMillis != null,
-                    onClick = {
-                        state.selectedDateMillis?.let {
-                            update(java.time.Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString())
-                        }
-                        show = false
-                    },
-                ) { Text("确定") }
-            },
-            dismissButton = { TextButton({ show = false }) { Text("取消") } },
-        ) {
-          Box(Modifier.heightIn(max=calendarMaxHeight).testTag("date-picker-scroll")
-              .verticalScroll(rememberScrollState())) {
-            ChinesePickerContent {
-                DatePicker(state,headline={
-                    val selected=state.selectedDateMillis?.let {java.time.Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()}
-                    Text(selected?.format(DateTimeFormatter.ofPattern("yyyy年M月d日",java.util.Locale.CHINA)) ?: "未选择日期",
-                        Modifier.padding(start=24.dp,end=12.dp,bottom=12.dp),
-                        style=if(LocalDensity.current.fontScale>1.3f) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall)
-                })
-            }
-          }
-        }
+    if (show && enabled) {
+        JournalDatePickerDialog(
+            initialDate = value,
+            onDismiss = { show = false },
+            onConfirm = update,
+            maxDate = maxDate,
+        )
     }
 }
 
@@ -409,7 +412,7 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
                 Text(visit.items.ifBlank { "产检预约" }, style = MaterialTheme.typography.headlineMedium)
                 JournalKeyValue("预约时间", displayDateTime(visit.scheduledDate, visit.scheduledTime) + if (visit.scheduledTime == null) " · 时间待定" else "")
                 JournalKeyValue("预约医院", visit.hospital.ifBlank { "医院待补充" })
-                if (visit.actualDate != null) Text("实际就诊 ${displayDate(visit.actualDate!!)}${visit.actualTime?.let { " $it" }.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                if (visit.actualDate != null) Text("实际就诊 ${displayDate(visit.actualDate)}${visit.actualTime?.let { " $it" }.orEmpty()}", style = MaterialTheme.typography.bodySmall)
                 if (!visit.actualHospital.isNullOrBlank()) Text("就诊医院：${visit.actualHospital}", style = MaterialTheme.typography.bodySmall)
             } } }
             if (visit.preparation.isNotBlank()) item { Inset { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -440,35 +443,30 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
             item { Inset { Box {
                 JournalTextAction("更多操作", Modifier.testTag("visit-more-actions"), enabled = !busy,
                     onClick = { showingActions = true })
-                DropdownMenu(
+                JournalDropdownMenu(
                     expanded = showingActions && !busy,
                     onDismissRequest = { showingActions = false },
                     modifier = Modifier.testTag("visit-actions-menu"),
-                    shape = JournalCardShape,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 4.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     if (visit.status != "CANCELLED") {
                         JournalMenuItem(
-                            text = { Text("修改预约", style = MaterialTheme.typography.labelLarge) },
+                            text = { Text("修改预约") },
                             leadingIcon = { DesignIcon("ic-edit.svg", size = 20.dp) },
                             onClick = { showingActions = false; onEdit() },
                         )
                     }
                     if (visit.status == "SCHEDULED") {
                         JournalMenuItem(
-                            text = { Text("取消这次预约", style = MaterialTheme.typography.labelLarge) },
+                            text = { Text("取消这次预约") },
                             leadingIcon = { DesignIcon("ic-calendar-x.svg", size = 20.dp) },
                             modifier = Modifier.testTag("visit-cancel"),
                             onClick = { showingActions = false; confirmingCancel = true })
                     }
                     if (visit.status != "CANCELLED") {
-                        HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        JournalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                     }
                     JournalMenuItem(
-                        text = { Text("删除产检记录", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error) },
+                        text = { Text("删除产检记录", color = MaterialTheme.colorScheme.error) },
                         leadingIcon = { DesignIcon("ic-trash.svg", size = 20.dp, tint = MaterialTheme.colorScheme.error) },
                         modifier = Modifier.testTag("visit-delete"),
                         onClick = { showingActions = false; onDelete() },
@@ -477,17 +475,35 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
             } } }
         }
     }
-    if (confirmingCancel) AlertDialog(onDismissRequest = { confirmingCancel = false }, title = { Text("取消这次预约？") }, text = { Text("预约资料会保留，之后仍可恢复。") },
-        confirmButton = { TextButton({ confirmingCancel = false; onCancel(true) }) { Text("确认取消") } }, dismissButton = { TextButton({ confirmingCancel = false }) { Text("暂不取消") } })
+    if (confirmingCancel) JournalAlertDialog(
+        onDismissRequest = { confirmingCancel = false },
+        title = "取消这次预约？",
+        confirmLabel = "确认取消",
+        confirmDanger = true,
+        dismissLabel = "暂不取消",
+        onConfirm = { confirmingCancel = false; onCancel(true) },
+    ) { Text("预约资料会保留，之后仍可恢复。") }
     if (editingReminder && visit != null) {
         val defaultDate = visit.reminderDate ?: runCatching { LocalDate.parse(visit.scheduledDate).minusDays(1).toString() }.getOrDefault(LocalDate.now().toString())
         val defaultTime = visit.reminderTime ?: visit.scheduledTime ?: "09:00"
         var date by rememberSaveable(visit.id, editingReminder) { mutableStateOf(defaultDate) }
         var time by rememberSaveable(visit.id, editingReminder) { mutableStateOf(defaultTime) }
         val valid = runCatching { LocalDate.parse(date); require(Regex("([01][0-9]|2[0-3]):[0-5][0-9]").matches(time)) }.isSuccess
-        AlertDialog(onDismissRequest = { editingReminder = false }, modifier = Modifier.testTag("visit-reminder-dialog"),
-            title = { Text("设置产检提醒") },
-            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        JournalAlertDialog(
+            onDismissRequest = { editingReminder = false },
+            modifier = Modifier.testTag("visit-reminder-dialog"),
+            title = "设置产检提醒",
+            confirmLabel = "保存提醒",
+            confirmEnabled = valid,
+            confirmModifier = Modifier.testTag("confirm-visit-reminder"),
+            onConfirm = {
+                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                onSetReminder(date, time); editingReminder = false
+            },
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("预约：${visit.scheduledDate} ${visit.scheduledTime ?: "时间待定"}")
                 DateField("提醒日期", date, { date = it }, required = true)
                 RecordTimeField(time, { time = it }, "提醒时间", isError = !valid,
@@ -495,13 +511,7 @@ internal fun HomeQuickActionGrid(actions: List<Triple<String, String, () -> Unit
                 if (visit.scheduledTime == null) Text("无具体预约时间时，请自行选择提醒时刻；不会假设午夜提醒。", style = MaterialTheme.typography.bodySmall)
                 Text("提醒时间按本机当前时区计算；通知权限关闭时仍保留应用内待办。锁屏默认隐藏医院和具体安排。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } },
-            confirmButton = { TextButton({
-                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-                onSetReminder(date, time); editingReminder = false
-            }, enabled = valid, modifier = Modifier.testTag("confirm-visit-reminder")) { Text("保存提醒") } },
-            dismissButton = { TextButton({ editingReminder = false }) { Text("取消") } })
+            }
+        }
     }
 }
